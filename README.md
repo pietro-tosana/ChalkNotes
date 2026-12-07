@@ -1,2 +1,179 @@
 # ChalkNotes
-Project on beta spraying
+
+*(Alternative di naming per il progetto: **SendBook**, **CruxCanvas**, **ChalkNotes**, **Beta Blueprint**)*
+
+
+
+> Il quaderno digitale interattivo per arrampicatori: scomponi, visualizza, memorizza e condividi i movimenti dei tuoi progetti su roccia e resina.
+
+
+
+---
+
+
+
+## 1. Il Problema e la Visione
+
+Esistono decine di applicazioni per trovare falesie (*topo*) o registrare i gradi saliti (*ticklist*), ma manca uno strumento dedicato al processo mentale e motorio che porta alla chiusura di un progetto al limite: **lo studio del beta**. 
+
+Oggi chi lavora un blocco duro, il crux di una via sportiva o una via lunga usa ancora taccuini di carta o scarabocchia screenshot sul telefono.
+
+
+
+**The BetaNotebook** digitalizza questo processo. Non mostra semplicemente *dove sale la linea*, ma permette di mappare *come si scala ogni singolo movimento*, organizzando appigli, piedi, moschettonaggi, respirazione e note sui tentativi in **layer interattivi** separati.
+
+
+
+---
+
+
+
+## 2. Versione Essenziale (MVP - Fase 1)
+
+*Nota per lo sviluppo (Claude Code): Questa sezione definisce il perimetro rigoroso della prima versione funzionante da costruire. L'obiettivo dell'MVP è permettere a uno scalatore di mappare un crux in meno di 2 minuti direttamente in falesia.*
+
+
+
+### Funzionalità Core dell'MVP
+
+1. **Gestione Progetti (Locale / Offline-First):**
+
+   - Creazione di un progetto con metadati base: Nome via/blocco, Grado, Stile (Boulder, Lead, Multi-pitch), Falesia/Settore.
+
+   - Salvataggio locale immediato (funzionamento garantito senza connessione internet).
+
+
+
+2. **Dual-Mode Canvas (La Tela Interattiva):**
+
+   - **Modalità Foto-Overlay:** Caricamento di una foto della parete (con opzione automatica di desaturazione B/N e aumento contrasto per far risaltare i marker colorati).
+
+   - **Modalità Blueprint (Griglia Astratta):** Tela schematica pulita per disegnare sequenze quando non si ha una foto o quando la prospettiva dal basso schiaccia la parete (es. tetti o vie lunghe).
+
+   - Controlli touch/mouse fluidi: Zoom, Pan (trascinamento visuale) e Tap/Click per piazzare elementi.
+
+
+
+3. **Piazzamento Nodi e Icone Presa:**
+
+   - Selezione rapida dell'arto: `Mano SX` | `Mano DX` | `Piede SX` | `Piede DX` (codificati per colore/bordo).
+
+   - Tipologia di presa tramite icone essenziali: Tacca (Crimp), Svaso (Sloper), Pinza (Pinch), Bidito/Tasca (Pocket), Verticale/Sidepull, Rovescio (Undercling), Tallonaggio (Heel Hook), Aggancio di punta (Toe Hook).
+
+   - Numerazione automatica o manuale della sequenza dei movimenti (1, 2, 3...).
+
+   - Micro-nota associabile a ogni singolo nodo (es. *"pollice bloccato sul cristallo a sx"*, *"spalmare alto"*).
+
+
+
+4. **Sistema a Layer (Attivabili / Disattivabili):**
+
+   - **Layer 1 - Movimenti:** Mani, piedi, numeri di sequenza e linee/frecce di connessione.
+
+   - **Layer 2 - Tattica:** Icone per punti di **Moschettonaggio (Clip)**, zone di **Riposo/Scrollata (Rest)** e promemoria **Respirazione**.
+
+   - **Layer 3 - Note Crux / Diario:** Indicatori dei punti di caduta frequenti o note tecniche generali sulla sezione.
+
+
+
+5. **Esportazione e Backup Rapido:**
+
+   - Salvataggio dello stato del progetto come oggetto **JSON** strutturato (non come immagine piatta), così da poterlo modificare in qualsiasi momento.
+
+   - Esportazione rapida in PNG (snapshot visivo con i layer attivi) o file JSON condivisibile.
+
+
+
+### Stack Tecnologico Consigliato per l'MVP
+
+- **Frontend:** Web App Responsive / PWA (React + TypeScript + Vite + Tailwind CSS) progettata *Mobile-First* per l'uso con una mano in falesia.
+
+- **Motore Grafico Canvas:** `Konva.js` (`react-konva`) oppure `Fabric.js` per gestione nativa di layer vettoriali, zoom/pan su mobile e serializzazione JSON immediata.
+
+- **Storage Locale:** `IndexedDB` (tramite `Dexie.js`) per salvare immagini e JSON dei progetti in totale assenza di rete.
+
+
+
+---
+
+
+
+## 3. Roadmap di Sviluppo
+
+
+
+### Fase 1: MVP - Personal Beta Notebook (Locale)
+
+- Costruzione del Canvas interattivo (Foto B/N + Griglia Blueprint).
+
+- Set base di icone prese + distinzione Mani/Piedi SX/DX.
+
+- Gestione Layer (Movimenti vs Tattica/Clip/Riposi).
+
+- Persistenza locale Offline-First via IndexedDB ed export JSON/PNG.
+
+
+
+### Fase 2: Diario dei Tentativi & Visualizzazione Mentale
+
+- **Modalità Playback ("Mental Rehearsal"):** Pulsante *Play* che illumina in sequenza temporizzata i movimenti (1 -> 2 -> Clip -> 3 -> Respiro...) per aiutare lo scalatore a memorizzare e visualizzare la sequenza prima di partire.
+
+- **Session & Attempt Tracker:** Diario integrato per registrare i tentativi di giornata legando ogni caduta a uno specifico movimento sulla mappa (es. *"Tentativo 4: caduto sul mov. 12 per piede scivolato"*).
+
+- **Sync Cloud & Account Utente:** Integrazione backend (es. Supabase) per sincronizzare i progetti tra smartphone e computer appena torna la connessione.
+
+
+
+### Fase 3: Il "Beta Forum" & Integrazione Database Falesie
+
+- **Integrazione Open Database:** Collegamento alle API/dataset open-source di **OpenBeta** o **TheCrag** per associare i progetti a vie e blocchi reali già censiti nel mondo.
+
+- **Ponte con 8a.nu:** Importazione della propria ticklist/progetti tramite CSV esportato da 8a.nu e possibilità di linkare l'URL pubblico 8a.nu della via come chiave di raggruppamento dei beta della community.
+
+- **Pubblicazione e "Fork" dei Beta:** Condivisione pubblica dei propri schemi; gli altri utenti possono "clonare" un beta esistente nel proprio notebook e modificarlo per adattarlo a sé.
+
+
+
+---
+
+
+
+## 4. Zona Brainstorming (Backlog Idee, Integrazioni & Sviluppi Futuri)
+
+*Archivio di funzionalità avanzate esplorate in fase di ideazione, da valutare ed estrarre nelle iterazioni successive all'MVP.*
+
+
+
+### Morfologia e Filtri Intelligenti (Community)
+
+- **Filtro Morfologico sul Forum:** Ogni beta condiviso porta con sé i tag fisici dell'autore (**Altezza**, **Ape Index / Fattore Scimmia**, **Stile predominante**: statico/flessibilità vs dinamico/forza dita). Chi cerca un beta può filtrare solo quelli creati da climber con leve simili alle proprie.
+
+- **Confronto Side-by-Side:** Visualizzare due beta diversi sulla stessa foto della parete per confrontare una méthode "per alti" con una "per bassi".
+
+
+
+### Meteo, Condizioni e Statistiche di Progetto
+
+- **Tracking Condizioni Ambientali:** Registrazione di temperatura, umidità, direzione del vento e orari di ombra/sole della parete a ogni sessione, per capire con quali condizioni si ottiene l'aderenza migliore sul progetto.
+
+- **Heatmap delle Cadute:** Visualizzazione grafica sul disegno di quali movimenti hanno causato più cadute nel corso delle settimane, evidenziando il vero collo di bottiglia fisico o tecnico.
+
+
+
+### Discipline Specifiche (Trad, Multi-pitch, Indoor)
+
+- **Modalità Vie Lunghe (Multi-pitch Concatenation):** Raggruppare più canvas in sequenza ("Tiro 1", "Tiro 2", "Tiro 3"...) con note dedicate alle soste, gestione attrito corde e logistica di calata.
+
+- **Layer Trad / Alpinismo:** Set di icone dedicato alle protezioni veloci con codice colore standardizzato (es. misure Camalot/Friend, Nut, fettucce) da posizionare sulle fessure della foto per non dover indovinare il materiale a vista durante il tentativo redpoint.
+
+- **Uso su Spray Wall Indoor:** Adattamento rapido per salvare blocchi personali tracciati sul pannello di allenamento in palestra, con tag sull'inclinazione del muro.
+
+
+
+### UX da Falesia & Funzioni Smart
+
+- **Voice-to-Beta:** Dettatura vocale rapida a fine tentativo (mentre si è ancora appesi o appena scesi, con le mani sporche di magnesite) che trascrive automaticamente le note sul movimento selezionato.
+
+- **Indicatori Dinamici del Corpo:** Simboli specifici per posizionamenti complessi del baricentro: *Lolotte (Drop-knee)*, *Bandiera (Flag)*, *Incrocio*, *Incastro di ginocchio (Kneebar)* con indicazione se serve ginocchiera DX/SX, *Spallata (Gaston)*, *Dinamico/Lancio*.
+
+- **Video-Sync Leggero:** Possibilità di allegare una breve clip video locale (5-10 secondi) a uno specifico cluster di nodi sulla mappa per rivedere l'esecuzione reale del crux accanto allo schema disegnato.
