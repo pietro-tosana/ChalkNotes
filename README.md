@@ -4,7 +4,7 @@
 
 
 
-> Il quaderno digitale interattivo per arrampicatori: scomponi, visualizza, memorizza e condividi i movimenti dei tuoi progetti su roccia e resina.
+> Il quaderno digitale interattivo per arrampicatori: scomponi, visualizza, memorizza e condividi i movimenti dei tuoi progetti su roccia.
 
 
 
