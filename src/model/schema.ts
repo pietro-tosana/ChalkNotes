@@ -16,7 +16,7 @@ const optText = z.string().optional();
 export const projectMetaSchema = z.object({
   name: z.string().trim().min(1),
   grade: optText,
-  style: z.enum(['boulder', 'lead', 'multipitch']),
+  style: z.enum(['boulder', 'lead']),
   crag: optText,
   sector: optText,
 });

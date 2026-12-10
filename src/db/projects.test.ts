@@ -27,8 +27,8 @@ describe('projectsRepo', () => {
   it('updates metadata and bumps updatedAt', async () => {
     const a = await repo.create({ name: 'A', style: 'boulder' });
     await new Promise((r) => setTimeout(r, 5));
-    const updated = await repo.updateMeta(a.id, { name: 'A2', grade: '7a', style: 'multipitch' });
-    expect(updated.meta).toEqual({ name: 'A2', grade: '7a', style: 'multipitch' });
+    const updated = await repo.updateMeta(a.id, { name: 'A2', grade: '7a', style: 'lead' });
+    expect(updated.meta).toEqual({ name: 'A2', grade: '7a', style: 'lead' });
     expect(updated.updatedAt > a.updatedAt).toBe(true);
     expect((await repo.get(a.id))?.meta.name).toBe('A2');
   });

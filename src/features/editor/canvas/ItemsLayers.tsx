@@ -5,7 +5,7 @@ import { limbPaths } from '../../../model/sequence';
 import type { Beta, BetaNode, Limb, Marker } from '../../../model/types';
 import { t } from '../../../i18n/it';
 import type { Selection } from '../../../store/uiStore';
-import { LIMB_COLOR, MARKER_COLOR, SIZE, trimSegment } from './items';
+import { BADGE_MIN_FACTOR, LIMB_COLOR, MARKER_COLOR, nodeFactor, SIZE, trimSegment } from './items';
 
 interface Props {
   beta: Beta;
@@ -21,6 +21,9 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 /** One Konva layer per document layer, in the beta's z-order. Hidden layers are not drawn. */
 export function ItemsLayers({ beta, aspectRatio, scale, selection }: Props) {
   const k = 1 / scale;
+  // Movement items shrink when zoomed out so they do not overlap; markers stay readable.
+  const factor = nodeFactor(scale);
+  const nk = k * factor;
   return (
     <>
       {beta.layers.map((layer) => {
@@ -29,9 +32,16 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection }: Props) {
           <Layer key={layer.kind} opacity={layer.opacity} listening={false}>
             {layer.kind === 'movement' ? (
               <>
-                <Arrows beta={beta} aspectRatio={aspectRatio} k={k} />
+                <Arrows beta={beta} aspectRatio={aspectRatio} k={nk} />
                 {beta.nodes.map((n) => (
-                  <Node key={n.id} node={n} aspectRatio={aspectRatio} k={k} selected={selection?.id === n.id} />
+                  <Node
+                    key={n.id}
+                    node={n}
+                    aspectRatio={aspectRatio}
+                    k={nk}
+                    badge={factor >= BADGE_MIN_FACTOR}
+                    selected={selection?.id === n.id}
+                  />
                 ))}
               </>
             ) : (
@@ -80,7 +90,19 @@ function Arrows({ beta, aspectRatio, k }: { beta: Beta; aspectRatio: number; k: 
 }
 
 /** Hands: filled circle. Feet: thick-outlined square. Color = side. */
-function Node({ node, aspectRatio, k, selected }: { node: BetaNode; aspectRatio: number; k: number; selected: boolean }) {
+function Node({
+  node,
+  aspectRatio,
+  k,
+  badge,
+  selected,
+}: {
+  node: BetaNode;
+  aspectRatio: number;
+  k: number;
+  badge: boolean;
+  selected: boolean;
+}) {
   const p = toWorld(node.pos, aspectRatio);
   const color = LIMB_COLOR[node.limb];
   const foot = isFoot(node.limb);
@@ -118,7 +140,7 @@ function Node({ node, aspectRatio, k, selected }: { node: BetaNode; aspectRatio:
         fill="#ffffff"
       />
       {node.note && <Circle x={13 * k} y={-13 * k} radius={4.5 * k} fill="#ffd23f" stroke={INK} strokeWidth={1.5 * k} />}
-      {node.hold !== 'generic' && (
+      {badge && node.hold !== 'generic' && (
         <Label x={(SIZE.handR + 5) * k} y={-9 * k}>
           <Tag fill={INK} opacity={0.85} cornerRadius={4 * k} />
           <Text

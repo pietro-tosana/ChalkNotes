@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { images } from '../../../db/images';
 import { DEFAULT_PHOTO_ADJUST } from '../../../model/defaults';
+import { canExtend, extendSheet, type Side } from '../../../model/extend';
 import type { BackgroundMode, BlueprintPattern, Project } from '../../../model/types';
 import { beginBatch, endBatch, isEmptyProject, useDocument } from '../../../store/documentStore';
 import { t } from '../../../i18n/it';
@@ -11,9 +12,10 @@ import { Segmented } from '../../../ui/Segmented';
 import { importPhoto } from '../photo/importPhoto';
 
 const PATTERNS: readonly BlueprintPattern[] = ['grid', 'dots', 'blank'];
+const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
 
 export function BackgroundSheet({ open, onClose, project }: { open: boolean; onClose: () => void; project: Project }) {
-  const { setBackgroundMode, setBlueprintPattern, setPhoto, setPhotoAdjust } = useDocument.getState();
+  const { setBackgroundMode, setBlueprintPattern, setPhoto, setPhotoAdjust, edit } = useDocument.getState();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -70,6 +72,25 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
               onChange={setBlueprintPattern}
               options={PATTERNS.map((p) => ({ value: p, label: t.bg.patterns[p] }))}
             />
+          </section>
+        )}
+
+        {bg.mode === 'blueprint' && (
+          <section className="flex flex-col gap-2" aria-label={t.bg.extend}>
+            <h3 className="text-base font-semibold">{t.bg.extend}</h3>
+            <p className="text-sm text-muted">{photo ? t.bg.extendNoPhoto : t.bg.extendHint}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {SIDES.map((side) => (
+                <Button
+                  key={side}
+                  aria-label={t.bg.sideLabels[side]}
+                  disabled={!canExtend(project, side)}
+                  onClick={() => edit((p) => extendSheet(p, side))}
+                >
+                  {t.bg.sides[side]}
+                </Button>
+              ))}
+            </div>
           </section>
         )}
 

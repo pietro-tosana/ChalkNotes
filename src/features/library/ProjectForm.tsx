@@ -5,7 +5,7 @@ import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { TrashIcon } from '../../ui/icons';
 
-const STYLES: ClimbStyle[] = ['boulder', 'lead', 'multipitch'];
+const STYLES: ClimbStyle[] = ['boulder', 'lead'];
 
 interface Props {
   open: boolean;
@@ -92,7 +92,7 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
 
         <fieldset>
           <legend className={labelCls}>{t.form.style}</legend>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.form.style}>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.form.style}>
             {STYLES.map((s) => (
               <button
                 key={s}
