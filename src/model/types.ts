@@ -1,0 +1,201 @@
+/**
+ * ChalkNotes document model.
+ *
+ * The project document is the single source of truth: the canvas only renders it.
+ * Every change to these types needs a SCHEMA_VERSION bump and a migration step
+ * (see migrations.ts). Fields marked [F2], [F3] or [Brainstorm] belong to later
+ * phases: they are documented here so the shape can grow without rewrites.
+ */
+
+export const SCHEMA_VERSION = 1 as const;
+
+/** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
+export type ID = string;
+/** ISO-8601 timestamp (new Date().toISOString()). */
+export type ISODate = string;
+
+/**
+ * Normalized point in [0..1] relative to the background box
+ * (x: left → right, y: top → bottom). Independent of photo resolution and zoom,
+ * and still valid when switching between photo and blueprint.
+ */
+export interface NPoint {
+  x: number;
+  y: number;
+}
+
+/* ─────────────────────────── Project ─────────────────────────── */
+
+export type ClimbStyle = 'boulder' | 'lead' | 'multipitch';
+
+export interface ProjectMeta {
+  /** Route or boulder name. */
+  name: string;
+  /** Free text ("7b+", "V8", "6c/7a"): not parsed in the MVP. */
+  grade?: string;
+  style: ClimbStyle;
+  crag?: string;
+  sector?: string;
+  // [F3] externalRefs?: { openBetaId?: string; theCragId?: string; eightANuUrl?: string }
+}
+
+export interface Project {
+  schemaVersion: typeof SCHEMA_VERSION;
+  id: ID;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+  meta: ProjectMeta;
+  background: Background;
+  /**
+   * Several betas on the same wall. This prepares forks and side-by-side
+   * comparison without a migration. The MVP UI manages exactly one.
+   */
+  betas: Beta[];
+  activeBetaId: ID;
+  // [F2] sessions?: Session[]  (Attempt { fellAtNodeId?: ID; reason?: string })
+  // [Brainstorm] conditions?, pitches?
+}
+
+/* ─────────────────────────── Background ─────────────────────────── */
+
+export type BackgroundMode = 'photo' | 'blueprint';
+
+export interface Background {
+  /** What is rendered now. Switching mode loses nothing. */
+  mode: BackgroundMode;
+  /** width / height, fixed at creation: every NPoint relies on it. */
+  aspectRatio: number;
+  photo?: PhotoSource;
+  blueprint: BlueprintStyle;
+}
+
+export interface PhotoSource {
+  /** Key in the Dexie `images` table (Blob). The image is never inside the document. */
+  imageId: ID;
+  /** Pixel size after the downscale done at import. */
+  width: number;
+  height: number;
+  adjust: PhotoAdjustments;
+}
+
+/** Non-destructive: the stored image is never modified. */
+export interface PhotoAdjustments {
+  /** Default true: colored markers stand out on the rock. */
+  grayscale: boolean;
+  /** -100..100, default +30. */
+  contrast: number;
+  /** -1..1, default 0. */
+  brightness: number;
+}
+
+export type BlueprintPattern = 'grid' | 'dots' | 'blank';
+
+export interface BlueprintStyle {
+  pattern: BlueprintPattern;
+  /** Fraction of the background width (0.05 = 20 columns). */
+  cellSize: number;
+}
+
+/* ─────────────────────────── Beta and layers ─────────────────────────── */
+
+/** [Brainstorm] later: 'trad' | 'body'. */
+export type LayerKind = 'movement' | 'tactics' | 'crux';
+
+export interface Layer {
+  kind: LayerKind;
+  visible: boolean;
+  /** When true, nothing can be placed or dragged on this layer. */
+  locked: boolean;
+  /** 0..1 */
+  opacity: number;
+}
+
+export type NumberingMode = 'auto' | 'manual';
+
+export interface Beta {
+  id: ID;
+  /** "Il mio beta"; later e.g. "Beta per bassi". */
+  name: string;
+  /** Array order = drawing order (z-order). */
+  layers: Layer[];
+  /** Layer 'movement'. */
+  nodes: BetaNode[];
+  /** Layers 'tactics' and 'crux'. */
+  markers: Marker[];
+  numbering: NumberingMode;
+  // [F3] origin?: { forkedFromBetaId: ID; forkedFromProjectId?: ID; author?: string; at: ISODate }
+  // [Brainstorm] authorMorphology?: { heightCm?: number; apeIndexCm?: number; style?: 'static' | 'dynamic' }
+}
+
+/* ─────────────────────────── Movement nodes ─────────────────────────── */
+
+/** Left/right hand, left/right foot. */
+export type Limb = 'LH' | 'RH' | 'LF' | 'RF';
+
+export type HoldType =
+  | 'generic' // default: place first, choose the type later
+  | 'crimp' // tacca
+  | 'sloper' // svaso
+  | 'pinch' // pinza
+  | 'pocket' // bidito / tasca
+  | 'sidepull' // verticale / laterale
+  | 'undercling' // rovescio
+  | 'smear' // spalmo / appoggio (feet)
+  | 'heel-hook' // tallonaggio (feet only in the UI)
+  | 'toe-hook'; // aggancio di punta (feet only in the UI)
+
+export interface BetaNode {
+  id: ID;
+  limb: Limb;
+  hold: HoldType;
+  pos: NPoint;
+  /** Move number ≥ 1. Several nodes can share a move (hand and foot together). */
+  move: number;
+  /** Micro-note, about 140 characters at most. */
+  note?: string;
+  createdAt: ISODate;
+  // [F2] holdMs?: number  (duration in playback)
+  // [Brainstorm] body?: 'drop-knee' | 'flag' | 'cross' | 'kneebar' | 'gaston' | 'dyno'; mediaId?: ID
+}
+
+/* ─────────────────────────── Tactical and crux markers ─────────────────────────── */
+
+export type TacticalKind = 'clip' | 'rest' | 'breath';
+export type CruxKind = 'fall' | 'note';
+
+interface MarkerBase {
+  id: ID;
+  pos: NPoint;
+  note?: string;
+  createdAt: ISODate;
+}
+
+export interface TacticalMarker extends MarkerBase {
+  layer: 'tactics';
+  kind: TacticalKind;
+  /** Place in the sequence: after move N (F2 playback: 1 → 2 → Clip → 3 → Breath). */
+  afterMove?: number;
+}
+
+export interface CruxMarker extends MarkerBase {
+  layer: 'crux';
+  /** 'fall' = frequent fall point, 'note' = technical note on the section. */
+  kind: CruxKind;
+  /** Move it refers to. */
+  move?: number;
+}
+
+export type Marker = TacticalMarker | CruxMarker;
+
+/* ─────────────────────────── Export file ─────────────────────────── */
+
+export const FILE_FORMAT = 'chalknotes' as const;
+
+export interface ChalkNotesFile {
+  format: typeof FILE_FORMAT;
+  schemaVersion: number;
+  exportedAt: ISODate;
+  project: Project;
+  /** Self-contained file: the photo travels with it. */
+  assets: Record<ID, { mime: string; base64: string }>;
+}

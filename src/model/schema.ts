@@ -1,0 +1,130 @@
+import { z } from 'zod';
+import { FILE_FORMAT, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
+
+/**
+ * Runtime mirror of types.ts, used on every document that comes from outside the
+ * running code (IndexedDB, imported files). The `satisfies` checks at the bottom
+ * keep it in sync with the TypeScript types at compile time.
+ */
+
+const unit = z.number().min(0).max(1);
+const nPoint = z.object({ x: unit, y: unit });
+const isoDate = z.string().min(1);
+const id = z.string().min(1);
+const optText = z.string().optional();
+
+export const projectMetaSchema = z.object({
+  name: z.string().trim().min(1),
+  grade: optText,
+  style: z.enum(['boulder', 'lead', 'multipitch']),
+  crag: optText,
+  sector: optText,
+});
+
+const backgroundSchema = z.object({
+  mode: z.enum(['photo', 'blueprint']),
+  aspectRatio: z.number().positive(),
+  photo: z
+    .object({
+      imageId: id,
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      adjust: z.object({
+        grayscale: z.boolean(),
+        contrast: z.number().min(-100).max(100),
+        brightness: z.number().min(-1).max(1),
+      }),
+    })
+    .optional(),
+  blueprint: z.object({
+    pattern: z.enum(['grid', 'dots', 'blank']),
+    cellSize: z.number().positive().max(1),
+  }),
+});
+
+const layerSchema = z.object({
+  kind: z.enum(['movement', 'tactics', 'crux']),
+  visible: z.boolean(),
+  locked: z.boolean(),
+  opacity: unit,
+});
+
+const moveNumber = z.number().int().min(1);
+
+const betaNodeSchema = z.object({
+  id,
+  limb: z.enum(['LH', 'RH', 'LF', 'RF']),
+  hold: z.enum([
+    'generic',
+    'crimp',
+    'sloper',
+    'pinch',
+    'pocket',
+    'sidepull',
+    'undercling',
+    'smear',
+    'heel-hook',
+    'toe-hook',
+  ]),
+  pos: nPoint,
+  move: moveNumber,
+  note: optText,
+  createdAt: isoDate,
+});
+
+const markerBase = { id, pos: nPoint, note: optText, createdAt: isoDate };
+
+const markerSchema = z.discriminatedUnion('layer', [
+  z.object({
+    ...markerBase,
+    layer: z.literal('tactics'),
+    kind: z.enum(['clip', 'rest', 'breath']),
+    afterMove: moveNumber.optional(),
+  }),
+  z.object({
+    ...markerBase,
+    layer: z.literal('crux'),
+    kind: z.enum(['fall', 'note']),
+    move: moveNumber.optional(),
+  }),
+]);
+
+const betaSchema = z.object({
+  id,
+  name: z.string(),
+  layers: z.array(layerSchema),
+  nodes: z.array(betaNodeSchema),
+  markers: z.array(markerSchema),
+  numbering: z.enum(['auto', 'manual']),
+});
+
+export const projectSchema = z
+  .object({
+    schemaVersion: z.literal(SCHEMA_VERSION),
+    id,
+    createdAt: isoDate,
+    updatedAt: isoDate,
+    meta: projectMetaSchema,
+    background: backgroundSchema,
+    betas: z.array(betaSchema).min(1),
+    activeBetaId: id,
+  })
+  .refine((p) => p.betas.some((b) => b.id === p.activeBetaId), {
+    message: 'activeBetaId does not match any beta',
+    path: ['activeBetaId'],
+  });
+
+export const fileEnvelopeSchema = z.object({
+  format: z.literal(FILE_FORMAT),
+  schemaVersion: z.number().int().min(1),
+  exportedAt: isoDate,
+  project: z.unknown(),
+  assets: z.record(z.string(), z.object({ mime: z.string(), base64: z.string() })),
+});
+
+// Compile-time sync checks between the zod schemas and types.ts.
+type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const _projectInSync: Equals<z.infer<typeof projectSchema>, Project> = true;
+const _fileInSync: Equals<Omit<z.infer<typeof fileEnvelopeSchema>, 'project'>, Omit<ChalkNotesFile, 'project'>> = true;
+void _projectInSync;
+void _fileInSync;

@@ -177,3 +177,25 @@ Oggi chi lavora un blocco duro, il crux di una via sportiva o una via lunga usa 
 - **Indicatori Dinamici del Corpo:** Simboli specifici per posizionamenti complessi del baricentro: *Lolotte (Drop-knee)*, *Bandiera (Flag)*, *Incrocio*, *Incastro di ginocchio (Kneebar)* con indicazione se serve ginocchiera DX/SX, *Spallata (Gaston)*, *Dinamico/Lancio*.
 
 - **Video-Sync Leggero:** Possibilità di allegare una breve clip video locale (5-10 secondi) a uno specifico cluster di nodi sulla mappa per rivedere l'esecuzione reale del crux accanto allo schema disegnato.
+
+
+
+---
+
+
+
+## Sviluppo
+
+Requisiti: Node 22+.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm run dev:lan      # raggiungibile dal telefono sulla stessa Wi-Fi (senza offline: serve HTTPS)
+npm test             # unit test (Vitest)
+npx playwright install chromium   # solo la prima volta
+npm run e2e          # test end-to-end su viewport iPhone 11 (build + offline)
+npm run build        # build di produzione in dist/ (PWA)
+```
+
+Le regole architetturali del progetto sono in [`CLAUDE.md`](./CLAUDE.md).

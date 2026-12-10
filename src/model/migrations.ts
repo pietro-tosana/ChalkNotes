@@ -1,0 +1,62 @@
+import { projectSchema } from './schema';
+import { SCHEMA_VERSION, type Project } from './types';
+
+/**
+ * Upgrades a raw document one version at a time until SCHEMA_VERSION.
+ * To change the schema: bump SCHEMA_VERSION in types.ts, add a step here keyed by
+ * the version it upgrades FROM, and add a test with a fixture of the old shape.
+ */
+type Raw = Record<string, unknown>;
+type Step = (doc: Raw) => Raw;
+
+export const MIGRATIONS: Record<number, Step> = {
+  // 1: (doc) => ({ ...doc, schemaVersion: 2, /* new fields */ }),
+};
+
+export class ProjectParseError extends Error {
+  constructor(
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ProjectParseError';
+  }
+}
+
+export function migrate(raw: unknown, steps: Record<number, Step> = MIGRATIONS, target: number = SCHEMA_VERSION): Raw {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new ProjectParseError('Il documento non è un oggetto JSON.');
+  }
+  let doc = raw as Raw;
+  const declared = doc.schemaVersion;
+  if (typeof declared !== 'number' || !Number.isInteger(declared) || declared < 1) {
+    throw new ProjectParseError('Versione dello schema mancante o non valida.');
+  }
+  let version: number = declared;
+  if (version > target) {
+    throw new ProjectParseError(
+      `Il progetto è stato creato con una versione più recente dell'app (schema ${version}). Aggiorna ChalkNotes.`,
+    );
+  }
+  while (version < target) {
+    const step = steps[version];
+    if (!step) throw new ProjectParseError(`Nessuna migrazione dallo schema ${version}.`);
+    doc = step(doc);
+    const next = doc.schemaVersion;
+    if (next !== version + 1) {
+      throw new ProjectParseError(`La migrazione dallo schema ${version} non ha prodotto la versione ${version + 1}.`);
+    }
+    version = version + 1;
+  }
+  return doc;
+}
+
+/** The single entry point for any project coming from IndexedDB or a file. */
+export function parseProject(raw: unknown): Project {
+  const migrated = migrate(raw);
+  const result = projectSchema.safeParse(migrated);
+  if (!result.success) {
+    throw new ProjectParseError('Il progetto non è valido.', result.error.issues);
+  }
+  return result.data;
+}

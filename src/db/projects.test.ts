@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ChalkNotesDB } from './database';
+import { projectsRepo } from './projects';
+
+let db: ChalkNotesDB;
+let repo: ReturnType<typeof projectsRepo>;
+let n = 0;
+
+beforeEach(() => {
+  n += 1;
+  db = new ChalkNotesDB(`test-${n}`);
+  repo = projectsRepo(db);
+});
+
+describe('projectsRepo', () => {
+  it('creates, reads and lists projects, newest first', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    await new Promise((r) => setTimeout(r, 5));
+    const b = await repo.create({ name: 'B', style: 'lead' });
+    expect(await repo.get(a.id)).toEqual(a);
+    const { projects, broken } = await repo.list();
+    expect(projects.map((p) => p.meta.name)).toEqual(['B', 'A']);
+    expect(broken).toEqual([]);
+    expect(b.meta.style).toBe('lead');
+  });
+
+  it('updates metadata and bumps updatedAt', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    await new Promise((r) => setTimeout(r, 5));
+    const updated = await repo.updateMeta(a.id, { name: 'A2', grade: '7a', style: 'multipitch' });
+    expect(updated.meta).toEqual({ name: 'A2', grade: '7a', style: 'multipitch' });
+    expect(updated.updatedAt > a.updatedAt).toBe(true);
+    expect((await repo.get(a.id))?.meta.name).toBe('A2');
+  });
+
+  it('refuses to save an invalid document', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    await expect(repo.save({ ...a, meta: { ...a.meta, name: '' } })).rejects.toThrow();
+  });
+
+  it('reports broken rows without failing the list', async () => {
+    await repo.create({ name: 'ok', style: 'boulder' });
+    await db.projects.add({ id: 'bad', updatedAt: '2000', doc: { schemaVersion: 1 } });
+    const { projects, broken } = await repo.list();
+    expect(projects).toHaveLength(1);
+    expect(broken).toEqual(['bad']);
+  });
+
+  it('deletes a project with its thumb, viewport and unshared image', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    const withPhoto = {
+      ...a,
+      background: {
+        ...a.background,
+        mode: 'photo' as const,
+        photo: { imageId: 'img1', width: 10, height: 10, adjust: { grayscale: true, contrast: 0, brightness: 0 } },
+      },
+    };
+    await repo.save(withPhoto);
+    await db.images.add({ id: 'img1', blob: new Blob(['x']), mime: 'image/jpeg', width: 10, height: 10, createdAt: '' });
+    await db.thumbs.add({ projectId: a.id, blob: new Blob(['t']) });
+    await db.uiState.add({ key: `viewport:${a.id}`, value: {} });
+    await repo.remove(a.id);
+    expect(await repo.get(a.id)).toBeUndefined();
+    expect(await db.images.count()).toBe(0);
+    expect(await db.thumbs.count()).toBe(0);
+    expect(await db.uiState.count()).toBe(0);
+  });
+});

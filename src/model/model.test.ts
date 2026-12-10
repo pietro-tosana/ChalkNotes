@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { newProject } from './defaults';
+import { migrate, parseProject, ProjectParseError } from './migrations';
+import { compactMoves, getSequence, limbPaths, nextMove } from './sequence';
+import { SCHEMA_VERSION, type Beta, type BetaNode, type Marker } from './types';
+
+const meta = { name: '  Il Pesce  ', grade: '9b+', style: 'lead' as const, crag: ' ', sector: undefined };
+
+describe('newProject', () => {
+  it('creates a valid document with one active beta and three layers', () => {
+    const p = newProject(meta);
+    expect(parseProject(p)).toEqual(p);
+    expect(p.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(p.betas).toHaveLength(1);
+    expect(p.activeBetaId).toBe(p.betas[0]!.id);
+    expect(p.betas[0]!.layers.map((l) => l.kind)).toEqual(['movement', 'tactics', 'crux']);
+  });
+
+  it('trims text and drops empty optional fields', () => {
+    const p = newProject(meta);
+    expect(p.meta).toEqual({ name: 'Il Pesce', grade: '9b+', style: 'lead' });
+  });
+
+  it('survives a JSON round trip', () => {
+    const p = newProject(meta);
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+});
+
+describe('parseProject', () => {
+  it('rejects non-objects and missing versions', () => {
+    expect(() => parseProject(null)).toThrow(ProjectParseError);
+    expect(() => parseProject([])).toThrow(ProjectParseError);
+    expect(() => parseProject({ id: 'x' })).toThrow(/Versione/);
+  });
+
+  it('rejects documents from a newer app', () => {
+    const p = { ...newProject(meta), schemaVersion: SCHEMA_VERSION + 1 };
+    expect(() => parseProject(p)).toThrow(/più recente/);
+  });
+
+  it('rejects out-of-range coordinates', () => {
+    const p = newProject(meta);
+    p.betas[0]!.nodes.push(node({ pos: { x: 1.5, y: 0.2 } }));
+    expect(() => parseProject(p)).toThrow(ProjectParseError);
+  });
+
+  it('rejects a dangling activeBetaId', () => {
+    const p = { ...newProject(meta), activeBetaId: 'nope' };
+    expect(() => parseProject(p)).toThrow(ProjectParseError);
+  });
+});
+
+describe('migrate', () => {
+  it('applies steps in order up to the target version', () => {
+    const steps = {
+      1: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 2, a: 1 }),
+      2: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 3, b: (d.a as number) + 1 }),
+    };
+    expect(migrate({ schemaVersion: 1 }, steps, 3)).toEqual({ schemaVersion: 3, a: 1, b: 2 });
+  });
+
+  it('fails on a missing or wrong step', () => {
+    expect(() => migrate({ schemaVersion: 1 }, {}, 2)).toThrow(/Nessuna migrazione/);
+    expect(() => migrate({ schemaVersion: 1 }, { 1: (d) => d }, 2)).toThrow(/non ha prodotto/);
+  });
+});
+
+let t = 0;
+function node(over: Partial<BetaNode> = {}): BetaNode {
+  t += 1;
+  return {
+    id: `n${t}`,
+    limb: 'LH',
+    hold: 'generic',
+    pos: { x: 0.5, y: 0.5 },
+    move: 1,
+    createdAt: new Date(2026, 0, 1, 0, 0, t).toISOString(),
+    ...over,
+  };
+}
+function clip(afterMove?: number): Marker {
+  t += 1;
+  return {
+    id: `m${t}`,
+    layer: 'tactics',
+    kind: 'clip',
+    pos: { x: 0.1, y: 0.1 },
+    afterMove,
+    createdAt: new Date(2026, 0, 1, 0, 0, t).toISOString(),
+  };
+}
+function beta(nodes: BetaNode[], markers: Marker[] = []): Beta {
+  return { id: 'b', name: 'b', layers: [], nodes, markers, numbering: 'auto' };
+}
+
+describe('sequence', () => {
+  it('orders moves and interleaves tactical markers after their move', () => {
+    const b = beta(
+      [node({ move: 2, limb: 'RH' }), node({ move: 1 }), node({ move: 2, limb: 'LF' }), node({ move: 3 })],
+      [clip(2), clip(undefined), clip(9)],
+    );
+    const shape = getSequence(b).map((s) => (s.kind === 'move' ? `M${s.move}:${s.nodes.length}` : `T${s.marker.afterMove ?? 0}`));
+    expect(shape).toEqual(['T0', 'M1:1', 'M2:2', 'T2', 'M3:1', 'T9']);
+  });
+
+  it('computes the next move number', () => {
+    expect(nextMove(beta([]), false)).toBe(1);
+    expect(nextMove(beta([]), true)).toBe(1);
+    const b = beta([node({ move: 1 }), node({ move: 4 })]);
+    expect(nextMove(b, false)).toBe(5);
+    expect(nextMove(b, true)).toBe(4);
+  });
+
+  it('builds per-limb paths in move order', () => {
+    const b = beta([node({ move: 3 }), node({ move: 1 }), node({ move: 2, limb: 'RF' })]);
+    const paths = limbPaths(b);
+    expect(paths.LH.map((n) => n.move)).toEqual([1, 3]);
+    expect(paths.RF).toHaveLength(1);
+    expect(paths.RH).toHaveLength(0);
+  });
+
+  it('compacts move gaps and keeps markers attached', () => {
+    const b = compactMoves(beta([node({ move: 2 }), node({ move: 5 })], [clip(5)]));
+    expect(b.nodes.map((n) => n.move)).toEqual([1, 2]);
+    expect((b.markers[0] as { afterMove?: number }).afterMove).toBe(2);
+  });
+});
