@@ -27,6 +27,8 @@ export interface ImageRow {
 export interface ThumbRow {
   projectId: ID;
   blob: Blob;
+  /** updatedAt of the project version it was drawn from: a different value means stale. */
+  updatedAt?: ISODate;
 }
 
 /** Transient-but-nice-to-keep editor state (e.g. last viewport), never exported. */

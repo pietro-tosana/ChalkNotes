@@ -13,15 +13,21 @@ export const BLUEPRINT_COLORS = {
   frame: '#5b8fd6',
 } as const;
 
-/** Static background: never listens to events, so it costs nothing on hit tests. */
-export function BackgroundLayer({ background }: { background: Background }) {
+/**
+ * Static background: never listens to events, so it costs nothing on hit tests.
+ * `onReady` fires once everything is drawn (photo decoded and filtered): snapshots wait for it.
+ */
+export function BackgroundLayer({ background, onReady }: { background: Background; onReady?: () => void }) {
   const box = boxSize(background.aspectRatio);
   const showPhoto = background.mode === 'photo' && background.photo;
+  useEffect(() => {
+    if (!showPhoto) onReady?.();
+  }, [showPhoto, onReady]);
   return (
     <Layer listening={false}>
       <Rect width={box.width} height={box.height} fill={showPhoto ? '#000' : BLUEPRINT_COLORS.paper} />
       {showPhoto ? (
-        <Photo background={background} photo={background.photo!} />
+        <Photo background={background} photo={background.photo!} onReady={onReady} />
       ) : (
         <Blueprint width={box.width} height={box.height} style={background.blueprint} />
       )}
@@ -84,7 +90,7 @@ function Blueprint({ width, height, style }: { width: number; height: number; st
   );
 }
 
-function Photo({ background, photo }: { background: Background; photo: PhotoSource }) {
+function Photo({ background, photo, onReady }: { background: Background; photo: PhotoSource; onReady?: () => void }) {
   const img = useImageElement(photo.imageId);
   const ref = useRef<Konva.Image>(null);
   const rect = photoRect(background)!;
@@ -105,7 +111,8 @@ function Photo({ background, photo }: { background: Background; photo: PhotoSour
     node.brightness(brightness);
     if (filters.length) node.cache({ pixelRatio: 1 });
     node.getLayer()?.batchDraw();
-  }, [img, grayscale, contrast, brightness]);
+    onReady?.();
+  }, [img, grayscale, contrast, brightness, onReady]);
 
   if (!img) return null;
   return (

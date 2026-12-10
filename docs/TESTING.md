@@ -74,5 +74,7 @@ iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importa
 
 1. Nell'editor tocca **Esporta** (icona in alto a destra) → **Condividi** (AirDrop, File,
    mail…) oppure **Scarica**. Il file `.chalknotes.json` contiene tutto, foto compresa.
+   Nella stessa scheda c'è **Immagine (PNG)**: la parete intera con i layer visibili e il
+   nome della via, da condividere.
 2. Per riaprirlo: **Progetti → Importa** e scegli il file. Se il progetto è già sul
    dispositivo puoi scegliere **Tieni entrambi** (diventa una copia) o **Sostituisci**.
