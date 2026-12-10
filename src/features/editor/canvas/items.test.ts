@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { newBeta } from '../../../model/defaults';
+import type { Beta } from '../../../model/types';
+import { hitTest, trimSegment } from './items';
+
+function beta(): Beta {
+  const b = newBeta();
+  b.nodes.push(
+    { id: 'a', limb: 'LH', hold: 'generic', pos: { x: 0.1, y: 0.1 }, move: 1, createdAt: '1' },
+    { id: 'b', limb: 'RH', hold: 'generic', pos: { x: 0.12, y: 0.1 }, move: 2, createdAt: '2' },
+  );
+  b.markers.push({ id: 'm', layer: 'tactics', kind: 'clip', pos: { x: 0.5, y: 0.5 }, createdAt: '3' });
+  return b;
+}
+
+describe('hitTest', () => {
+  it('picks the nearest item within the on-screen radius', () => {
+    // aspect 1: world box 1000×1000, scale 1 → hit radius 24 world units.
+    expect(hitTest(beta(), 1, { x: 118, y: 100 }, 1)?.id).toBe('b');
+    expect(hitTest(beta(), 1, { x: 102, y: 100 }, 1)?.id).toBe('a');
+    expect(hitTest(beta(), 1, { x: 300, y: 300 }, 1)).toBeNull();
+  });
+
+  it('the radius shrinks in world units when zoomed in', () => {
+    expect(hitTest(beta(), 1, { x: 100, y: 120 }, 1)?.id).toBe('a');
+    expect(hitTest(beta(), 1, { x: 100, y: 120 }, 4)).toBeNull();
+  });
+
+  it('markers are hit on their pin body, above the point', () => {
+    expect(hitTest(beta(), 1, { x: 500, y: 478 }, 1)).toEqual({ type: 'marker', id: 'm', layer: 'tactics' });
+  });
+
+  it('skips hidden layers', () => {
+    const b = beta();
+    b.layers = b.layers.map((l) => ({ ...l, visible: false }));
+    expect(hitTest(b, 1, { x: 100, y: 100 }, 1)).toBeNull();
+  });
+});
+
+describe('trimSegment', () => {
+  it('trims both ends, or drops segments shorter than the nodes', () => {
+    expect(trimSegment({ x: 0, y: 0 }, { x: 100, y: 0 }, 10)).toEqual([
+      { x: 10, y: 0 },
+      { x: 90, y: 0 },
+    ]);
+    expect(trimSegment({ x: 0, y: 0 }, { x: 15, y: 0 }, 10)).toBeNull();
+  });
+});

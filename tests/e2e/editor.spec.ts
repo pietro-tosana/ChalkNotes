@@ -10,7 +10,7 @@ async function openNewProject(page: Page, name = 'Crux test') {
   await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   const canvas = page.getByTestId('canvas');
-  await expect(canvas.locator('canvas')).toBeVisible();
+  await expect(canvas.locator('canvas').first()).toBeVisible();
   return canvas;
 }
 
@@ -76,12 +76,12 @@ test('a one-finger drag pans the canvas', async ({ page }) => {
   const box = (await canvas.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  const before = await canvas.locator('canvas').screenshot();
+  const before = await canvas.screenshot();
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 60, y + 80, { steps: 5 });
   await page.mouse.up();
-  const after = await canvas.locator('canvas').screenshot();
+  const after = await canvas.screenshot();
   expect(after.equals(before)).toBe(false);
 });
 

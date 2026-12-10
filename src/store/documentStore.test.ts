@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
 import { parseProject } from '../model/migrations';
 import { startAutosave } from './autosave';
-import { beginBatch, endBatch, redo, undo, useDocument } from './documentStore';
+import { beginBatch, cancelBatch, endBatch, redo, undo, useDocument } from './documentStore';
 
 const doc = () => useDocument.getState();
 const history = () => useDocument.temporal.getState();
@@ -67,6 +67,18 @@ describe('documentStore', () => {
     expect(history().pastStates.length).toBe(past + 1);
     undo();
     expect(doc().project?.background.photo?.adjust.contrast).toBe(30);
+  });
+});
+
+describe('cancelBatch', () => {
+  it('restores the starting state without an undo step', () => {
+    doc().load(newProject({ name: 'A', style: 'boulder' }));
+    const start = doc().project;
+    beginBatch();
+    doc().setBlueprintPattern('dots');
+    cancelBatch();
+    expect(doc().project).toBe(start);
+    expect(history().pastStates).toHaveLength(0);
   });
 });
 

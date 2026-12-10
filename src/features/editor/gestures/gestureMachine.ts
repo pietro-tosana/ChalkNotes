@@ -5,7 +5,10 @@ import { clampScale, screenToWorld, type Point, type ScaleLimits, type Viewport 
  *
  * - 1 pointer: moving more than `tapSlop` screen px turns it into a pan; otherwise
  *   lifting it is a tap (fired on pointer up, never on down).
- * - 2 pointers: pinch-zoom + pan always wins and cancels any pending tap.
+ * - 1 pointer that went down on the selected item (`target`) drags it instead of
+ *   panning, relative to where the finger started.
+ * - 2 pointers: pinch-zoom + pan always wins and cancels any pending tap or drag
+ *   (`dragCancel`: the view puts the item back where it was).
  * - After a pinch, the finger that stays down keeps panning, and no tap can fire
  *   until every finger is up.
  *
@@ -21,7 +24,7 @@ export interface GestureConfig {
 export const DEFAULT_TAP_SLOP = 8;
 
 export type GestureEvent =
-  | { type: 'down'; id: number; p: Point }
+  | { type: 'down'; id: number; p: Point; target?: string }
   | { type: 'move'; id: number; p: Point }
   | { type: 'up'; id: number; p: Point }
   | { type: 'cancel'; id: number };
@@ -29,11 +32,16 @@ export type GestureEvent =
 export type GestureEffect =
   | { type: 'tap'; p: Point }
   | { type: 'transform'; viewport: Viewport }
-  | { type: 'commit'; viewport: Viewport };
+  | { type: 'commit'; viewport: Viewport }
+  /** Screen-px offset from where the drag started. */
+  | { type: 'drag'; target: string; dx: number; dy: number }
+  | { type: 'dragEnd'; target: string }
+  | { type: 'dragCancel'; target: string };
 
 export type GestureState =
   | { kind: 'idle' }
-  | { kind: 'press'; id: number; start: Point }
+  | { kind: 'press'; id: number; start: Point; target?: string }
+  | { kind: 'drag'; id: number; start: Point; last: Point; target: string }
   | { kind: 'pan'; id: number; start: Point; startViewport: Viewport; viewport: Viewport }
   | {
       kind: 'pinch';
@@ -80,7 +88,7 @@ export function step(state: GestureState, e: GestureEvent, viewport: Viewport, c
 
   switch (state.kind) {
     case 'idle':
-      if (e.type === 'down') return { state: { kind: 'press', id: e.id, start: e.p }, effects: [] };
+      if (e.type === 'down') return { state: { kind: 'press', id: e.id, start: e.p, target: e.target }, effects: [] };
       return same;
 
     case 'press':
@@ -88,11 +96,33 @@ export function step(state: GestureState, e: GestureEvent, viewport: Viewport, c
       if (e.id !== state.id) return same;
       if (e.type === 'move') {
         if (dist(e.p, state.start) <= config.tapSlop) return same;
+        if (state.target) {
+          const drag: GestureState = { kind: 'drag', id: state.id, start: state.start, last: e.p, target: state.target };
+          return step(drag, e, viewport, config);
+        }
         const pan = startPan(state.id, state.start, viewport);
         return step(pan, e, viewport, config);
       }
       if (e.type === 'up') return { state: idle, effects: [{ type: 'tap', p: e.p }] };
       return { state: idle, effects: [] }; // cancel: no tap
+
+    case 'drag': {
+      if (e.type === 'down') {
+        return {
+          state: startPinch({ id: state.id, p: state.last }, { id: e.id, p: e.p }, viewport),
+          effects: [{ type: 'dragCancel', target: state.target }],
+        };
+      }
+      if (e.id !== state.id) return same;
+      if (e.type === 'move') {
+        return {
+          state: { ...state, last: e.p },
+          effects: [{ type: 'drag', target: state.target, dx: e.p.x - state.start.x, dy: e.p.y - state.start.y }],
+        };
+      }
+      if (e.type === 'up') return { state: idle, effects: [{ type: 'dragEnd', target: state.target }] };
+      return { state: idle, effects: [{ type: 'dragCancel', target: state.target }] };
+    }
 
     case 'pan': {
       if (e.type === 'down') {
