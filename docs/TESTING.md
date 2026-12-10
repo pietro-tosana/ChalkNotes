@@ -67,3 +67,12 @@ npm test                          # unit test
 npx playwright install chromium   # solo la prima volta
 npm run e2e                       # end-to-end su viewport iPhone 11
 ```
+
+## C. Backup dei progetti (consigliato su iPhone)
+
+iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importanti:
+
+1. Nell'editor tocca **Esporta** (icona in alto a destra) → **Condividi** (AirDrop, File,
+   mail…) oppure **Scarica**. Il file `.chalknotes.json` contiene tutto, foto compresa.
+2. Per riaprirlo: **Progetti → Importa** e scegli il file. Se il progetto è già sul
+   dispositivo puoi scegliere **Tieni entrambi** (diventa una copia) o **Sostituisci**.

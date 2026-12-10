@@ -1,8 +1,18 @@
+import { cloneWithNewIds } from '../model/copy';
 import { newProject, normalizeMeta } from '../model/defaults';
-import { nowIso } from '../model/id';
+import { newId, nowIso } from '../model/id';
 import { parseProject } from '../model/migrations';
 import type { ID, Project, ProjectMeta } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';
+
+/** A project with its photo: what a backup file carries. */
+export interface ProjectBundle {
+  project: Project;
+  image?: { blob: Blob; mime: string };
+}
+
+/** On import, when the project ID is already on the device. */
+export type ImportMode = 'replace' | 'copy';
 
 /** Every IndexedDB access to projects goes through this repository. */
 export function projectsRepo(db: ChalkNotesDB = defaultDb) {
@@ -47,6 +57,56 @@ export function projectsRepo(db: ChalkNotesDB = defaultDb) {
         const current = await this.get(id);
         if (!current) throw new Error(`Project ${id} not found`);
         return this.save({ ...current, meta: normalizeMeta(meta) });
+      });
+    },
+
+    async exists(id: ID): Promise<boolean> {
+      return (await db.projects.where('id').equals(id).count()) > 0;
+    },
+
+    /** The project as stored, with its photo Blob (if any): the input of an export. */
+    async bundle(id: ID): Promise<ProjectBundle | undefined> {
+      const project = await this.get(id);
+      if (!project) return undefined;
+      const imageId = project.background.photo?.imageId;
+      const row = imageId ? await db.images.get(imageId) : undefined;
+      return row ? { project, image: { blob: row.blob, mime: row.mime } } : { project };
+    },
+
+    /**
+     * Stores an imported project. 'replace' overwrites the project with the same ID
+     * (its old photo is deleted if nothing else uses it); 'copy' gives the project,
+     * its betas, nodes and markers new IDs. The photo always gets a new image ID.
+     */
+    async importBundle(bundle: ProjectBundle, mode: ImportMode, copyName?: string): Promise<Project> {
+      return db.transaction('rw', [db.projects, db.images, db.thumbs, db.uiState], async () => {
+        let project = mode === 'copy' ? cloneWithNewIds(bundle.project, copyName) : bundle.project;
+        const photo = project.background.photo;
+        if (photo) {
+          if (!bundle.image) throw new Error('Imported project references a photo that is not in the bundle');
+          const imageId = newId();
+          await db.images.add({
+            id: imageId,
+            blob: bundle.image.blob,
+            mime: bundle.image.mime,
+            width: photo.width,
+            height: photo.height,
+            createdAt: nowIso(),
+          });
+          project = { ...project, background: { ...project.background, photo: { ...photo, imageId } } };
+        }
+        const previous = mode === 'replace' ? await db.projects.get(project.id) : undefined;
+        const stored = await this.save(project);
+        if (previous) {
+          await db.thumbs.delete(project.id);
+          await db.uiState.delete(`viewport:${project.id}`);
+          const oldImageId = imageIdOf(previous.doc);
+          if (oldImageId) {
+            const stillUsed = (await db.projects.toArray()).some((r) => imageIdOf(r.doc) === oldImageId);
+            if (!stillUsed) await db.images.delete(oldImageId);
+          }
+        }
+        return stored;
       });
     },
 
