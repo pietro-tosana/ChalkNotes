@@ -142,6 +142,8 @@ export const t = {
   io: {
     export: 'Esporta',
     exportTitle: 'Esporta il progetto',
+    image: 'Immagine (PNG)',
+    imageHint: 'La parete intera con i layer visibili, il nome e il grado. Da condividere con i compagni di falesia.',
     backup: 'Backup completo (JSON)',
     backupHint: 'Un file con tutto il progetto, foto compresa. Tienilo al sicuro (File, Drive, mail) e riaprilo da Progetti → Importa, anche su un altro telefono.',
     preparing: 'Preparo il file…',

@@ -7,8 +7,9 @@ const photo = fileURLToPath(new URL('../../public/pwa-192.png', import.meta.url)
 async function exportBackup(page: Page, path: string) {
   await page.getByRole('button', { name: 'Esporta' }).click();
   const sheet = page.getByRole('dialog', { name: 'Esporta il progetto' });
-  await expect(sheet.getByTestId('export-file-name')).toContainText('.chalknotes.json');
-  const [download] = await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Scarica' }).click()]);
+  const section = sheet.getByRole('region', { name: 'Backup completo (JSON)' });
+  await expect(section.getByTestId('export-json-name')).toContainText('.chalknotes.json');
+  const [download] = await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Scarica' }).click()]);
   await download.saveAs(path);
   await sheet.getByRole('button', { name: 'Chiudi' }).click();
   return download.suggestedFilename();
@@ -79,4 +80,34 @@ test('a file that is not a backup shows a clear error', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Questo non è un file di backup di ChalkNotes.');
   await page.getByTestId('import-input').setInputFiles({ name: 'y.json', mimeType: 'application/json', buffer: Buffer.from('not json') });
   await expect(page.getByRole('alert')).toContainText('non è leggibile');
+});
+
+test('export the wall as PNG, and the library shows a preview', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Anteprima');
+  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  const canvas = page.getByTestId('canvas');
+  await expect(canvas.locator('canvas').first()).toBeVisible();
+  const box = (await canvas.boundingBox())!;
+  await page.getByRole('button', { name: 'Mano DX' }).click();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
+  await expect(canvas).toHaveAttribute('data-nodes', '1');
+
+  await page.getByRole('button', { name: 'Esporta' }).click();
+  const section = page.getByRole('region', { name: 'Immagine (PNG)' });
+  await expect(section.getByTestId('export-png-name')).toContainText('anteprima-');
+  const [download] = await Promise.all([page.waitForEvent('download'), section.getByRole('button', { name: 'Scarica' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/\.png$/);
+  const png = await readFile((await download.path())!);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  // Whole wall (3:4 portrait) at 1800 px wide, plus the caption.
+  expect(png.readUInt32BE(16)).toBe(1800);
+  expect(png.readUInt32BE(20)).toBeGreaterThan(2400);
+  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
+
+  await page.getByRole('button', { name: 'Progetti' }).click();
+  const thumb = page.getByRole('list', { name: 'Progetti' }).getByTestId('thumb');
+  await expect(thumb).toBeVisible();
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
 });

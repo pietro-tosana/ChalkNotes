@@ -9,6 +9,7 @@ import { DownloadIcon, PencilIcon, PlusIcon } from '../../ui/icons';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
 import { FILE_MIME, parseChalkNotesFile, ProjectFileError, type ParsedFile } from '../io/projectFile';
 import { ProjectForm } from './ProjectForm';
+import { useThumbs } from './useThumbs';
 
 type Sheet = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; project: Project };
 type Notice = { kind: 'ok' | 'error'; text: string } | null;
@@ -20,6 +21,7 @@ export function LibraryScreen() {
   const data = useLiveQuery(() => projects.list(), []);
   const [sheet, setSheet] = useState<Sheet>({ mode: 'closed' });
   const list = data?.projects ?? [];
+  const thumbUrls = useThumbs(data?.projects);
 
   const { knownCrags, knownSectors } = useMemo(() => {
     const uniq = (xs: (string | undefined)[]) =>
@@ -114,20 +116,27 @@ export function LibraryScreen() {
             <li key={p.id} className="flex items-stretch rounded-2xl border border-line bg-panel">
               <button
                 type="button"
-                className="min-h-16 min-w-0 flex-1 rounded-l-2xl px-4 py-3 text-left text-chalk active:bg-panel-2"
+                className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-2 pr-2 pl-2 text-left text-chalk active:bg-panel-2"
                 onClick={() => navigate.editor(p.id)}
               >
-                <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="truncate text-lg font-semibold">{p.meta.name}</span>
-                  {p.meta.grade && (
-                    <span className="shrink-0 rounded-md bg-accent px-1.5 text-sm font-bold text-accent-ink">{p.meta.grade}</span>
+                <span className="h-18 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-panel-2">
+                  {thumbUrls.has(p.id) && (
+                    <img src={thumbUrls.get(p.id)} alt="" data-testid="thumb" className="size-full object-cover" draggable={false} />
                   )}
                 </span>
-                <span className="mt-0.5 block truncate text-sm text-muted">
-                  {[t.style[p.meta.style], p.meta.crag, p.meta.sector].filter(Boolean).join(' · ')}
-                </span>
-                <span className="mt-0.5 block text-xs text-muted">
-                  {t.library.updated} {dateFmt.format(new Date(p.updatedAt))}
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="truncate text-lg font-semibold">{p.meta.name}</span>
+                    {p.meta.grade && (
+                      <span className="shrink-0 rounded-md bg-accent px-1.5 text-sm font-bold text-accent-ink">{p.meta.grade}</span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block truncate text-sm text-muted">
+                    {[t.style[p.meta.style], p.meta.crag, p.meta.sector].filter(Boolean).join(' · ')}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {t.library.updated} {dateFmt.format(new Date(p.updatedAt))}
+                  </span>
                 </span>
               </button>
               <IconButton
