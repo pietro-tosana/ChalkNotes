@@ -39,3 +39,25 @@ export const TrashIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
   </svg>
 );
+export const UndoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3" />
+  </svg>
+);
+export const RedoIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" />
+  </svg>
+);
+export const FitIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </svg>
+);
+export const ImageIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 16l5-5 4 4 3-3 6 6" />
+    <circle cx="16" cy="9" r="1.5" />
+  </svg>
+);
