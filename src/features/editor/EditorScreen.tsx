@@ -8,7 +8,8 @@ import { startAutosave, type Autosave } from '../../store/autosave';
 import { redo, undo, useDocument } from '../../store/documentStore';
 import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
-import { BackIcon, RedoIcon, UndoIcon } from '../../ui/icons';
+import { BackIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
+import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
 import { EditorToolbar, type SheetName } from './toolbar/EditorToolbar';
@@ -20,6 +21,10 @@ type LoadState = 'loading' | 'ready' | 'missing';
 
 let autosave: Autosave | null = null;
 
+async function flushPending() {
+  await autosave?.flush();
+}
+
 /** Writes any pending change before leaving the editor. */
 async function leave() {
   await autosave?.flush();
@@ -28,7 +33,7 @@ async function leave() {
 
 export function EditorScreen({ projectId }: { projectId: string }) {
   const [state, setState] = useState<LoadState>('loading');
-  const [sheet, setSheet] = useState<SheetName | null>(null);
+  const [sheet, setSheet] = useState<SheetName | 'export' | null>(null);
   const project = useDocument((s) => s.project);
   const canUndo = useStore(useDocument.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
@@ -108,6 +113,9 @@ export function EditorScreen({ projectId }: { projectId: string }) {
             <IconButton label={t.editor.redo} disabled={!canRedo} className="disabled:opacity-35" onClick={redo}>
               <RedoIcon />
             </IconButton>
+            <IconButton label={t.io.export} onClick={() => setSheet('export')}>
+              <ShareIcon />
+            </IconButton>
           </>
         )}
       </header>
@@ -132,6 +140,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
           <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
           <MarkerSheet open={sheet === 'markers'} onClose={close} project={project} />
           <ItemSheet open={sheet === 'item'} onClose={close} project={project} />
+          <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
         </>
       )}
     </div>

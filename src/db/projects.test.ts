@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { newProject } from '../model/defaults';
 import { ChalkNotesDB } from './database';
 import { projectsRepo } from './projects';
 
@@ -65,5 +66,61 @@ describe('projectsRepo', () => {
     expect(await db.images.count()).toBe(0);
     expect(await db.thumbs.count()).toBe(0);
     expect(await db.uiState.count()).toBe(0);
+  });
+});
+
+describe('projectsRepo import', () => {
+  const photoOf = (imageId: string) => ({
+    imageId,
+    width: 4,
+    height: 3,
+    adjust: { grayscale: true, contrast: 0, brightness: 0 },
+  });
+
+  it('imports a new project keeping its id and storing the photo under a new image id', async () => {
+    const src = newProject({ name: 'Imp', style: 'lead' });
+    const project = { ...src, background: { ...src.background, mode: 'photo' as const, photo: photoOf('img-file') } };
+    const stored = await repo.importBundle({ project, image: { blob: new Blob(['jpg']), mime: 'image/jpeg' } }, 'replace');
+    expect(stored.id).toBe(src.id);
+    expect(await repo.exists(src.id)).toBe(true);
+    const imageId = stored.background.photo!.imageId;
+    expect(imageId).not.toBe('img-file');
+    const row = await db.images.get(imageId);
+    expect(row?.mime).toBe('image/jpeg');
+    expect(row?.width).toBe(4);
+    const bundle = await repo.bundle(src.id);
+    expect(await bundle?.image?.blob.text()).toBe('jpg');
+  });
+
+  it('replaces an existing project and drops its old photo, thumb and viewport', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    await repo.save({ ...a, background: { ...a.background, mode: 'photo', photo: photoOf('old') } });
+    await db.images.add({ id: 'old', blob: new Blob(['o']), mime: 'image/jpeg', width: 4, height: 3, createdAt: '' });
+    await db.thumbs.add({ projectId: a.id, blob: new Blob(['t']) });
+    await db.uiState.add({ key: `viewport:${a.id}`, value: {} });
+
+    const incoming = { ...a, meta: { ...a.meta, name: 'A dal file' } };
+    await repo.importBundle({ project: incoming }, 'replace');
+    const { projects } = await repo.list();
+    expect(projects.map((p) => p.meta.name)).toEqual(['A dal file']);
+    expect(await db.images.count()).toBe(0);
+    expect(await db.thumbs.count()).toBe(0);
+    expect(await db.uiState.count()).toBe(0);
+  });
+
+  it('keeps both as a copy with new ids', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    const copy = await repo.importBundle({ project: a }, 'copy', 'A (copia)');
+    expect(copy.id).not.toBe(a.id);
+    expect(copy.activeBetaId).not.toBe(a.activeBetaId);
+    const { projects } = await repo.list();
+    expect(projects.map((p) => p.meta.name).sort()).toEqual(['A', 'A (copia)']);
+  });
+
+  it('refuses a bundle whose photo is missing', async () => {
+    const src = newProject({ name: 'X', style: 'lead' });
+    const project = { ...src, background: { ...src.background, mode: 'photo' as const, photo: photoOf('nope') } };
+    await expect(repo.importBundle({ project }, 'replace')).rejects.toThrow();
+    expect(await repo.exists(src.id)).toBe(false);
   });
 });
