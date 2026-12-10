@@ -1,0 +1,92 @@
+# CLAUDE.md — ChalkNotes
+
+The product vision lives in `README.md`. This file holds the architectural rules
+agreed for the code. Read both before changing anything.
+
+## Scope
+
+- Build **Phase 1 (personal MVP) only**. No auth, no backend or cloud sync, no forum,
+  no morphology filters, no 8a.nu / OpenBeta / TheCrag integration.
+- Future features (playback, attempt tracker, forks, body positions, multi-pitch) are
+  prepared **only in the data model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields
+  in `src/model/types.ts`. Do not build UI for them.
+- Work on the `dev` branch. Do not push to `main` without explicit permission.
+
+## Stack (do not swap without discussion)
+
+React 19 + TypeScript (strict) + Vite + Tailwind v4 · Konva/react-konva for the canvas ·
+Zustand (+ zundo for undo) · Dexie (IndexedDB) · zod · vite-plugin-pwa · Vitest + Playwright.
+No router library: `src/app/router.ts` is a tiny hash router. No UI kit, no web fonts
+(the app must load offline from the precache with the system font stack).
+
+## Folder layout
+
+```
+src/app/        shell, hash router, PWA registration
+src/model/      types, zod schema, migrations, defaults, pure sequence logic
+src/db/         Dexie database and repositories (the only code that touches IndexedDB)
+src/store/      zustand stores (document + undo, transient UI state)
+src/features/   library/, editor/{canvas,gestures,toolbar}, io/
+src/ui/         small shared components
+src/i18n/       UI strings (Italian only for the MVP, all strings live in it.ts)
+tests/e2e/      Playwright specs (mobile viewport)
+```
+
+## Data rules
+
+1. **The JSON document is the source of truth.** The canvas is a projection of it. Never
+   use a canvas library's own serialization as the stored format.
+2. Every stored/exported `Project` has `schemaVersion`. Any schema change = bump
+   `SCHEMA_VERSION` + add a step in `src/model/migrations.ts` + a test. Everything read
+   from IndexedDB or from an imported file goes through `parseProject()` (migrate + zod).
+3. Coordinates are **normalized** `NPoint {x,y} ∈ [0,1]` relative to the background box.
+   `Background.aspectRatio` is fixed at creation.
+4. Images are **never** inside the project document: they are Blobs in the Dexie `images`
+   table, referenced by `imageId`. Only the export file embeds them (base64).
+5. Photo adjustments (grayscale/contrast/brightness) are non-destructive parameters.
+6. The move sequence and the per-limb arrows are **derived** (`src/model/sequence.ts`),
+   never stored.
+7. Transient UI state (viewport, selection, armed tool) is not part of the document.
+8. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
+
+## UX rules (crag ergonomics)
+
+- Mobile-first, one hand. Every interactive target is **≥ 48×48 px** (`min-h-12 min-w-12`).
+- Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
+- No nested menus: at most one bottom sheet deep.
+- High contrast: solid backgrounds behind controls, no thin grey text on grey.
+- Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
+  feet = thick-outlined square.
+- No double-tap gestures (they delay tap-to-place).
+
+## Canvas gesture rules
+
+- 2 pointers → pinch/pan always wins and cancels any pending tap or node drag (the dragged
+  node goes back to where it was).
+- 1 pointer: a move over 8 px of screen distance is a pan, otherwise it is a tap, which
+  fires on pointer **up**.
+- A node can be dragged only when it is already selected, and the drag is relative.
+- Node hit areas are ≥ 44 px on screen at any zoom (size = base / scale).
+- During a gesture, write the Konva stage transform directly. Commit to the store only on
+  gesture end.
+- The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
+
+## Persistence
+
+- Autosave is debounced (~400 ms) and flushed on `visibilitychange`/`pagehide`.
+- Call `navigator.storage.persist()` at startup. iOS can evict data of sites that are not
+  installed, so the user-facing backup is the JSON export.
+- Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
+  applied (iOS canvas memory limits).
+
+## Gotchas
+
+- Tailwind v4 theme color names become utilities: never name a color after an existing
+  utility keyword (`left` would turn `text-left` into a color). Use prefixed names (`limb-l`).
+- A service worker needs HTTPS (or localhost). Over plain-HTTP LAN the app runs without
+  offline support and without `crypto.randomUUID` (hence `newId()`).
+
+## Quality gates
+
+Before every commit: `npm run typecheck && npm test && npm run build`. Run
+`npm run e2e` when the UI changes. Keep the code in English and the UI strings in Italian.
