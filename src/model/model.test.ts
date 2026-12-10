@@ -126,3 +126,13 @@ describe('sequence', () => {
     expect((b.markers[0] as { afterMove?: number }).afterMove).toBe(2);
   });
 });
+
+describe('migration v1 → v2', () => {
+  it('turns removed multi-pitch projects into lead and keeps the rest', () => {
+    const v2 = newProject({ name: 'Via lunga', style: 'lead' });
+    const v1 = { ...JSON.parse(JSON.stringify(v2)), schemaVersion: 1, meta: { name: 'Via lunga', style: 'multipitch' } };
+    expect(parseProject(v1)).toEqual(v2);
+    const boulder = { ...v1, meta: { name: 'Via lunga', style: 'boulder' } };
+    expect(parseProject(boulder).meta.style).toBe('boulder');
+  });
+});

@@ -36,7 +36,6 @@ export const t = {
   style: {
     boulder: 'Boulder',
     lead: 'Lead',
-    multipitch: 'Multi-pitch',
   } satisfies Record<ClimbStyle, string>,
   editor: {
     back: 'Progetti',
@@ -133,6 +132,11 @@ export const t = {
     contrast: 'Contrasto',
     brightness: 'Luminosità',
     resetAdjust: 'Ripristina regolazioni',
+    extend: 'Estendi il foglio',
+    extendHint: 'Finito lo spazio? Aggiungi un pezzo di foglio: i nodi restano dove sono.',
+    extendNoPhoto: 'Con una foto il foglio non si può estendere.',
+    sides: { top: '↑ Sopra', bottom: '↓ Sotto', left: '← Sinistra', right: '→ Destra' },
+    sideLabels: { top: 'Estendi sopra', bottom: 'Estendi sotto', left: 'Estendi a sinistra', right: 'Estendi a destra' },
     ratioKept: 'La foto è adattata al riquadro attuale perché il progetto ha già dei nodi.',
   },
   pwa: {

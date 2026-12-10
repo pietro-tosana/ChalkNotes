@@ -14,6 +14,21 @@ export const SIZE = {
   markerLift: 22,
 } as const;
 
+/**
+ * Zoomed out (e.g. after "Adatta"), full-size nodes overlap on a busy crux. Below a
+ * certain zoom, nodes shrink with the wall (they keep NODE_WORLD_R world units of
+ * radius) down to MIN_NODE_FACTOR of their size; zoomed in they stay at full size.
+ * Only the drawing shrinks: the hit area stays ≥ 44 px on screen.
+ */
+export const NODE_WORLD_R = 25;
+export const MIN_NODE_FACTOR = 0.55;
+/** Below this factor the hold-type badges are hidden: their text would be unreadable. */
+export const BADGE_MIN_FACTOR = 0.85;
+
+export function nodeFactor(scale: number): number {
+  return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
+}
+
 export const LIMB_COLOR: Record<Limb, string> = {
   LH: '#2f7bff',
   LF: '#2f7bff',

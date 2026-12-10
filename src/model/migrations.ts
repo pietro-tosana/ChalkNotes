@@ -10,7 +10,12 @@ type Raw = Record<string, unknown>;
 type Step = (doc: Raw) => Raw;
 
 export const MIGRATIONS: Record<number, Step> = {
-  // 1: (doc) => ({ ...doc, schemaVersion: 2, /* new fields */ }),
+  // v1 → v2: the "Multi-pitch" style was removed; those projects become "Lead".
+  1: (doc) => {
+    const meta = doc.meta as Raw | undefined;
+    const style = meta?.style === 'multipitch' ? 'lead' : meta?.style;
+    return { ...doc, schemaVersion: 2, ...(meta ? { meta: { ...meta, style } } : {}) };
+  },
 };
 
 export class ProjectParseError extends Error {

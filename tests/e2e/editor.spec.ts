@@ -98,3 +98,25 @@ test('editor buttons are at least 44px', async ({ page }) => {
   );
   expect(sizes.filter((s) => s.w < 44 || s.h < 44)).toEqual([]);
 });
+
+test('extend the blueprint sheet, and undo it', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+  await page.getByRole('button', { name: 'Sfondo' }).click();
+  await page.getByRole('button', { name: 'Estendi sopra' }).click();
+  // 1000 × 1333 + 15 cells of 50 → 1000 × 2083.
+  await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
+  await page.getByRole('button', { name: 'Estendi a destra' }).click();
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
+  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+});
+
+test('the style choice has no multi-pitch', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  const styles = page.getByRole('dialog').getByRole('radiogroup', { name: 'Stile' }).getByRole('radio');
+  await expect(styles).toHaveText(['Boulder', 'Lead']);
+});

@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -26,7 +26,8 @@ export interface NPoint {
 
 /* ─────────────────────────── Project ─────────────────────────── */
 
-export type ClimbStyle = 'boulder' | 'lead' | 'multipitch';
+/** v2 removed 'multipitch' (migrated to 'lead'). [F3] multi-pitch returns with pitches. */
+export type ClimbStyle = 'boulder' | 'lead';
 
 export interface ProjectMeta {
   /** Route or boulder name. */
