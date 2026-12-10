@@ -21,7 +21,7 @@ function run(events: GestureEvent[], start: GestureState = idle) {
   return { state, effects, viewport };
 }
 
-const down = (id: number, x: number, y: number): GestureEvent => ({ type: 'down', id, p: { x, y } });
+const down = (id: number, x: number, y: number, target?: string): GestureEvent => ({ type: 'down', id, p: { x, y }, target });
 const move = (id: number, x: number, y: number): GestureEvent => ({ type: 'move', id, p: { x, y } });
 const up = (id: number, x: number, y: number): GestureEvent => ({ type: 'up', id, p: { x, y } });
 
@@ -89,5 +89,30 @@ describe('gestureMachine', () => {
     const r = run([down(1, 0, 0), move(1, 50, 0), down(2, 150, 0)]);
     expect(r.state.kind).toBe('pinch');
     if (r.state.kind === 'pinch') expect(r.state.viewport).toEqual({ x: 50, y: 0, scale: 1 });
+  });
+
+  it('a press on the selected item drags it, relative to the start', () => {
+    const r = run([down(1, 100, 100, 'n1'), move(1, 105, 100), move(1, 130, 90), up(1, 130, 90)]);
+    expect(r.effects).toEqual([
+      { type: 'drag', target: 'n1', dx: 30, dy: -10 },
+      { type: 'dragEnd', target: 'n1' },
+    ]);
+    expect(r.viewport).toEqual(v0);
+  });
+
+  it('a short press on the selected item is still a tap', () => {
+    const r = run([down(1, 100, 100, 'n1'), up(1, 102, 100)]);
+    expect(r.effects).toEqual([{ type: 'tap', p: { x: 102, y: 100 } }]);
+  });
+
+  it('a second finger cancels a drag and pinches', () => {
+    const r = run([down(1, 100, 100, 'n1'), move(1, 140, 100), down(2, 300, 100)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'dragCancel', target: 'n1' });
+    expect(r.state.kind).toBe('pinch');
+  });
+
+  it('a cancelled drag puts the item back', () => {
+    const r = run([down(1, 100, 100, 'n1'), move(1, 140, 100), { type: 'cancel', id: 1 }]);
+    expect(r.effects.at(-1)).toEqual({ type: 'dragCancel', target: 'n1' });
   });
 });

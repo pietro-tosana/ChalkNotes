@@ -23,6 +23,8 @@ interface DocumentState {
   /** Sets a new photo and shows it. The box takes the photo ratio while the project is empty. */
   setPhoto: (photo: Omit<PhotoSource, 'adjust'> & { adjust?: PhotoAdjustments }) => void;
   setPhotoAdjust: (patch: Partial<PhotoAdjustments>) => void;
+  /** Applies a pure edit from model/edit.ts (nodes, markers, layers, numbering). */
+  edit: (fn: (p: Project) => Project) => void;
 }
 
 export const HISTORY_LIMIT = 100;
@@ -36,7 +38,11 @@ export const useDocument = create<DocumentState>()(
   temporal(
     (set) => {
       const update = (fn: (p: Project) => Project) =>
-        set((s) => (s.project ? { project: fn(s.project) } : s));
+        set((s) => {
+          if (!s.project) return s;
+          const next = fn(s.project);
+          return next === s.project ? s : { project: next };
+        });
 
       return {
         project: null,
@@ -77,6 +83,7 @@ export const useDocument = create<DocumentState>()(
               },
             };
           }),
+        edit: (fn) => update(fn),
         setPhotoAdjust: (patch) =>
           update((p) => {
             const photo = p.background.photo;
@@ -117,6 +124,15 @@ export function endBatch(): void {
       futureStates: [],
     }));
   }
+}
+
+/** Ends a batch by restoring the state it started from, with no undo step. */
+export function cancelBatch(): void {
+  if (batchStart === undefined) return;
+  const start = batchStart;
+  batchStart = undefined;
+  if (start) useDocument.setState({ project: start });
+  useDocument.temporal.getState().resume();
 }
 
 export const undo = () => useDocument.temporal.getState().undo();

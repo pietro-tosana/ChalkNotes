@@ -1,0 +1,76 @@
+import { getLayer } from '../../../model/edit';
+import { toWorld, type Point } from '../../../model/geometry';
+import type { Beta, ID, LayerKind, Limb, Marker } from '../../../model/types';
+
+/** On-screen sizes in px; the canvas divides them by the zoom so they stay constant. */
+export const SIZE = {
+  handR: 15,
+  foot: 28,
+  footStroke: 5,
+  ring: 23,
+  /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
+  hit: 48,
+  /** Markers are pins: their body sits this far above the pinned point. */
+  markerLift: 22,
+} as const;
+
+export const LIMB_COLOR: Record<Limb, string> = {
+  LH: '#2f7bff',
+  LF: '#2f7bff',
+  RH: '#ff7a00',
+  RF: '#ff7a00',
+};
+
+export const MARKER_COLOR: Record<Marker['kind'], string> = {
+  clip: '#3ddc84',
+  rest: '#3ddc84',
+  breath: '#7fd1ff',
+  fall: '#ff5a5f',
+  note: '#ffd23f',
+};
+
+export interface Hit {
+  type: 'node' | 'marker';
+  id: ID;
+  layer: LayerKind;
+}
+
+/**
+ * Nearest node or marker under a world point, within the hit radius on screen.
+ * Hidden layers are skipped. Pure, so it is unit-tested instead of relying on Konva hit canvases.
+ */
+export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number): Hit | null {
+  const radius = SIZE.hit / 2 / scale;
+  let best: Hit | null = null;
+  let bestD = Infinity;
+  const consider = (hit: Hit, c: Point) => {
+    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d <= radius && d < bestD) {
+      best = hit;
+      bestD = d;
+    }
+  };
+  if (getLayer(beta, 'movement').visible) {
+    for (const n of beta.nodes) consider({ type: 'node', id: n.id, layer: 'movement' }, toWorld(n.pos, aspectRatio));
+  }
+  for (const m of beta.markers) {
+    if (!getLayer(beta, m.layer).visible) continue;
+    const c = toWorld(m.pos, aspectRatio);
+    consider({ type: 'marker', id: m.id, layer: m.layer }, { x: c.x, y: c.y - SIZE.markerLift / scale });
+  }
+  return best;
+}
+
+/** Segment between two node centers, trimmed so the arrow starts and ends at the node edges. */
+export function trimSegment(a: Point, b: Point, trim: number): [Point, Point] | null {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  if (len <= trim * 2) return null;
+  const ux = dx / len;
+  const uy = dy / len;
+  return [
+    { x: a.x + ux * trim, y: a.y + uy * trim },
+    { x: b.x - ux * trim, y: b.y - uy * trim },
+  ];
+}

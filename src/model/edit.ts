@@ -1,0 +1,163 @@
+import { newId, nowIso } from './id';
+import { compactMoves, lastMove, nextMove } from './sequence';
+import type {
+  Beta,
+  BetaNode,
+  CruxKind,
+  HoldType,
+  ID,
+  Layer,
+  LayerKind,
+  Limb,
+  Marker,
+  NPoint,
+  NumberingMode,
+  Project,
+  TacticalKind,
+} from './types';
+
+/**
+ * Pure edits of the active beta. Each returns a new document (or the same object
+ * when nothing changes, so the undo history and the autosave skip no-ops).
+ */
+
+export const HAND_HOLDS: readonly HoldType[] = ['generic', 'crimp', 'sloper', 'pinch', 'pocket', 'sidepull', 'undercling'];
+export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'crimp', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
+export const NOTE_MAX = 140;
+
+export const isFoot = (limb: Limb) => limb === 'LF' || limb === 'RF';
+export const holdsFor = (limb: Limb) => (isFoot(limb) ? FOOT_HOLDS : HAND_HOLDS);
+
+export type MarkerKind = TacticalKind | CruxKind;
+export const TACTICAL_KINDS: readonly TacticalKind[] = ['clip', 'rest', 'breath'];
+export const CRUX_KINDS: readonly CruxKind[] = ['fall', 'note'];
+export const layerOfMarker = (kind: MarkerKind): 'tactics' | 'crux' =>
+  (TACTICAL_KINDS as readonly string[]).includes(kind) ? 'tactics' : 'crux';
+
+export function activeBeta(p: Project): Beta {
+  return p.betas.find((b) => b.id === p.activeBetaId) ?? p.betas[0]!;
+}
+
+function updateBeta(p: Project, fn: (b: Beta) => Beta): Project {
+  const current = activeBeta(p);
+  const next = fn(current);
+  if (next === current) return p;
+  return { ...p, betas: p.betas.map((b) => (b === current ? next : b)) };
+}
+
+function shallowEqual<T extends object>(a: T, b: T): boolean {
+  const ka = Object.keys(a) as (keyof T)[];
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k]);
+}
+
+const tidy = (b: Beta) => (b.numbering === 'auto' ? compactMoves(b) : b);
+
+export function getLayer(beta: Beta, kind: LayerKind): Layer {
+  return beta.layers.find((l) => l.kind === kind) ?? { kind, visible: true, locked: false, opacity: 1 };
+}
+
+/** A layer accepts new items and drags only when it is visible and unlocked. */
+export const isEditable = (beta: Beta, kind: LayerKind) => {
+  const l = getLayer(beta, kind);
+  return l.visible && !l.locked;
+};
+
+const cleanNote = (note: string | undefined) => {
+  const t = note?.slice(0, NOTE_MAX);
+  return t && t.trim() ? t : undefined;
+};
+
+export function addNode(p: Project, limb: Limb, pos: NPoint, sameMove: boolean, id: ID = newId()): Project {
+  return updateBeta(p, (b) => {
+    if (!isEditable(b, 'movement')) return b;
+    const node: BetaNode = { id, limb, hold: 'generic', pos, move: nextMove(b, sameMove), createdAt: nowIso() };
+    return { ...b, nodes: [...b.nodes, node] };
+  });
+}
+
+export type NodePatch = Partial<Pick<BetaNode, 'limb' | 'hold' | 'pos' | 'move' | 'note'>>;
+
+export function updateNode(p: Project, id: ID, patch: NodePatch): Project {
+  return updateBeta(p, (b) => {
+    const old = b.nodes.find((n) => n.id === id);
+    if (!old) return b;
+    const next: BetaNode = { ...old, ...patch };
+    if ('note' in patch) {
+      const note = cleanNote(patch.note);
+      if (note === undefined) delete next.note;
+      else next.note = note;
+    }
+    if (patch.move !== undefined) next.move = Math.max(1, Math.round(patch.move));
+    // A heel hook makes no sense on a hand: fall back to generic when the limb changes.
+    if (!holdsFor(next.limb).includes(next.hold)) next.hold = 'generic';
+    if (shallowEqual(next, old)) return b;
+    const beta = { ...b, nodes: b.nodes.map((n) => (n.id === id ? next : n)) };
+    return patch.move !== undefined ? tidy(beta) : beta;
+  });
+}
+
+export function deleteNode(p: Project, id: ID): Project {
+  return updateBeta(p, (b) => (b.nodes.some((n) => n.id === id) ? tidy({ ...b, nodes: b.nodes.filter((n) => n.id !== id) }) : b));
+}
+
+export function addMarker(p: Project, kind: MarkerKind, pos: NPoint, id: ID = newId()): Project {
+  return updateBeta(p, (b) => {
+    const layer = layerOfMarker(kind);
+    if (!isEditable(b, layer)) return b;
+    const last = lastMove(b);
+    const base = { id, pos, createdAt: nowIso() };
+    const marker: Marker =
+      layer === 'tactics'
+        ? { ...base, layer, kind: kind as TacticalKind, ...(last ? { afterMove: last } : {}) }
+        : { ...base, layer, kind: kind as CruxKind, ...(last ? { move: last } : {}) };
+    return { ...b, markers: [...b.markers, marker] };
+  });
+}
+
+export interface MarkerPatch {
+  pos?: NPoint;
+  note?: string;
+  /** afterMove for tactics, move for crux; 0 clears it. */
+  move?: number;
+}
+
+export function updateMarker(p: Project, id: ID, patch: MarkerPatch): Project {
+  return updateBeta(p, (b) => {
+    const old = b.markers.find((m) => m.id === id);
+    if (!old) return b;
+    const next = { ...old } as Marker;
+    if (patch.pos) next.pos = patch.pos;
+    if ('note' in patch) {
+      const note = cleanNote(patch.note);
+      if (note === undefined) delete next.note;
+      else next.note = note;
+    }
+    if (patch.move !== undefined) {
+      const m = Math.max(0, Math.round(patch.move));
+      if (next.layer === 'tactics') {
+        if (m) next.afterMove = m;
+        else delete next.afterMove;
+      } else if (m) next.move = m;
+      else delete next.move;
+    }
+    return { ...b, markers: b.markers.map((m) => (m.id === id ? next : m)) };
+  });
+}
+
+export function deleteMarker(p: Project, id: ID): Project {
+  return updateBeta(p, (b) => (b.markers.some((m) => m.id === id) ? { ...b, markers: b.markers.filter((m) => m.id !== id) } : b));
+}
+
+export function setLayer(p: Project, kind: LayerKind, patch: Partial<Omit<Layer, 'kind'>>): Project {
+  return updateBeta(p, (b) => {
+    const exists = b.layers.some((l) => l.kind === kind);
+    const layers = exists
+      ? b.layers.map((l) => (l.kind === kind ? { ...l, ...patch } : l))
+      : [...b.layers, { ...getLayer(b, kind), ...patch }];
+    return { ...b, layers };
+  });
+}
+
+export function setNumbering(p: Project, numbering: NumberingMode): Project {
+  return updateBeta(p, (b) => (b.numbering === numbering ? b : tidy({ ...b, numbering })));
+}

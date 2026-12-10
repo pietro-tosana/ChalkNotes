@@ -11,7 +11,10 @@ import { IconButton } from '../../ui/Button';
 import { BackIcon, RedoIcon, UndoIcon } from '../../ui/icons';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
-import { EditorToolbar } from './toolbar/EditorToolbar';
+import { EditorToolbar, type SheetName } from './toolbar/EditorToolbar';
+import { ItemSheet } from './toolbar/ItemSheet';
+import { LayersSheet } from './toolbar/LayersSheet';
+import { MarkerSheet } from './toolbar/MarkerSheet';
 
 type LoadState = 'loading' | 'ready' | 'missing';
 
@@ -25,11 +28,12 @@ async function leave() {
 
 export function EditorScreen({ projectId }: { projectId: string }) {
   const [state, setState] = useState<LoadState>('loading');
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<SheetName | null>(null);
   const project = useDocument((s) => s.project);
   const canUndo = useStore(useDocument.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
   const saveError = useUi((s) => s.saveError);
+  const close = () => setSheet(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,8 +80,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
       // Last write, then drop photos this session replaced.
       void saver.flush().then(() => images.collectGarbage());
       useDocument.getState().unload();
-      ui.setViewport(null);
-      ui.setSaveError(false);
+      ui.reset();
     };
   }, [projectId]);
 
@@ -124,8 +127,11 @@ export function EditorScreen({ projectId }: { projectId: string }) {
 
       {state === 'ready' && project && (
         <>
-          <EditorToolbar onBackground={() => setSheet(true)} />
-          <BackgroundSheet open={sheet} onClose={() => setSheet(false)} project={project} />
+          <EditorToolbar project={project} onSheet={setSheet} />
+          <BackgroundSheet open={sheet === 'background'} onClose={close} project={project} />
+          <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
+          <MarkerSheet open={sheet === 'markers'} onClose={close} project={project} />
+          <ItemSheet open={sheet === 'item'} onClose={close} project={project} />
         </>
       )}
     </div>

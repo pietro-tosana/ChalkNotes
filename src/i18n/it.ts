@@ -1,4 +1,4 @@
-import type { ClimbStyle } from '../model/types';
+import type { ClimbStyle, CruxKind, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
 
 /** All UI strings. Italian only for the MVP; add en.ts with the same shape later. */
 export const t = {
@@ -46,6 +46,77 @@ export const t = {
     fit: 'Adatta',
     background: 'Sfondo',
     saveError: 'Salvataggio non riuscito: le ultime modifiche non sono salvate.',
+  },
+  limb: {
+    LH: 'Mano SX',
+    RH: 'Mano DX',
+    LF: 'Piede SX',
+    RF: 'Piede DX',
+  } satisfies Record<Limb, string>,
+  hold: {
+    generic: 'Generica',
+    crimp: 'Tacca',
+    sloper: 'Svaso',
+    pinch: 'Pinza',
+    pocket: 'Tasca',
+    sidepull: 'Verticale',
+    undercling: 'Rovescio',
+    smear: 'Spalmo',
+    'heel-hook': 'Tallone',
+    'toe-hook': 'Punta',
+  } satisfies Record<HoldType, string>,
+  marker: {
+    clip: 'Clip',
+    rest: 'Riposo',
+    breath: 'Respiro',
+    fall: 'Caduta',
+    note: 'Nota',
+  } satisfies Record<TacticalKind | CruxKind, string>,
+  layer: {
+    movement: 'Movimenti',
+    tactics: 'Tattica',
+    crux: 'Crux',
+  } satisfies Record<LayerKind, string>,
+  layerHint: {
+    movement: 'Mani, piedi, numeri e frecce',
+    tactics: 'Clip, riposi e respirazione',
+    crux: 'Punti di caduta e note tecniche',
+  } satisfies Record<LayerKind, string>,
+  tools: {
+    label: 'Strumenti',
+    limbs: 'Arto da piazzare',
+    sameMove: 'Stessa mossa',
+    markers: 'Marker',
+    layers: 'Layer',
+    pickMarker: 'Scegli un marker',
+    markerHint: 'Tocca un marker, poi tocca la parete per piazzarlo. Tocca di nuovo il pulsante per disattivarlo.',
+  },
+  item: {
+    edit: 'Modifica',
+    delete: 'Elimina',
+    deselect: 'Deseleziona',
+    move: 'Mossa',
+    afterMove: 'Dopo la mossa',
+    moveNone: '—',
+    moveShort: (n: number) => `mossa ${n}`,
+    afterShort: (n: number) => `dopo la ${n}`,
+    hold: 'Tipo di presa',
+    limb: 'Arto',
+    note: 'Nota',
+    notePlaceholder: 'es. pollice bloccato sul cristallo a sx',
+    decrease: 'Diminuisci',
+    increase: 'Aumenta',
+  },
+  layers: {
+    title: 'Layer',
+    visible: 'Visibile',
+    locked: 'Bloccato',
+    opacity: 'Opacità',
+    numbering: 'Numerazione mosse',
+    auto: 'Automatica',
+    manual: 'Manuale',
+    autoHint: 'I numeri restano consecutivi quando elimini o sposti una mossa.',
+    manualHint: 'I numeri restano esattamente come li imposti.',
   },
   bg: {
     title: 'Sfondo',
