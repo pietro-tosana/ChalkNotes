@@ -11,6 +11,7 @@ export const t = {
     newProject: 'Nuovo progetto',
     edit: 'Modifica',
     updated: 'Modificato',
+    build: 'Versione',
     broken: (n: number) => `${n} progetto/i non leggibile/i: controlla i backup.`,
   },
   form: {

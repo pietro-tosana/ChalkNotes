@@ -90,6 +90,10 @@ export function LibraryScreen() {
         </ul>
       </main>
 
+      <p className="bg-ink px-4 pb-1 text-center text-xs text-muted" data-testid="build-id">
+        {t.library.build} {__BUILD_ID__}
+      </p>
+
       <footer className="pb-safe border-t border-line bg-panel px-3 pt-3">
         <Button variant="primary" block className="min-h-14 text-lg" onClick={() => setSheet({ mode: 'create' })}>
           <PlusIcon />

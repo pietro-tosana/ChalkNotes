@@ -1,0 +1,69 @@
+# Come provare ChalkNotes (PC e iPhone/iPad)
+
+## A. Anteprima online (consigliata): sempre l'ultima versione di `dev`
+
+Indirizzo: **https://pietro-tosana.github.io/chalknotes/**
+
+Ogni push sul branch `dev` avvia il workflow `.github/workflows/deploy.yml`: controlli
+(typecheck e unit test), build e pubblicazione su GitHub Pages in circa 1–2 minuti.
+L'avanzamento si vede nella scheda **Actions** del repository.
+
+### Configurazione (una volta sola, dal browser)
+
+1. Repository → **Settings → Pages** → *Build and deployment* → *Source*: **GitHub Actions**.
+2. Repository → **Settings → Environments → github-pages** → *Deployment branches and tags*:
+   aggiungi la regola per il branch **`dev`** (di default è ammesso solo `main`).
+3. Scheda **Actions** → *Deploy preview (GitHub Pages)* → **Run workflow** su `dev`
+   (oppure aspetta il prossimo push).
+
+### Sul PC
+Apri l'indirizzo in Chrome o Edge. Per installarla come app: icona "Installa" nella barra
+degli indirizzi.
+
+### Su iPhone / iPad
+1. Apri l'indirizzo in **Safari** (l'installazione funziona solo da Safari).
+2. Tocca **Condividi → Aggiungi alla schermata Home**.
+3. Apri ChalkNotes dall'icona: è a schermo intero e funziona offline.
+4. Prova offline: attiva la modalità aereo, chiudi e riapri l'app, crea un progetto.
+
+### Come capire se stai vedendo l'ultima versione
+In fondo alla lista dei progetti c'è **Versione `abc1234 · data`**: deve corrispondere
+all'ultimo commit di `dev` (lo vedi su GitHub o con `git log -1 --oneline`).
+
+Quando esce una nuova versione, l'app mostra **"Nuova versione disponibile → Aggiorna"**.
+Su iPhone il controllo avviene all'apertura: se non compare, chiudi l'app dal multitasking
+e riaprila (a volte servono due aperture).
+
+I dati restano solo sul dispositivo: progetti su PC e su iPhone sono separati
+(la sincronizzazione è prevista nella Fase 2).
+
+## B. In locale sul PC (VS Code)
+
+```bash
+git clone -b dev https://github.com/pietro-tosana/chalknotes.git
+cd chalknotes
+npm install
+npm run dev
+```
+Apri http://localhost:5173. Le modifiche al codice si vedono subito (hot reload).
+
+Per scaricare gli avanzamenti pubblicati su `dev`:
+```bash
+git pull
+npm install   # solo se package.json è cambiato
+```
+
+### Il telefono sulla stessa Wi-Fi del PC
+```bash
+npm run dev:lan
+```
+Vite stampa un indirizzo `Network: http://192.168.x.x:5173`: aprilo in Safari sull'iPhone.
+Su Windows può comparire la richiesta del firewall: consenti l'accesso alle reti private.
+Limite: è HTTP, quindi niente offline né installazione. Per quelle usa l'anteprima online (A).
+
+### Test automatici
+```bash
+npm test                          # unit test
+npx playwright install chromium   # solo la prima volta
+npm run e2e                       # end-to-end su viewport iPhone 11
+```
