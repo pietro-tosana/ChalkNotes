@@ -1,33 +1,133 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
+import { useStore } from 'zustand';
 import { navigate } from '../../app/router';
+import { images } from '../../db/images';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n/it';
+import { startAutosave, type Autosave } from '../../store/autosave';
+import { redo, undo, useDocument } from '../../store/documentStore';
+import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
-import { BackIcon } from '../../ui/icons';
+import { BackIcon, RedoIcon, UndoIcon } from '../../ui/icons';
+import { EditorCanvas } from './canvas/EditorCanvas';
+import { BackgroundSheet } from './toolbar/BackgroundSheet';
+import { EditorToolbar } from './toolbar/EditorToolbar';
 
-/** Milestone 1 placeholder: proves routing and loading from IndexedDB. The canvas arrives in M2. */
+type LoadState = 'loading' | 'ready' | 'missing';
+
+let autosave: Autosave | null = null;
+
+/** Writes any pending change before leaving the editor. */
+async function leave() {
+  await autosave?.flush();
+  navigate.library();
+}
+
 export function EditorScreen({ projectId }: { projectId: string }) {
-  // `null` = loaded and missing, `undefined` = still loading.
-  const project = useLiveQuery(async () => (await projects.get(projectId)) ?? null, [projectId]);
+  const [state, setState] = useState<LoadState>('loading');
+  const [sheet, setSheet] = useState(false);
+  const project = useDocument((s) => s.project);
+  const canUndo = useStore(useDocument.temporal, (s) => s.pastStates.length > 0);
+  const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
+  const saveError = useUi((s) => s.saveError);
+
+  useEffect(() => {
+    let cancelled = false;
+    const ui = useUi.getState();
+    const saver = startAutosave(
+      async (p) => {
+        await projects.save(p);
+        useUi.getState().setSaveError(false);
+      },
+      {
+        onError: (err) => {
+          console.error('Autosave failed', err);
+          useUi.getState().setSaveError(true);
+        },
+      },
+    );
+    autosave = saver;
+    void projects.get(projectId).then(
+      (p) => {
+        if (cancelled) return;
+        if (!p) return setState('missing');
+        useDocument.getState().load(p);
+        setState('ready');
+      },
+      (err: unknown) => {
+        console.error('Project could not be read', err);
+        if (!cancelled) setState('missing');
+      },
+    );
+
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void saver.flush();
+    };
+    const onPageHide = () => void saver.flush();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+      saver.stop();
+      if (autosave === saver) autosave = null;
+      // Last write, then drop photos this session replaced.
+      void saver.flush().then(() => images.collectGarbage());
+      useDocument.getState().unload();
+      ui.setViewport(null);
+      ui.setSaveError(false);
+    };
+  }, [projectId]);
 
   return (
     <div className="flex h-full flex-col">
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-3 pb-1 pl-1">
-        <IconButton label={t.editor.back} onClick={navigate.library}>
+      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1 pl-1">
+        <IconButton label={t.editor.back} onClick={() => void leave()}>
           <BackIcon />
         </IconButton>
+        <div className="min-w-0 flex-1">
+          {project && (
+            <>
+              <h1 className="truncate text-lg leading-tight font-semibold">{project.meta.name}</h1>
+              <p className="truncate text-sm text-muted">
+                {[project.meta.grade, t.style[project.meta.style], project.meta.crag].filter(Boolean).join(' · ')}
+              </p>
+            </>
+          )}
+        </div>
         {project && (
-          <div className="min-w-0">
-            <h1 className="truncate text-lg leading-tight font-semibold">{project.meta.name}</h1>
-            <p className="truncate text-sm text-muted">
-              {[project.meta.grade, t.style[project.meta.style], project.meta.crag].filter(Boolean).join(' · ')}
-            </p>
-          </div>
+          <>
+            <IconButton label={t.editor.undo} disabled={!canUndo} className="disabled:opacity-35" onClick={undo}>
+              <UndoIcon />
+            </IconButton>
+            <IconButton label={t.editor.redo} disabled={!canRedo} className="disabled:opacity-35" onClick={redo}>
+              <RedoIcon />
+            </IconButton>
+          </>
         )}
       </header>
-      <main className="flex flex-1 items-center justify-center p-6 text-center text-muted">
-        {project === null ? <p>{t.editor.notFound}</p> : project ? <p className="max-w-xs">{t.editor.canvasSoon}</p> : null}
+
+      {saveError && (
+        <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-ink">
+          {t.editor.saveError}
+        </p>
+      )}
+
+      <main className="relative min-h-0 flex-1">
+        {state === 'missing' && (
+          <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
+        )}
+        {state === 'ready' && project && <EditorCanvas project={project} />}
       </main>
+
+      {state === 'ready' && project && (
+        <>
+          <EditorToolbar onBackground={() => setSheet(true)} />
+          <BackgroundSheet open={sheet} onClose={() => setSheet(false)} project={project} />
+        </>
+      )}
     </div>
   );
 }

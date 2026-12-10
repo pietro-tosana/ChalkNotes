@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { screenToWorld } from '../../../model/geometry';
+import { idle, step, type GestureEffect, type GestureEvent, type GestureState } from './gestureMachine';
+
+const config = { tapSlop: 8, limits: { min: 0.5, max: 4 } };
+const v0 = { x: 0, y: 0, scale: 1 };
+
+/** Runs events, feeding back committed viewports like the view does. */
+function run(events: GestureEvent[], start: GestureState = idle) {
+  let state = start;
+  let viewport = v0;
+  const effects: GestureEffect[] = [];
+  for (const e of events) {
+    const r = step(state, e, viewport, config);
+    state = r.state;
+    for (const fx of r.effects) {
+      effects.push(fx);
+      if (fx.type === 'commit') viewport = fx.viewport;
+    }
+  }
+  return { state, effects, viewport };
+}
+
+const down = (id: number, x: number, y: number): GestureEvent => ({ type: 'down', id, p: { x, y } });
+const move = (id: number, x: number, y: number): GestureEvent => ({ type: 'move', id, p: { x, y } });
+const up = (id: number, x: number, y: number): GestureEvent => ({ type: 'up', id, p: { x, y } });
+
+describe('gestureMachine', () => {
+  it('a short press is a tap, fired on up', () => {
+    const pressed = run([down(1, 10, 10)]);
+    expect(pressed.effects).toEqual([]);
+    const r = run([down(1, 10, 10), move(1, 15, 13), up(1, 15, 13)]);
+    expect(r.effects).toEqual([{ type: 'tap', p: { x: 15, y: 13 } }]);
+    expect(r.state).toEqual(idle);
+  });
+
+  it('a move over the slop is a pan, committed on up, without a tap', () => {
+    const r = run([down(1, 10, 10), move(1, 30, 10), move(1, 40, 50), up(1, 40, 50)]);
+    expect(r.effects.some((e) => e.type === 'tap')).toBe(false);
+    expect(r.effects.at(-1)).toEqual({ type: 'commit', viewport: { x: 30, y: 40, scale: 1 } });
+  });
+
+  it('the pan follows the finger exactly from where it went down', () => {
+    const r = run([down(1, 10, 10), move(1, 19, 10)]);
+    expect(r.effects).toEqual([{ type: 'transform', viewport: { x: 9, y: 0, scale: 1 } }]);
+  });
+
+  it('a second finger cancels the pending tap and pinches', () => {
+    const r = run([down(1, 100, 100), down(2, 200, 100), move(2, 300, 100), up(1, 100, 100), up(2, 300, 100)]);
+    expect(r.effects.some((e) => e.type === 'tap')).toBe(false);
+    const commit = r.effects.at(-1);
+    expect(commit?.type).toBe('commit');
+    expect(r.viewport.scale).toBe(2);
+  });
+
+  it('pinch keeps the world point under the midpoint', () => {
+    const r = run([down(1, 100, 100), down(2, 200, 100), move(1, 50, 100), move(2, 250, 100)]);
+    const last = r.effects.at(-1);
+    if (last?.type !== 'transform') throw new Error('expected transform');
+    expect(last.viewport.scale).toBe(2);
+    expect(screenToWorld({ x: 150, y: 100 }, last.viewport)).toEqual({ x: 150, y: 100 });
+  });
+
+  it('clamps the pinch scale', () => {
+    const r = run([down(1, 100, 100), down(2, 110, 100), move(2, 1000, 100)]);
+    const last = r.effects.at(-1);
+    expect(last?.type === 'transform' && last.viewport.scale).toBe(4);
+  });
+
+  it('after a pinch the remaining finger pans and never taps', () => {
+    const r = run([down(1, 100, 100), down(2, 200, 100), up(2, 200, 100), move(1, 102, 100), up(1, 102, 100)]);
+    expect(r.effects.some((e) => e.type === 'tap')).toBe(false);
+    expect(r.effects.at(-1)).toEqual({ type: 'commit', viewport: { x: 2, y: 0, scale: 1 } });
+  });
+
+  it('a third finger is ignored during a pinch', () => {
+    const r = run([down(1, 100, 100), down(2, 200, 100), down(3, 0, 0), move(3, 500, 500)]);
+    expect(r.state.kind).toBe('pinch');
+    expect(r.effects).toEqual([]);
+  });
+
+  it('a cancelled press does not tap', () => {
+    const r = run([down(1, 10, 10), { type: 'cancel', id: 1 }]);
+    expect(r.effects).toEqual([]);
+    expect(r.state).toEqual(idle);
+  });
+
+  it('a second finger during a pan starts a pinch from the current view', () => {
+    const r = run([down(1, 0, 0), move(1, 50, 0), down(2, 150, 0)]);
+    expect(r.state.kind).toBe('pinch');
+    if (r.state.kind === 'pinch') expect(r.state.viewport).toEqual({ x: 50, y: 0, scale: 1 });
+  });
+});
