@@ -41,7 +41,7 @@ export const MARKER_COLOR: Record<Marker['kind'], string> = {
   clip: '#fdfaf2',
   rest: '#fdfaf2',
   breath: '#dbe8f7',
-  fall: '#c43d2b',
+  fall: '#b5532a',
   note: '#f1d27a',
 };
 export const MARKER_TEXT: Record<Marker['kind'], string> = {

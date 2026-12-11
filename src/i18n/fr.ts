@@ -26,6 +26,7 @@ export const fr: Strings = {
     updated: 'Modifié',
     build: 'Version',
     broken: (n: number) => (n === 1 ? '1 projet illisible : vérifie tes sauvegardes.' : `${n} projets illisibles : vérifie tes sauvegardes.`),
+    search: 'Chercher une voie, un site',
     filterAll: 'Tous',
     filterOpen: 'En projet',
     filterSent: 'Enchaînés',

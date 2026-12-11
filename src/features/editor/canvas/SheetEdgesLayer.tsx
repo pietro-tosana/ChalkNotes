@@ -7,7 +7,7 @@ import { BLUEPRINT_COLORS } from './BackgroundLayer';
 import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-const ACCENT = '#c43d2b';
+const ACCENT = '#2f5d46';
 const INK = '#1f2a3c';
 
 /** Grip pill drawn just outside each extendable edge (screen px). */

@@ -36,6 +36,17 @@ export function filterProjects(list: Project[], f: ProjectFilter): Project[] {
   );
 }
 
+/** Lowercase, without accents: "Bimbalùna" matches "bimbaluna". */
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Free-text search over name, grade, area, crag and sector. A blank query matches everything. */
+export function matchesQuery(p: Project, query: string): boolean {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = fold([p.meta.name, p.meta.grade, p.meta.area, p.meta.crag, p.meta.sector].filter(Boolean).join(' '));
+  return words.every((w) => hay.includes(w));
+}
+
 /** Distinct non-empty values of a tag, sorted for display. */
 export function distinctTags(list: Project[], of: (p: Project) => string): string[] {
   return [...new Set(list.map(of).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));

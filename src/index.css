@@ -1,84 +1,50 @@
 @import 'tailwindcss';
 
-/* Bundled fonts (latin subsets, OFL): precached, so the app still loads offline. */
+/* Bundled font (latin subset, OFL): precached, so the app still loads offline. */
 @font-face {
-  font-family: 'Kalam';
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/kalam-latin-400-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Kalam';
-  font-weight: 700;
-  font-display: swap;
-  src: url('./assets/fonts/kalam-latin-700-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Caveat';
-  font-weight: 500;
-  font-display: swap;
-  src: url('./assets/fonts/caveat-latin-500-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Courier Prime';
-  font-weight: 400;
-  font-display: swap;
-  src: url('./assets/fonts/courier-prime-latin-400-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Courier Prime';
-  font-weight: 700;
-  font-display: swap;
-  src: url('./assets/fonts/courier-prime-latin-700-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Oswald';
-  font-weight: 500;
-  font-display: swap;
-  src: url('./assets/fonts/oswald-latin-500-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Oswald';
+  font-family: 'Source Serif 4';
   font-weight: 600;
   font-display: swap;
-  src: url('./assets/fonts/oswald-latin-600-normal.woff2') format('woff2');
+  src: url('./assets/fonts/source-serif-4-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/source-serif-4-latin-400-italic.woff2') format('woff2');
 }
 
 /*
- * "Field notebook" theme: cream dotted paper, blue-black ink, one pencil red.
- * Text and drawings that must be read (topo, numbers, grades, buttons) are printed and
- * crisp; only titles and the climber's own notes are handwritten.
+ * "Rifugio" theme: modern and rustic. Linen page, soft white cards, forest green for
+ * actions, rust for the crux, falls and the high point. System font for the UI (fast and
+ * familiar on iPhone); a warm serif only for titles, big figures and the climber's notes.
  */
 @theme {
-  --color-page: #f4ecd9; /* the notebook page */
-  --color-paper: #fdfaf2; /* a sheet taped on the page: cards, sheets, the wall */
-  --color-panel: #fbf7ec;
-  --color-panel-2: #efe6d1;
-  --color-line: #3d4555;
-  --color-fg: #1f2a3c; /* ink */
-  --color-muted: #55534c;
-  --color-accent: #1f2a3c; /* primary = solid ink */
-  --color-on-accent: #fbf7ec;
-  --color-crayon: #c43d2b; /* pencil red: section numbers, crux, stamps */
-  --color-tape: #dfcfa3;
+  --color-page: #f6f1e7; /* linen */
+  --color-paper: #fdfaf2; /* the wall's graph paper */
+  --color-panel: #fffdf8; /* cards and sheets */
+  --color-panel-2: #efe6d3; /* sand: secondary fills, chips */
+  --color-line: #e4dccb;
+  --color-fg: #23201b;
+  --color-muted: #6f675a;
+  --color-accent: #2f5d46; /* forest green: primary actions, active tab */
+  --color-accent-soft: #e3ece4;
+  --color-on-accent: #ffffff;
+  --color-rust: #b5532a; /* crux, falls, high point */
+  --color-rust-soft: #f6e3d8;
   --color-limb-l: #1f5fbf;
   --color-limb-r: #e8731a;
-  --color-danger: #c43d2b;
+  --color-danger: #b5372a;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-hand: 'Kalam', 'Segoe Print', 'Bradley Hand', cursive;
-  --font-note: 'Caveat', 'Kalam', 'Bradley Hand', cursive;
-  --font-type: 'Courier Prime', 'Courier New', ui-monospace, monospace;
-  --font-label: 'Oswald', 'Arial Narrow', 'Helvetica Neue', sans-serif;
-  /* Printed corners: almost square. */
-  --radius-md: 3px;
-  --radius-lg: 3px;
-  --radius-xl: 4px;
-  --radius-2xl: 6px;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
 }
 
 @layer base {
   :root {
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   html,
   body,
@@ -87,7 +53,8 @@
   }
   body {
     @apply bg-page text-fg font-sans antialiased;
-    @apply notebook;
+    background-image: var(--grain);
+    background-size: 240px 240px;
     /* No pull-to-refresh or rubber band: the canvas owns the gestures. */
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
@@ -105,7 +72,7 @@
     touch-action: manipulation;
   }
   :focus-visible {
-    outline: 3px solid var(--color-limb-l);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
@@ -123,49 +90,10 @@
   margin-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
-/* A sheet of paper taped into the notebook (thumbnails, the wall in previews). */
-@utility taped {
-  position: relative;
-  background-color: var(--color-paper);
-  box-shadow: 0 2px 4px rgb(70 50 20 / 0.2);
-  &::before {
-    content: '';
-    position: absolute;
-    left: -10px;
-    top: -2px;
-    width: 44px;
-    height: 15px;
-    transform: rotate(-32deg);
-    background: rgb(223 207 163 / 0.8);
-    box-shadow: 0 1px 1px rgb(0 0 0 / 0.08);
-    pointer-events: none;
-  }
-}
-/* Ruled lines under the climber's handwritten notes. */
-@utility ruled {
-  background-image: repeating-linear-gradient(transparent 0 calc(1lh - 1px), rgb(31 95 191 / 0.28) calc(1lh - 1px) 1lh);
-}
-/* A rubber stamp (status: In progress, Sent!). */
-@utility stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  border-radius: 3px;
-  padding: 0 0.45rem;
-  font-family: var(--font-type);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  transform: rotate(-3deg);
-}
-
-/* Dotted notebook paper with a faint grain, and the red margin line on the left. */
-@utility notebook {
-    background-image:
-      linear-gradient(90deg, transparent 9px, rgb(196 61 43 / 0.35) 9px, rgb(196 61 43 / 0.35) 10.5px, transparent 10.5px),
-      radial-gradient(circle, rgb(31 42 60 / 0.2) 1px, transparent 1.3px),
-      var(--grain);
-    background-size:
-      100% 100%,
-      22px 22px,
-      240px 240px;
+/* A card: soft white, thin warm border, rounded. */
+@utility card {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.06);
 }

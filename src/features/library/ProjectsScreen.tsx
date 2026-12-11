@@ -1,10 +1,11 @@
 import { t } from '../../i18n';
-import { areaOf, cragOf, distinctTags, filterProjects, NO_FILTER, type ProjectFilter } from '../../model/overview';
+import { useState } from 'react';
+import { areaOf, cragOf, distinctTags, filterProjects, matchesQuery, NO_FILTER, type ProjectFilter } from '../../model/overview';
 import type { ID, Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { Button, IconButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
-import { PinIcon, PlusIcon } from '../../ui/icons';
+import { CloseIcon, PinIcon, PlusIcon, SearchIcon } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { ProjectCard } from './ProjectCard';
 
@@ -22,7 +23,8 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
   const areas = distinctTags(list, areaOf);
   // Crags of the chosen area only: picking "Arco" leaves the crags of Arco to pick from.
   const crags = distinctTags(filter.area === null ? list : list.filter((p) => areaOf(p) === filter.area), cragOf);
-  const shown = filterProjects(list, filter);
+  const [query, setQuery] = useState('');
+  const shown = filterProjects(list, filter).filter((p) => matchesQuery(p, query));
 
   return (
     <>
@@ -31,13 +33,34 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
         action={
           <IconButton
             label={t.library.add}
-            className="mb-0.5 bg-accent text-on-accent! active:brightness-90"
+            className="mb-0.5 bg-accent text-on-accent! shadow-sm active:brightness-90"
             onClick={() => openSheet({ mode: 'add' })}
           >
             <PlusIcon />
           </IconButton>
         }
       />
+
+      {list.length > 0 && (
+        <div className="px-4 pt-1">
+          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-muted focus-within:border-accent">
+            <SearchIcon className="size-[18px] shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.library.search}
+              aria-label={t.library.search}
+              className="min-w-0 flex-1 bg-transparent text-fg placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <button type="button" aria-label={t.actions.close} onClick={() => setQuery('')} className="-mr-2 flex size-11 items-center justify-center">
+                <CloseIcon className="size-4" />
+              </button>
+            )}
+          </label>
+        </div>
+      )}
 
       {list.length > 0 && (
         <div className="flex gap-1.5 overflow-x-auto px-4" role="group" aria-label={t.library.filters}>
@@ -70,7 +93,7 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
         </div>
       )}
 
-      <div className="px-3 pt-2 pb-4">
+      <div className="px-4 pt-2 pb-24">
         {broken > 0 && (
           <p role="alert" className="mb-3 rounded-xl border border-danger px-3 py-2 text-sm text-danger">
             {t.library.broken(broken)}
@@ -79,7 +102,7 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
 
         {list.length === 0 && (
           <div className="mx-auto mt-16 max-w-sm px-4 text-center">
-            <p className="text-lg font-semibold">{t.library.empty}</p>
+            <p className="font-serif text-2xl font-semibold">{t.library.empty}</p>
             <p className="mt-1 text-[15px] text-muted">{t.library.emptyHint}</p>
           </div>
         )}
@@ -87,11 +110,18 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
         {list.length > 0 && shown.length === 0 && (
           <div className="mt-10 flex flex-col items-center gap-2 text-center">
             <p className="text-[15px] text-muted">{t.library.noMatch}</p>
-            <Button onClick={() => setFilter(NO_FILTER)}>{t.library.clearFilters}</Button>
+            <Button
+              onClick={() => {
+                setFilter(NO_FILTER);
+                setQuery('');
+              }}
+            >
+              {t.library.clearFilters}
+            </Button>
           </div>
         )}
 
-        <ul className="flex flex-col" aria-label={t.library.title}>
+        <ul className="flex flex-col gap-2.5" aria-label={t.library.title}>
           {shown.map((p) => (
             <ProjectCard key={p.id} project={p} thumbUrl={thumbs.get(p.id)} />
           ))}

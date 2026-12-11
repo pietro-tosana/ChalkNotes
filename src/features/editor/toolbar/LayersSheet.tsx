@@ -16,7 +16,7 @@ export function LayersSheet({ open, onClose, project }: { open: boolean; onClose
         {KINDS.map((kind) => {
           const layer = getLayer(beta, kind);
           return (
-            <section key={kind} className="flex flex-col gap-1 border-[1.5px] border-fg bg-paper p-3" aria-label={t.layer[kind]}>
+            <section key={kind} className="flex flex-col gap-1 rounded-xl border border-line bg-paper p-3" aria-label={t.layer[kind]}>
               <h3 className="text-lg font-semibold">{t.layer[kind]}</h3>
               <p className="text-sm text-muted">{t.layerHint[kind]}</p>
               <div className="grid grid-cols-2 gap-2">
@@ -24,7 +24,7 @@ export function LayersSheet({ open, onClose, project }: { open: boolean; onClose
                 <Toggle label={t.layers.locked} on={layer.locked} onChange={(locked) => edit((p) => setLayer(p, kind, { locked }))} />
               </div>
               <label className="flex items-center gap-3">
-                <span className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.layers.opacity}</span>
+                <span className="text-[13px] font-semibold text-muted">{t.layers.opacity}</span>
                 <input
                   type="range"
                   min={10}
@@ -45,7 +45,7 @@ export function LayersSheet({ open, onClose, project }: { open: boolean; onClose
           );
         })}
         <section className="flex flex-col gap-2">
-          <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.layers.numbering}</h3>
+          <h3 className="text-[13px] font-semibold text-muted">{t.layers.numbering}</h3>
           <Segmented<NumberingMode>
             label={t.layers.numbering}
             value={beta.numbering}

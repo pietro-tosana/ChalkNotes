@@ -236,7 +236,7 @@ function ActionRow({
     >
       {icon}
       <span className="min-w-0 flex-1 py-2">
-        <span className="block font-label text-[13px] font-medium tracking-[0.16em] uppercase">{label}</span>
+        <span className="block text-[13px] font-semibold text-muted">{label}</span>
         {hint && <span className="block text-[13px] text-muted">{hint}</span>}
       </span>
     </button>

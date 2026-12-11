@@ -13,7 +13,7 @@ const ICONS: Record<TabName, ComponentType<SVGProps<SVGSVGElement>>> = {
 /** Bottom tab bar of the main screens (hidden in the editor). */
 export function TabBar({ active }: { active: TabName }) {
   return (
-    <nav className="pb-safe-tab border-t-2 border-fg bg-panel-2" aria-label={t.tabs.label}>
+    <nav className="pb-safe-tab border-t border-line bg-panel" aria-label={t.tabs.label}>
       <ul className="grid grid-cols-4">
         {TABS.map((tab) => {
           const Icon = ICONS[tab];
@@ -24,11 +24,13 @@ export function TabBar({ active }: { active: TabName }) {
                 type="button"
                 aria-current={on ? 'page' : undefined}
                 onClick={() => navigate.tab(tab)}
-                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 font-label text-[11px] font-medium tracking-[0.12em] uppercase ${
-                  on ? 'bg-accent text-on-accent' : 'text-fg'
+                className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 pt-1.5 pb-1 text-[12px] ${
+                  on ? 'font-bold text-accent' : 'font-medium text-muted'
                 }`}
               >
-                <Icon className="size-[22px]" strokeWidth={2} />
+                <span className={`flex h-7 w-14 items-center justify-center rounded-full ${on ? 'bg-accent-soft' : ''}`}>
+                  <Icon className="size-[22px]" strokeWidth={on ? 2.3 : 1.9} />
+                </span>
                 {t.tabs[tab]}
               </button>
             </li>
