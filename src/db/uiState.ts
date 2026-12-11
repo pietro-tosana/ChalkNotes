@@ -2,6 +2,7 @@ import type { Viewport } from '../model/geometry';
 import type { ID } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';
 
+const PROFILE_NAME_KEY = 'profile:name';
 const viewportKey = (projectId: ID) => `viewport:${projectId}`;
 
 function isViewport(v: unknown): v is Viewport {
@@ -9,7 +10,7 @@ function isViewport(v: unknown): v is Viewport {
   return !!o && [o.x, o.y, o.scale].every((n) => typeof n === 'number' && Number.isFinite(n)) && o.scale! > 0;
 }
 
-/** Editor state worth keeping between visits, never part of the document or the export. */
+/** UI state worth keeping between visits, never part of the document or the export. */
 export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
   return {
     async getViewport(projectId: ID): Promise<Viewport | undefined> {
@@ -18,6 +19,14 @@ export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
     },
     async setViewport(projectId: ID, viewport: Viewport): Promise<void> {
       await db.uiState.put({ key: viewportKey(projectId), value: viewport });
+    },
+    /** The climber's name, local to this device until accounts exist (M6). */
+    async getProfileName(): Promise<string> {
+      const value = (await db.uiState.get(PROFILE_NAME_KEY))?.value;
+      return typeof value === 'string' ? value : '';
+    },
+    async setProfileName(name: string): Promise<void> {
+      await db.uiState.put({ key: PROFILE_NAME_KEY, value: name.slice(0, 40) });
     },
   };
 }

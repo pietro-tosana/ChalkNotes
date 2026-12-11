@@ -1,0 +1,36 @@
+import { create } from 'zustand';
+import { NO_FILTER, type ProjectFilter } from '../model/overview';
+import type { Project } from '../model/types';
+
+/** The one sheet open over the tabs (never nested: opening one replaces the other). */
+export type LibrarySheet =
+  | { mode: 'closed' }
+  | { mode: 'add' }
+  | { mode: 'create' }
+  | { mode: 'menu'; project: Project }
+  | { mode: 'edit'; project: Project }
+  | { mode: 'export'; project: Project; kind: 'png' | 'json' }
+  | { mode: 'delete'; project: Project };
+
+export type Notice = { kind: 'ok' | 'error'; text: string } | null;
+
+interface LibraryUi {
+  sheet: LibrarySheet;
+  notice: Notice;
+  filter: ProjectFilter;
+  openSheet: (sheet: LibrarySheet) => void;
+  closeSheet: () => void;
+  setNotice: (notice: Notice) => void;
+  setFilter: (filter: ProjectFilter) => void;
+}
+
+/** Transient state of the tab screens, shared so any tab can open the project actions. */
+export const useLibraryUi = create<LibraryUi>()((set) => ({
+  sheet: { mode: 'closed' },
+  notice: null,
+  filter: NO_FILTER,
+  openSheet: (sheet) => set({ sheet }),
+  closeSheet: () => set({ sheet: { mode: 'closed' } }),
+  setNotice: (notice) => set({ notice }),
+  setFilter: (filter) => set({ filter }),
+}));

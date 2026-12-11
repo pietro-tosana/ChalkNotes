@@ -31,7 +31,7 @@ async function flushPending() {
 /** Writes any pending change before leaving the editor. */
 async function leave() {
   await autosave?.flush();
-  navigate.library();
+  navigate.back();
 }
 
 export function EditorScreen({ projectId }: { projectId: string }) {

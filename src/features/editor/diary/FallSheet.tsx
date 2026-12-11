@@ -48,7 +48,7 @@ export function FallSheet({ project }: { project: Project }) {
       title={t.log.fallTitle(node?.move ?? (move || undefined))}
       onClose={close}
       footer={
-        <Button variant="primary" block onClick={save} className="min-h-14 text-lg">
+        <Button variant="primary" block onClick={save} className="min-h-12 text-base">
           {t.log.save}
         </Button>
       }
@@ -75,7 +75,7 @@ export function FallSheet({ project }: { project: Project }) {
                 role="radio"
                 aria-checked={reason === r}
                 onClick={() => setReason(reason === r ? undefined : r)}
-                className={`min-h-12 rounded-xl border-2 px-1 text-base font-semibold ${
+                className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
                   reason === r ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
                 }`}
               >

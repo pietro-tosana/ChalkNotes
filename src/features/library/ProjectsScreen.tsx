@@ -1,0 +1,89 @@
+import { t } from '../../i18n/it';
+import { distinctPlaces, filterProjects, NO_FILTER, type ProjectFilter } from '../../model/overview';
+import type { ID, Project } from '../../model/types';
+import { useLibraryUi } from '../../store/libraryStore';
+import { Button, IconButton } from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
+import { PlusIcon } from '../../ui/icons';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { ProjectCard } from './ProjectCard';
+
+const STATUSES: { value: ProjectFilter['status']; label: string }[] = [
+  { value: 'all', label: t.library.filterAll },
+  { value: 'open', label: t.library.filterOpen },
+  { value: 'sent', label: t.library.filterSent },
+];
+
+/** "I miei progetti": every project, newest first, with status and place filters. */
+export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; broken: number; thumbs: Map<ID, string> }) {
+  const openSheet = useLibraryUi((s) => s.openSheet);
+  const filter = useLibraryUi((s) => s.filter);
+  const setFilter = useLibraryUi((s) => s.setFilter);
+  const places = distinctPlaces(list);
+  const shown = filterProjects(list, filter);
+
+  return (
+    <>
+      <ScreenHeader
+        title={t.library.title}
+        action={
+          <IconButton
+            label={t.library.add}
+            className="mb-0.5 bg-accent text-accent-ink! active:brightness-90"
+            onClick={() => openSheet({ mode: 'add' })}
+          >
+            <PlusIcon />
+          </IconButton>
+        }
+      />
+
+      {list.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto px-4" role="group" aria-label={t.library.filters}>
+          {STATUSES.map((s) => (
+            <Chip key={s.value} on={filter.status === s.value} onClick={() => setFilter({ ...filter, status: s.value })}>
+              {s.label}
+            </Chip>
+          ))}
+          {places.length > 0 && <span className="mx-1 my-3 w-px shrink-0 bg-line" aria-hidden />}
+          {places.map((place) => (
+            <Chip
+              key={place}
+              on={filter.place === place}
+              onClick={() => setFilter({ ...filter, place: filter.place === place ? null : place })}
+            >
+              {place}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      <div className="px-3 pt-2 pb-4">
+        {broken > 0 && (
+          <p role="alert" className="mb-3 rounded-xl border border-danger px-3 py-2 text-sm text-danger">
+            {t.library.broken(broken)}
+          </p>
+        )}
+
+        {list.length === 0 && (
+          <div className="mx-auto mt-16 max-w-sm px-4 text-center">
+            <p className="text-lg font-semibold">{t.library.empty}</p>
+            <p className="mt-1 text-[15px] text-muted">{t.library.emptyHint}</p>
+          </div>
+        )}
+
+        {list.length > 0 && shown.length === 0 && (
+          <div className="mt-10 flex flex-col items-center gap-2 text-center">
+            <p className="text-[15px] text-muted">{t.library.noMatch}</p>
+            <Button onClick={() => setFilter(NO_FILTER)}>{t.library.clearFilters}</Button>
+          </div>
+        )}
+
+        <ul className="flex flex-col gap-2" aria-label={t.library.title}>
+          {shown.map((p) => (
+            <ProjectCard key={p.id} project={p} thumbUrl={thumbs.get(p.id)} />
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}

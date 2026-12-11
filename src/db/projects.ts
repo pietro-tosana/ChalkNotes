@@ -110,6 +110,20 @@ export function projectsRepo(db: ChalkNotesDB = defaultDb) {
       });
     },
 
+    /**
+     * A copy of the project with new IDs, for trying a variant of the beta. The diary
+     * is not copied (it belongs to the original), and the photo is shared: images
+     * are deleted only when no project references them.
+     */
+    async duplicate(id: ID, name: string): Promise<Project> {
+      return db.transaction('rw', db.projects, async () => {
+        const current = await this.get(id);
+        if (!current) throw new Error(`Project ${id} not found`);
+        const now = nowIso();
+        return this.save({ ...cloneWithNewIds(current, name), createdAt: now, sessions: [] });
+      });
+    },
+
     /** Deletes the project and every asset only it references. */
     async remove(id: ID): Promise<void> {
       await db.transaction('rw', [db.projects, db.images, db.thumbs, db.uiState], async () => {

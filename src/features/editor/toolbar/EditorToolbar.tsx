@@ -80,7 +80,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             aria-pressed={sameMove}
             disabled={!movementOn}
             onClick={() => setSameMove(!sameMove)}
-            className={`min-h-12 rounded-xl px-1 text-sm leading-tight font-semibold disabled:opacity-40 ${toggleCls(sameMove)}`}
+            className={`min-h-11 rounded-xl px-1 text-sm leading-tight font-semibold disabled:opacity-40 ${toggleCls(sameMove)}`}
           >
             {t.tools.sameMove}
           </button>
@@ -88,17 +88,17 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             type="button"
             aria-pressed={!!markerTool}
             onClick={() => (markerTool ? setTool(null) : onSheet('markers'))}
-            className={`min-h-12 rounded-xl px-1 text-sm font-semibold ${toggleCls(!!markerTool)}`}
+            className={`min-h-11 rounded-xl px-1 text-sm font-semibold ${toggleCls(!!markerTool)}`}
           >
             {markerTool ? t.marker[markerTool.kind] : t.tools.markers}
           </button>
-          <button type="button" onClick={() => onSheet('layers')} className={`min-h-12 rounded-xl px-1 text-sm font-semibold ${toggleCls(false)}`}>
+          <button type="button" onClick={() => onSheet('layers')} className={`min-h-11 rounded-xl px-1 text-sm font-semibold ${toggleCls(false)}`}>
             {t.tools.layers}
           </button>
           <button
             type="button"
             onClick={() => onSheet('background')}
-            className={`min-h-12 rounded-xl px-1 text-sm font-semibold ${toggleCls(false)}`}
+            className={`min-h-11 rounded-xl px-1 text-sm font-semibold ${toggleCls(false)}`}
           >
             {t.editor.background}
           </button>
@@ -127,7 +127,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
               aria-pressed={on}
               disabled={!movementOn}
               onClick={() => toggle({ type: 'node', limb })}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm leading-tight font-semibold disabled:opacity-40 ${toggleCls(on)}`}
+              className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-sm leading-tight font-semibold disabled:opacity-40 ${toggleCls(on)}`}
             >
               <LimbIcon limb={limb} size={20} />
               {t.limb[limb]}

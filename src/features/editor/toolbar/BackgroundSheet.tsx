@@ -82,7 +82,7 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
 
         {bg.mode === 'photo' && photo && (
           <section className="flex flex-col gap-4">
-            <label className="flex min-h-12 items-center justify-between gap-3 text-base font-semibold">
+            <label className="flex min-h-11 items-center justify-between gap-3 text-base font-semibold">
               {t.bg.grayscale}
               <input
                 type="checkbox"

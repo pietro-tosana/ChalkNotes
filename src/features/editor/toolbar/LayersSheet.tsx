@@ -69,7 +69,7 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
       role="switch"
       aria-checked={on}
       onClick={() => onChange(!on)}
-      className={`min-h-12 rounded-xl border-2 px-2 text-base font-semibold ${
+      className={`min-h-11 rounded-xl border-2 px-2 text-[15px] font-semibold ${
         on ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel text-chalk'
       }`}
     >

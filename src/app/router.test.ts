@@ -3,9 +3,13 @@ import { parseHash } from './router';
 
 describe('parseHash', () => {
   it('maps hashes to routes', () => {
-    expect(parseHash('')).toEqual({ name: 'library' });
-    expect(parseHash('#/')).toEqual({ name: 'library' });
+    expect(parseHash('')).toEqual({ name: 'tab', tab: 'home' });
+    expect(parseHash('#/')).toEqual({ name: 'tab', tab: 'home' });
+    expect(parseHash('#/progetti')).toEqual({ name: 'tab', tab: 'projects' });
+    expect(parseHash('#/esplora/')).toEqual({ name: 'tab', tab: 'explore' });
+    expect(parseHash('#/profilo')).toEqual({ name: 'tab', tab: 'profile' });
+    expect(parseHash('#/boh')).toEqual({ name: 'tab', tab: 'home' });
     expect(parseHash('#/p/abc-123')).toEqual({ name: 'editor', projectId: 'abc-123' });
-    expect(parseHash('#/p/')).toEqual({ name: 'library' });
+    expect(parseHash('#/p/')).toEqual({ name: 'tab', tab: 'home' });
   });
 });

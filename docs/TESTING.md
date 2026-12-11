@@ -100,9 +100,11 @@ sono nel progetto, quindi anche nel backup JSON. **✕** torna all'editor.
 
 iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importanti:
 
-1. Nell'editor tocca **Esporta** (icona in alto a destra) → **Condividi** (AirDrop, File,
-   mail…) oppure **Scarica**. Il file `.chalknotes.json` contiene tutto, foto compresa.
-   Nella stessa scheda c'è **Immagine (PNG)**: la parete intera con i layer visibili e il
-   nome della via, da condividere.
-2. Per riaprirlo: **Progetti → Importa** e scegli il file. Se il progetto è già sul
+1. In **I miei progetti** tocca **⋯** sulla scheda del progetto → **Esporta backup** →
+   **Condividi** (AirDrop, File, mail…) oppure **Scarica**. Dall'editor c'è anche **Esporta**
+   (icona in alto a destra). Il file `.chalknotes.json` contiene tutto, foto compresa.
+   **⋯ → Condividi immagine** crea invece un PNG con la parete intera, i layer visibili e il
+   nome della via. Sempre da **⋯** puoi **Duplicare** (stesso beta, diario vuoto) o **Eliminare**.
+2. Per riaprirlo: **I miei progetti → + → Importa da file** (oppure **Profilo → Importa da file**)
+   e scegli il file. Se il progetto è già sul
    dispositivo puoi scegliere **Tieni entrambi** (diventa una copia) o **Sostituisci**.

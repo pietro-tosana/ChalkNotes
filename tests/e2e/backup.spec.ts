@@ -42,19 +42,20 @@ test('export a backup with its photo and import it back', async ({ page, browser
   expect(Object.keys(file.assets)).toEqual([file.project.background.photo.imageId]);
 
   // Same device: the project already exists → keep both.
-  await page.getByRole('button', { name: 'Progetti' }).click();
-  const list = page.getByRole('list', { name: 'Progetti' });
+  await page.getByRole('button', { name: 'Indietro' }).click();
+  await page.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
+  const list = page.getByRole('list', { name: 'I miei progetti' });
   await page.getByTestId('import-input').setInputFiles(path);
   const conflict = page.getByRole('dialog', { name: 'Progetto già presente' });
   await expect(conflict).toContainText('«Bimbaluna» è già tra i tuoi progetti.');
   await conflict.getByRole('button', { name: 'Tieni entrambi' }).click();
-  await expect(page.getByRole('status')).toContainText('Importato: Bimbaluna (copia)');
+  await expect(page.getByTestId('notice')).toContainText('Importato: Bimbaluna (copia)');
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
   // …or replace: still two projects.
   await page.getByTestId('import-input').setInputFiles(path);
   await conflict.getByRole('button', { name: 'Sostituisci' }).click();
-  await expect(page.getByRole('status')).toContainText('Importato: Bimbaluna');
+  await expect(page.getByTestId('notice')).toContainText('Importato: Bimbaluna');
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
   // The copy opens with its photo and its node.
@@ -67,11 +68,32 @@ test('export a backup with its photo and import it back', async ({ page, browser
   await other.goto('/');
   await expect(other.getByText('Nessun progetto ancora.')).toBeVisible();
   await other.getByTestId('import-input').setInputFiles(path);
-  await expect(other.getByRole('status')).toContainText('Importato: Bimbaluna');
-  await other.getByRole('list', { name: 'Progetti' }).getByText('Bimbaluna').click();
+  await expect(other.getByTestId('notice')).toContainText('Importato: Bimbaluna');
+  await other.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
+  await other.getByRole('list', { name: 'I miei progetti' }).getByText('Bimbaluna').click();
   await expect(other.getByTestId('canvas')).toHaveAttribute('data-mode', 'photo');
   await expect(other.getByTestId('canvas')).toHaveAttribute('data-nodes', '1');
   await other.context().close();
+});
+
+test('export from the ⋯ menu of a project', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Menu');
+  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Indietro' }).click();
+
+  await page.getByRole('button', { name: 'Altre azioni per Menu' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Esporta backup' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Esporta backup' });
+  await expect(sheet.getByTestId('export-json-name')).toContainText('.chalknotes.json');
+  await expect(sheet.getByRole('region', { name: 'Immagine (PNG)' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Chiudi' }).click();
+
+  await page.getByRole('button', { name: 'Altre azioni per Menu' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Condividi immagine' }).click();
+  await expect(page.getByRole('dialog', { name: 'Condividi immagine' }).getByTestId('export-png-name')).toContainText('menu-');
 });
 
 test('a file that is not a backup shows a clear error', async ({ page }) => {
@@ -106,8 +128,9 @@ test('export the wall as PNG, and the library shows a preview', async ({ page })
   expect(png.readUInt32BE(20)).toBeGreaterThan(2400);
   await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
 
-  await page.getByRole('button', { name: 'Progetti' }).click();
-  const thumb = page.getByRole('list', { name: 'Progetti' }).getByTestId('thumb');
+  await page.getByRole('button', { name: 'Indietro' }).click();
+  await page.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
+  const thumb = page.getByRole('list', { name: 'I miei progetti' }).getByTestId('thumb');
   await expect(thumb).toBeVisible();
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
 });

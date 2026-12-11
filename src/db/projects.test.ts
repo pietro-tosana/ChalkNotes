@@ -69,6 +69,34 @@ describe('projectsRepo', () => {
   });
 });
 
+describe('projectsRepo duplicate', () => {
+  it('copies the beta with new ids, shares the photo and leaves the diary behind', async () => {
+    const a = await repo.create({ name: 'A', style: 'lead', grade: '7b' });
+    const original = await repo.save({
+      ...a,
+      background: {
+        ...a.background,
+        mode: 'photo',
+        photo: { imageId: 'img1', width: 10, height: 10, adjust: { grayscale: true, contrast: 0, brightness: 0 } },
+      },
+      sessions: [{ id: 's1', day: '2026-12-01', startedAt: '2026-12-01T10:00:00.000Z', attempts: [] }],
+    });
+    await db.images.add({ id: 'img1', blob: new Blob(['x']), mime: 'image/jpeg', width: 10, height: 10, createdAt: '' });
+
+    const copy = await repo.duplicate(a.id, 'A (copia)');
+    expect(copy.id).not.toBe(a.id);
+    expect(copy.meta).toMatchObject({ name: 'A (copia)', grade: '7b', style: 'lead' });
+    expect(copy.activeBetaId).not.toBe(original.activeBetaId);
+    expect(copy.sessions).toEqual([]);
+    expect(copy.background.photo?.imageId).toBe('img1');
+    expect((await repo.list()).projects).toHaveLength(2);
+
+    // Deleting the original keeps the photo the copy still uses.
+    await repo.remove(a.id);
+    expect(await db.images.count()).toBe(1);
+  });
+});
+
 describe('projectsRepo import', () => {
   const photoOf = (imageId: string) => ({
     imageId,

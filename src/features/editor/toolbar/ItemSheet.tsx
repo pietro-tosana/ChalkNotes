@@ -67,7 +67,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                     aria-checked={item.node.limb === limb}
                     aria-label={t.limb[limb]}
                     onClick={() => edit((p) => updateNode(p, item.node.id, { limb }))}
-                    className={`flex min-h-12 flex-col items-center justify-center rounded-xl border-2 text-xs font-semibold ${
+                    className={`flex min-h-11 flex-col items-center justify-center rounded-xl border-2 text-xs font-semibold ${
                       item.node.limb === limb ? 'border-accent bg-panel-2' : 'border-line bg-panel-2'
                     }`}
                   >
@@ -87,7 +87,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                     role="radio"
                     aria-checked={item.node.hold === hold}
                     onClick={() => edit((p) => updateNode(p, item.node.id, { hold }))}
-                    className={`min-h-12 rounded-xl border-2 px-1 text-base font-semibold ${
+                    className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
                       item.node.hold === hold ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
                     }`}
                   >
