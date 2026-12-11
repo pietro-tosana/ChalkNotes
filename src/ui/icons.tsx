@@ -101,3 +101,8 @@ export const BookIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6" />
   </svg>
 );
+export const ListIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" strokeWidth={2.5} />
+  </svg>
+);

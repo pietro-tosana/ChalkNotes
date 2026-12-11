@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { activeBeta } from '../../../model/edit';
 import { addAttempt, dayKey, sessionOfDay } from '../../../model/log';
 import type { Project } from '../../../model/types';
@@ -5,7 +6,8 @@ import { t } from '../../../i18n/it';
 import { useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { Button, IconButton } from '../../../ui/Button';
-import { CloseIcon } from '../../../ui/icons';
+import { CloseIcon, ListIcon } from '../../../ui/icons';
+import { HistorySheet } from './HistorySheet';
 import { attemptText } from './summary';
 
 /**
@@ -21,6 +23,7 @@ export function DiaryBar({ project }: { project: Project }) {
   const attempts = today?.attempts ?? [];
   const last = attempts[attempts.length - 1];
   const picking = diary?.step === 'pick';
+  const [history, setHistory] = useState(false);
 
   const send = () => {
     const betaId = activeBeta(project).id;
@@ -58,6 +61,9 @@ export function DiaryBar({ project }: { project: Project }) {
           <IconButton label={t.log.exit} onClick={() => setDiary(null)} className="border-2 border-line bg-panel-2">
             <CloseIcon />
           </IconButton>
+          <IconButton label={t.log.history} onClick={() => setHistory(true)} className="border-2 border-line bg-panel-2">
+            <ListIcon />
+          </IconButton>
           <Button variant="danger" onClick={() => setDiary({ step: 'pick' })} className="min-h-14 flex-1 text-lg">
             {t.log.fall}
           </Button>
@@ -66,6 +72,7 @@ export function DiaryBar({ project }: { project: Project }) {
           </Button>
         </div>
       )}
+      <HistorySheet open={history} onClose={() => setHistory(false)} project={project} />
     </nav>
   );
 }

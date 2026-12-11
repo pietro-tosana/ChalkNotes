@@ -89,6 +89,10 @@ due pulsanti grandi:
   la mossa), poi il motivo (piede scivolato, presa mancata, ghisa…) e una nota facoltativa.
 - **Top!** (boulder) o **Catena!** (lead): un tocco e il tentativo è salvato.
 
+L'icona **elenco** accanto a ✕ apre lo **storico**: tentativi totali, data della catena (o
+del top), punto più alto, mossa dove cadi più spesso e motivi; sotto, le sessioni per data.
+Tocca un tentativo per cambiare motivo o nota, o per eliminarlo.
+
 Ogni giorno è una sessione nuova. **Annulla** in alto toglie l'ultimo tentativo. I tentativi
 sono nel progetto, quindi anche nel backup JSON. **✕** torna all'editor.
 

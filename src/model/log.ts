@@ -29,9 +29,10 @@ export interface AttemptInput {
   note?: string;
 }
 
+/** Kept as typed (a note being edited may end with a space); blank means no note. */
 const cleanNote = (note?: string) => {
-  const t = note?.trim().slice(0, NOTE_MAX);
-  return t ? t : undefined;
+  const t = note?.slice(0, NOTE_MAX);
+  return t && t.trim() ? t : undefined;
 };
 
 /** Builds an attempt without undefined fields (they would not survive a JSON round trip). */
@@ -51,7 +52,7 @@ function makeAttempt(input: AttemptInput, id: ID, at: string): Attempt {
 export function addAttempt(p: Project, input: AttemptInput, now = new Date(), id: ID = newId()): Project {
   const day = dayKey(now);
   const at = now.toISOString();
-  const attempt = makeAttempt(input, id, at);
+  const attempt = makeAttempt({ ...input, note: input.note?.trim() }, id, at);
   const existing = sessionOfDay(p, day);
   if (existing) {
     return {
@@ -112,4 +113,50 @@ export function attemptMove(beta: Beta | undefined, a: Attempt): number | undefi
 /** Total attempts on the project, across sessions. */
 export function attemptCount(p: Project): number {
   return p.sessions.reduce((n, s) => n + s.attempts.length, 0);
+}
+
+export interface LogStats {
+  attempts: number;
+  sessions: number;
+  sends: number;
+  /** Day of the first send ("YYYY-MM-DD"). */
+  firstSendDay?: string;
+  /** Highest move reached in a fall, on the beta each attempt was made on. */
+  highPoint?: number;
+  /** Move with the most falls (the higher one on a tie) and how many. */
+  crux?: { move: number; falls: number };
+  /** Fall reasons, most frequent first. */
+  reasons: { reason: FallReason; count: number }[];
+}
+
+/** Numbers for the history sheet. Derived on the fly, never stored. */
+export function logStats(p: Project): LogStats {
+  const betas = new Map(p.betas.map((b) => [b.id, b]));
+  const fallsAt = new Map<number, number>();
+  const reasons = new Map<FallReason, number>();
+  const stats: LogStats = { attempts: 0, sessions: p.sessions.length, sends: 0, reasons: [] };
+  for (const s of p.sessions) {
+    for (const a of s.attempts) {
+      stats.attempts++;
+      if (a.result === 'send') {
+        stats.sends++;
+        if (!stats.firstSendDay || s.day < stats.firstSendDay) stats.firstSendDay = s.day;
+        continue;
+      }
+      if (a.reason) reasons.set(a.reason, (reasons.get(a.reason) ?? 0) + 1);
+      const move = attemptMove(betas.get(a.betaId), a);
+      if (!move) continue;
+      fallsAt.set(move, (fallsAt.get(move) ?? 0) + 1);
+      stats.highPoint = Math.max(stats.highPoint ?? 0, move);
+    }
+  }
+  for (const [move, falls] of fallsAt) {
+    if (!stats.crux || falls > stats.crux.falls || (falls === stats.crux.falls && move > stats.crux.move)) {
+      stats.crux = { move, falls };
+    }
+  }
+  stats.reasons = FALL_REASONS.filter((r) => reasons.has(r))
+    .map((reason) => ({ reason, count: reasons.get(reason)! }))
+    .sort((a, b) => b.count - a.count);
+  return stats;
 }
