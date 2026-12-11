@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  followRect,
   boxSize,
   fitViewport,
   insideBox,
@@ -46,5 +47,30 @@ describe('geometry', () => {
     expect(z.scale).toBe(2);
     expect(screenToWorld(anchor, z)).toEqual(before);
     expect(zoomAt(v, anchor, 100, { min: 0.1, max: 3 }).scale).toBe(3);
+  });
+
+  it('follows a rect only when it leaves the view', () => {
+    const stage = { width: 400, height: 800 };
+    const box = { width: 1000, height: 2000 };
+    const v = { x: 0, y: 0, scale: 1 };
+    const inside = { x: 100, y: 100, width: 50, height: 50 };
+    expect(followRect(v, stage, box, inside, 40, 0.1)).toBe(v);
+    const below = { x: 100, y: 1000, width: 50, height: 50 };
+    expect(followRect(v, stage, box, below, 40, 0.1)).toEqual({ scale: 1, x: 40, y: -625 });
+    // Near the box corner: the box edge stays within the margin.
+    const corner = { x: 980, y: 1980, width: 10, height: 10 };
+    expect(followRect(v, stage, box, corner, 40, 0.1)).toEqual({ scale: 1, x: -640, y: -1240 });
+    // Too big for the current zoom: zoom out just enough, not below the minimum.
+    const wide = { x: 0, y: 0, width: 640, height: 10 };
+    expect(followRect(v, stage, box, wide, 40, 0.1).scale).toBeCloseTo(0.5);
+    expect(followRect(v, stage, box, wide, 40, 0.8).scale).toBe(0.8);
+  });
+
+  it('keeps a box that fits on screen centered', () => {
+    const stage = { width: 400, height: 800 };
+    const box = { width: 1000, height: 1000 };
+    const v = { x: 20, y: 500, scale: 0.36 };
+    const edge = { x: 500, y: 990, width: 1, height: 1 };
+    expect(followRect(v, stage, box, edge, 40, 0.1)).toEqual({ scale: 0.36, x: 20, y: 220 });
   });
 });

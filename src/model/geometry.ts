@@ -95,3 +95,37 @@ export function zoomAt(v: Viewport, anchor: Point, factor: number, limits: Scale
   const world = screenToWorld(anchor, v);
   return { scale, x: anchor.x - world.x * scale, y: anchor.y - world.y * scale };
 }
+
+/**
+ * Smallest change of view that brings a world rect inside the stage, keeping
+ * `margin` px from the edges (playback follows the current step this way).
+ * Unchanged when the rect is already in view. Zooms out only when the rect
+ * does not fit at the current zoom, and never below `minScale`. On an axis
+ * where the whole box fits on screen the box is centered; otherwise the rect is
+ * centered without pulling a box edge further in than `margin`.
+ */
+export function followRect(v: Viewport, stage: Size, box: Size, rect: Rect, margin: number, minScale: number): Viewport {
+  const room = { width: Math.max(1, stage.width - margin * 2), height: Math.max(1, stage.height - margin * 2) };
+  const fit = Math.min(room.width / Math.max(rect.width, 1e-6), room.height / Math.max(rect.height, 1e-6));
+  const scale = Math.max(minScale, Math.min(v.scale, fit));
+  const left = rect.x * v.scale + v.x;
+  const top = rect.y * v.scale + v.y;
+  const inView =
+    scale === v.scale &&
+    left >= margin &&
+    top >= margin &&
+    left + rect.width * v.scale <= stage.width - margin &&
+    top + rect.height * v.scale <= stage.height - margin;
+  if (inView) return v;
+  const axis = (screen: number, boxLen: number, start: number, len: number) => {
+    const boxPx = boxLen * scale;
+    if (boxPx <= screen) return (screen - boxPx) / 2;
+    const centered = screen / 2 - (start + len / 2) * scale;
+    return Math.min(margin, Math.max(screen - margin - boxPx, centered));
+  };
+  return {
+    scale,
+    x: axis(stage.width, box.width, rect.x, rect.width),
+    y: axis(stage.height, box.height, rect.y, rect.height),
+  };
+}

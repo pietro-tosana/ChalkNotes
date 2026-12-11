@@ -1,3 +1,4 @@
+import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
 
 /** All UI strings. Italian only for the MVP; add en.ts with the same shape later. */
@@ -168,6 +169,24 @@ export const t = {
     keepBothHint: (name: string) => `Il file diventa un nuovo progetto: «${name}».`,
     copyName: (name: string) => `${name} (copia)`,
     cancel: 'Annulla',
+  },
+  playback: {
+    start: 'Play',
+    startHint: 'Ripassa la sequenza',
+    label: 'Playback',
+    exit: 'Esci dal playback',
+    play: 'Riproduci',
+    pause: 'Pausa',
+    replay: 'Ricomincia',
+    prev: 'Passo precedente',
+    next: 'Passo successivo',
+    speed: 'Velocità',
+    speeds: { slow: 'Lenta', normal: 'Normale', fast: 'Veloce' } satisfies Record<PlaybackSpeed, string>,
+    moveOf: (move: number, last: number) => `Mossa ${move} di ${last}`,
+    afterMove: (move: number) => `dopo la mossa ${move}`,
+    atStart: 'prima di partire',
+    stepOf: (i: number, n: number) => `Passo ${i} di ${n}`,
+    empty: 'Piazza almeno una mossa per usare il playback.',
   },
   pwa: {
     offlineReady: 'Pronta per l’uso offline.',

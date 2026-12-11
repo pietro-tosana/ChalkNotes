@@ -15,6 +15,7 @@ import { canExtend, extendSheet, extensionSize, viewportAfterExtend, type Side }
 import {
   boxSize,
   fitViewport,
+  followRect,
   insideBox,
   scaleLimits,
   screenToWorld,
@@ -26,6 +27,7 @@ import {
   type Viewport,
 } from '../../../model/geometry';
 import { newId } from '../../../model/id';
+import { playbackFrame, playbackSteps, stepBounds, stepIndexOf } from '../../../model/playback';
 import type { NPoint, Project } from '../../../model/types';
 import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
@@ -38,6 +40,12 @@ import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
 
 const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
 const extendableSides = (p: Project) => SIDES.filter((side) => canExtend(p, side));
+
+/** Playback keeps the current step this far (px) from the screen edges. */
+const FOLLOW_MARGIN = 40;
+const FOLLOW_MS = 350;
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
  * The canvas: a projection of the document. Gestures go through the pure gesture
@@ -52,10 +60,17 @@ export function EditorCanvas({ project }: { project: Project }) {
   const setViewport = useUi((s) => s.setViewport);
   const fitRequest = useUi((s) => s.fitRequest);
   const selection = useUi((s) => s.selection);
+  const playback = useUi((s) => s.playback);
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
-  const sides = extendableSides(project);
+  const sides = playback ? [] : extendableSides(project);
+  const steps = useMemo(() => playbackSteps(beta), [beta]);
+  const playIndex = playback?.index ?? null;
+  const frame = useMemo(
+    () => (playIndex === null ? null : playbackFrame(beta, steps, playIndex)),
+    [beta, steps, playIndex],
+  );
   const edgesRef = useRef<SheetEdgesHandle>(null);
 
   useLayoutEffect(() => {
@@ -106,6 +121,74 @@ export function EditorCanvas({ project }: { project: Project }) {
   }, [viewport, project.id]);
 
   const limits = useMemo(() => (size ? scaleLimits(size, box) : { min: 0.01, max: 100 }), [size, box]);
+
+  // Playback: bring the current step into view with a short glide (a jump with reduced motion).
+  const followAnim = useRef<number | null>(null);
+  /** Where the glide is now, so a finger can take over from that exact spot. */
+  const followAt = useRef<Viewport | null>(null);
+  const stopFollow = () => {
+    if (followAnim.current !== null) cancelAnimationFrame(followAnim.current);
+    followAnim.current = null;
+  };
+  useEffect(() => {
+    const step = playIndex === null ? undefined : steps[playIndex];
+    // Steps can change faster than the glide: carry on from where it is now.
+    const from = (followAnim.current !== null && followAt.current) || useUi.getState().viewport;
+    if (!step || !size || !from) return;
+    const b = stepBounds(step);
+    const a = toWorld(b.min, background.aspectRatio);
+    const c = toWorld(b.max, background.aspectRatio);
+    const to = followRect(from, size, box, { x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y }, FOLLOW_MARGIN, limits.min);
+    const gliding = followAnim.current !== null;
+    stopFollow();
+    if (to === from) {
+      if (gliding) setViewport(from);
+      return;
+    }
+    if (reducedMotion()) return setViewport(to);
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / FOLLOW_MS);
+      const e = easeInOut(t);
+      const v = {
+        x: from.x + (to.x - from.x) * e,
+        y: from.y + (to.y - from.y) * e,
+        scale: from.scale + (to.scale - from.scale) * e,
+      };
+      if (t < 1) {
+        followAt.current = v;
+        applyTransform(v);
+        followAnim.current = requestAnimationFrame(tick);
+      } else {
+        followAnim.current = null;
+        setViewport(to);
+      }
+    };
+    followAnim.current = requestAnimationFrame(tick);
+    // Only when the step changes: panning away between steps is the user's choice.
+  }, [playIndex, steps]);
+  useEffect(() => stopFollow, []);
+
+  // Entering playback shows the whole wall (the canvas also gets shorter), until a finger
+  // moves the view; leaving it gives back the view used for editing.
+  const playing = playback !== null;
+  const viewTouched = useRef(false);
+  const editingView = useRef<Viewport | null>(null);
+  useEffect(() => {
+    viewTouched.current = false;
+    if (playing) {
+      editingView.current = useUi.getState().viewport;
+    } else if (editingView.current) {
+      stopFollow();
+      setViewport(editingView.current);
+      editingView.current = null;
+    }
+  }, [playing]);
+  useEffect(() => {
+    if (!playing || !size || viewTouched.current) return;
+    stopFollow();
+    setViewport(fitViewport(size, box));
+  }, [playing, size, box]);
 
   const gesture = useRef<GestureState>(idle);
   /** Item being dragged and where it started (to put it back on cancel). */
@@ -160,7 +243,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const dragTargetAt = (p: Point): string | undefined => {
     const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !doc) return undefined;
+    if (!v || !doc || useUi.getState().playback) return undefined;
     const b = activeBeta(doc);
     const hit = hitTest(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale);
     return hit && isEditable(b, hit.layer) ? hit.id : undefined;
@@ -170,7 +253,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const edgesUnder = (p: Point): Side[] | undefined => {
     const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !doc) return undefined;
+    if (!v || !doc || useUi.getState().playback) return undefined;
     const found = edgesAt(p, v, boxSize(doc.background.aspectRatio), extendableSides(doc));
     return found.length ? found : undefined;
   };
@@ -209,6 +292,12 @@ export function EditorCanvas({ project }: { project: Project }) {
     const b = activeBeta(doc);
     const ratio = doc.background.aspectRatio;
     const hit = hitTest(b, ratio, world, scale);
+    if (ui.playback) {
+      // Playback edits nothing: a tap on a played item jumps to its step and pauses there.
+      const index = hit ? stepIndexOf(playbackSteps(b), hit.id) : -1;
+      if (index >= 0) ui.setPlayback({ index, playing: false });
+      return;
+    }
     if (hit) return ui.select({ type: hit.type, id: hit.id });
     const tool = ui.tool;
     const layer = tool && (tool.type === 'node' ? 'movement' : layerOfMarker(tool.kind));
@@ -267,6 +356,12 @@ export function EditorCanvas({ project }: { project: Project }) {
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    viewTouched.current = true;
+    // A finger on the wall takes over from the playback glide.
+    if (followAnim.current !== null) {
+      stopFollow();
+      if (followAt.current) setViewport(followAt.current);
+    }
     const p = local(e);
     const target = dragTargetAt(p);
     feed({ type: 'down', id: e.pointerId, p, target, edges: target ? undefined : edgesUnder(p) });
@@ -278,7 +373,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   // Desktop: wheel / trackpad pinch zooms around the cursor.
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     const current = useUi.getState().viewport;
-    if (!current || gesture.current.kind !== 'idle') return;
+    if (!current || gesture.current.kind !== 'idle' || followAnim.current !== null) return;
+    viewTouched.current = true;
     const factor = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
     setViewport(zoomAt(current, local(e), factor, limits));
   };
@@ -296,6 +392,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-nodes={beta.nodes.length}
       data-markers={beta.markers.length}
       data-extendable={sides.join(' ')}
+      data-playback={playIndex ?? undefined}
       className="relative h-full w-full touch-none overflow-hidden bg-ink select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -316,7 +413,13 @@ export function EditorCanvas({ project }: { project: Project }) {
           listening={false}
         >
           <BackgroundLayer background={background} />
-          <ItemsLayers beta={beta} aspectRatio={background.aspectRatio} scale={viewport.scale} selection={selection} />
+          <ItemsLayers
+            beta={beta}
+            aspectRatio={background.aspectRatio}
+            scale={viewport.scale}
+            selection={selection}
+            frame={frame}
+          />
           <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
         </Stage>
       )}

@@ -16,6 +16,7 @@ import { EditorToolbar, type SheetName } from './toolbar/EditorToolbar';
 import { ItemSheet } from './toolbar/ItemSheet';
 import { LayersSheet } from './toolbar/LayersSheet';
 import { MarkerSheet } from './toolbar/MarkerSheet';
+import { PlaybackBar } from './playback/PlaybackBar';
 
 type LoadState = 'loading' | 'ready' | 'missing';
 
@@ -38,6 +39,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
   const canUndo = useStore(useDocument.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
   const saveError = useUi((s) => s.saveError);
+  const playing = useUi((s) => s.playback !== null);
   const close = () => setSheet(null);
 
   useEffect(() => {
@@ -107,10 +109,10 @@ export function EditorScreen({ projectId }: { projectId: string }) {
         </div>
         {project && (
           <>
-            <IconButton label={t.editor.undo} disabled={!canUndo} className="disabled:opacity-35" onClick={undo}>
+            <IconButton label={t.editor.undo} disabled={!canUndo || playing} className="disabled:opacity-35" onClick={undo}>
               <UndoIcon />
             </IconButton>
-            <IconButton label={t.editor.redo} disabled={!canRedo} className="disabled:opacity-35" onClick={redo}>
+            <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
               <RedoIcon />
             </IconButton>
             <IconButton label={t.io.export} onClick={() => setSheet('export')}>
@@ -135,7 +137,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
 
       {state === 'ready' && project && (
         <>
-          <EditorToolbar project={project} onSheet={setSheet} />
+          {playing ? <PlaybackBar project={project} /> : <EditorToolbar project={project} onSheet={setSheet} />}
           <BackgroundSheet open={sheet === 'background'} onClose={close} project={project} />
           <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
           <MarkerSheet open={sheet === 'markers'} onClose={close} project={project} />
