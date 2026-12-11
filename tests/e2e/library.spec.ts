@@ -5,8 +5,9 @@ async function createProject(page: Page, name: string, grade: string) {
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nome via / blocco').fill(name);
   await dialog.getByRole('radio', { name: 'Lead' }).click();
-  await dialog.getByLabel('Grado').fill(grade);
-  await dialog.getByLabel('Falesia').fill('Arco');
+  await dialog.getByLabel('Grado').selectOption(grade);
+  await dialog.getByLabel('Area', { exact: true }).fill('Arco');
+  await dialog.getByLabel('Falesia', { exact: true }).fill('Massone');
   await dialog.getByRole('button', { name: 'Crea e apri' }).click();
 }
 
@@ -23,7 +24,7 @@ test('create, persist, edit and delete a project', async ({ page }) => {
   await createProject(page, 'Bimbaluna', '7b+');
   await expect(page).toHaveURL(/#\/p\//);
   await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
-  await expect(page.getByText('7b+ · Lead · Arco')).toBeVisible();
+  await expect(page.getByText('7b+ · Lead · Massone')).toBeVisible();
 
   // Persisted across a reload.
   await page.reload();
@@ -41,7 +42,7 @@ test('create, persist, edit and delete a project', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Modifica dettagli' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Nome via / blocco')).toHaveValue('Bimbaluna');
-  await dialog.getByLabel('Grado').fill('7c');
+  await dialog.getByLabel('Grado').selectOption('7c');
   await dialog.getByRole('button', { name: 'Salva' }).click();
   await expect(list.getByText('7c', { exact: true })).toBeVisible();
 
@@ -76,15 +77,51 @@ test('the tabs: home, explore by place, profile', async ({ page }) => {
 
   await tabs.getByRole('button', { name: 'Esplora' }).click();
   await expect(page).toHaveURL(/#\/esplora$/);
-  await page.getByRole('list', { name: 'I tuoi luoghi' }).getByRole('button', { name: /Arco/ }).click();
+  await page.getByRole('list', { name: 'Arco' }).getByRole('button', { name: /Massone/ }).click();
   await expect(page).toHaveURL(/#\/progetti$/);
-  await expect(page.getByRole('group', { name: 'Filtri' }).getByRole('button', { name: 'Arco' })).toHaveAttribute('aria-pressed', 'true');
+  const filters = page.getByRole('group', { name: 'Filtri' });
+  await expect(filters.getByRole('button', { name: 'Arco' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(filters.getByRole('button', { name: 'Massone' })).toHaveAttribute('aria-pressed', 'true');
 
   await tabs.getByRole('button', { name: 'Profilo' }).click();
   await page.getByLabel('Il tuo nome').fill('Pietro');
   await expect(page.getByTestId('profile-stats')).toContainText('1Progetti');
   await tabs.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByRole('heading', { name: 'Ciao Pietro' })).toBeVisible();
+});
+
+test('grade from the scale of the style, area and crag as tags', async ({ page }) => {
+  await page.goto('/');
+  await createProject(page, 'Bimbaluna', '7b+');
+  await page.getByRole('button', { name: 'Indietro' }).click();
+
+  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nome via / blocco').fill('Le Toit');
+  // Boulder (the default) uses the Fontainebleau scale.
+  const grade = dialog.getByLabel('Grado');
+  await expect(grade.locator('option', { hasText: /^7A\+$/ })).toHaveCount(1);
+  await expect(grade.locator('option', { hasText: /^7b\+$/ })).toHaveCount(0);
+  await grade.selectOption('7A+');
+  // Switching to lead clears a grade that does not exist on the French scale.
+  await dialog.getByRole('radio', { name: 'Lead' }).click();
+  await expect(grade).toHaveValue('');
+  await dialog.getByRole('radio', { name: 'Boulder' }).click();
+  await grade.selectOption('7A+');
+
+  // Tags already used are one tap away; typing another case reuses the same tag.
+  await dialog.getByRole('group', { name: 'Falesia: tag usati' }).getByRole('button', { name: 'Massone' }).click();
+  await expect(dialog.getByLabel('Falesia', { exact: true })).toHaveValue('Massone');
+  await dialog.getByLabel('Area', { exact: true }).fill('arco');
+  await dialog.getByRole('button', { name: 'Crea e apri' }).click();
+  await expect(page.getByText('7A+ · Boulder · Massone')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Indietro' }).click();
+  await page.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
+  const filters = page.getByRole('group', { name: 'Filtri' });
+  await expect(filters.getByRole('button', { name: 'Arco' })).toHaveCount(1);
+  await filters.getByRole('button', { name: 'Arco' }).click();
+  await expect(page.getByRole('list', { name: 'I miei progetti' }).getByRole('listitem')).toHaveCount(2);
 });
 
 test('works fully offline after the first visit', async ({ page, context }) => {

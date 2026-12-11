@@ -1,10 +1,10 @@
 import { t } from '../../i18n/it';
-import { distinctPlaces, filterProjects, NO_FILTER, type ProjectFilter } from '../../model/overview';
+import { areaOf, cragOf, distinctTags, filterProjects, NO_FILTER, type ProjectFilter } from '../../model/overview';
 import type { ID, Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { Button, IconButton } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
-import { PlusIcon } from '../../ui/icons';
+import { PinIcon, PlusIcon } from '../../ui/icons';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { ProjectCard } from './ProjectCard';
 
@@ -19,7 +19,9 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
   const openSheet = useLibraryUi((s) => s.openSheet);
   const filter = useLibraryUi((s) => s.filter);
   const setFilter = useLibraryUi((s) => s.setFilter);
-  const places = distinctPlaces(list);
+  const areas = distinctTags(list, areaOf);
+  // Crags of the chosen area only: picking "Arco" leaves the crags of Arco to pick from.
+  const crags = distinctTags(filter.area === null ? list : list.filter((p) => areaOf(p) === filter.area), cragOf);
   const shown = filterProjects(list, filter);
 
   return (
@@ -44,14 +46,25 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
               {s.label}
             </Chip>
           ))}
-          {places.length > 0 && <span className="mx-1 my-3 w-px shrink-0 bg-line" aria-hidden />}
-          {places.map((place) => (
+          {areas.length > 0 && <Divider />}
+          {areas.map((area) => (
             <Chip
-              key={place}
-              on={filter.place === place}
-              onClick={() => setFilter({ ...filter, place: filter.place === place ? null : place })}
+              key={`a:${area}`}
+              icon={<PinIcon />}
+              on={filter.area === area}
+              onClick={() => setFilter({ ...filter, area: filter.area === area ? null : area, crag: null })}
             >
-              {place}
+              {area}
+            </Chip>
+          ))}
+          {crags.length > 0 && <Divider />}
+          {crags.map((crag) => (
+            <Chip
+              key={`c:${crag}`}
+              on={filter.crag === crag}
+              onClick={() => setFilter({ ...filter, crag: filter.crag === crag ? null : crag })}
+            >
+              {crag}
             </Chip>
           ))}
         </div>
@@ -86,4 +99,8 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
       </div>
     </>
   );
+}
+
+function Divider() {
+  return <span className="mx-1 my-3 w-px shrink-0 bg-line" aria-hidden />;
 }

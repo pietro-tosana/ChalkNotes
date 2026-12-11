@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
-import { distinctPlaces, filterProjects, groupByPlace, monthKey, projectStatus, recentSessions, totals } from './overview';
+import { cragOf, distinctTags, filterProjects, groupByPlace, monthKey, projectStatus, recentSessions, totals } from './overview';
 import type { Attempt, Project, Session } from './types';
 
 const attempt = (result: Attempt['result']): Attempt => ({ id: crypto.randomUUID(), at: '', result, betaId: 'b' });
@@ -10,15 +10,15 @@ const session = (day: string, results: Attempt['result'][]): Session => ({
   startedAt: `${day}T10:00:00.000Z`,
   attempts: results.map(attempt),
 });
-const project = (name: string, crag: string | undefined, sessions: Session[] = []): Project => ({
-  ...newProject({ name, style: 'lead', crag }),
+const project = (name: string, area: string | undefined, crag: string | undefined, sessions: Session[] = []): Project => ({
+  ...newProject({ name, style: 'lead', area, crag }),
   sessions,
 });
 
-const a = project('A', 'Arco', [session('2026-11-28', ['fall', 'fall']), session('2026-12-03', ['fall', 'send'])]);
-const b = project('B', 'Arco', [session('2026-12-05', ['fall'])]);
-const c = project('C', undefined);
-const d = project('D', 'Finale');
+const a = project('A', 'Arco', 'Massone', [session('2026-11-28', ['fall', 'fall']), session('2026-12-03', ['fall', 'send'])]);
+const b = project('B', 'Arco', 'Policromuro', [session('2026-12-05', ['fall'])]);
+const c = project('C', undefined, undefined);
+const d = project('D', 'Finale', 'Massone');
 const all = [a, b, c, d];
 
 describe('overview', () => {
@@ -28,19 +28,21 @@ describe('overview', () => {
     expect(projectStatus(c)).toBe('open');
   });
 
-  it('filters by status and place', () => {
-    expect(filterProjects(all, { status: 'sent', place: null })).toEqual([a]);
-    expect(filterProjects(all, { status: 'open', place: 'Arco' })).toEqual([b]);
-    expect(filterProjects(all, { status: 'all', place: '' })).toEqual([c]);
+  it('filters by status, area and crag', () => {
+    expect(filterProjects(all, { status: 'sent', area: null, crag: null })).toEqual([a]);
+    expect(filterProjects(all, { status: 'open', area: 'Arco', crag: null })).toEqual([b]);
+    expect(filterProjects(all, { status: 'all', area: null, crag: 'Massone' })).toEqual([a, d]);
+    expect(filterProjects(all, { status: 'all', area: 'Arco', crag: 'Massone' })).toEqual([a]);
+    expect(filterProjects(all, { status: 'all', area: '', crag: null })).toEqual([c]);
   });
 
-  it('groups by place, biggest first and no place last', () => {
-    expect(groupByPlace(all).map((g) => [g.name, g.projects.length])).toEqual([
-      ['Arco', 2],
-      ['Finale', 1],
-      ['', 1],
+  it('groups by area then crag, biggest first and untagged last', () => {
+    expect(groupByPlace(all).map((g) => [g.name, g.crags.map((c) => [c.name, c.projects.length])])).toEqual([
+      ['Arco', [['Massone', 1], ['Policromuro', 1]]],
+      ['Finale', [['Massone', 1]]],
+      ['', [['', 1]]],
     ]);
-    expect(distinctPlaces(all)).toEqual(['Arco', 'Finale']);
+    expect(distinctTags(all, cragOf)).toEqual(['Massone', 'Policromuro']);
   });
 
   it('lists the latest sessions across projects', () => {

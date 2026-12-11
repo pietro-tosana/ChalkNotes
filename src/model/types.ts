@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 3 as const;
+export const SCHEMA_VERSION = 4 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -32,10 +32,17 @@ export type ClimbStyle = 'boulder' | 'lead';
 export interface ProjectMeta {
   /** Route or boulder name. */
   name: string;
-  /** Free text ("7b+", "V8", "6c/7a"): not parsed in the MVP. */
+  /**
+   * Picked from the scale of the style (src/model/grades.ts): French for lead ("7b+"),
+   * Fontainebleau for boulder ("7A+"). Older free-text grades are kept as they are.
+   */
   grade?: string;
   style: ClimbStyle;
+  /** v4. Tag: the climbing area ("Arco", "Fontainebleau"). Groups projects. */
+  area?: string;
+  /** Tag: the crag or boulder spot ("Massone", "Bas Cuvier"). Groups projects. */
   crag?: string;
+  /** Free text, not a tag. */
   sector?: string;
   // [F3] externalRefs?: { openBetaId?: string; theCragId?: string; eightANuUrl?: string }
 }

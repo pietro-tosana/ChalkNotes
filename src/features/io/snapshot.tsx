@@ -116,7 +116,7 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 function Caption({ project, width }: { project: Project; width: number }) {
   const { meta } = project;
   const title = [meta.name, meta.grade].filter(Boolean).join('  ');
-  const sub = [t.style[meta.style], meta.crag, meta.sector].filter(Boolean).join(' · ');
+  const sub = [t.style[meta.style], meta.area, meta.crag, meta.sector].filter(Boolean).join(' · ');
   const pad = 16;
   return (
     <>

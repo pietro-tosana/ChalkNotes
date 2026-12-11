@@ -15,34 +15,43 @@ export function projectStatus(p: Project): ProjectStatus {
 
 export interface ProjectFilter {
   status: ProjectStatus | 'all';
-  /** Crag name; null = any crag. */
-  place: string | null;
+  /** Area tag; '' = projects without an area; null = any. */
+  area: string | null;
+  /** Crag tag; '' = projects without a crag; null = any. */
+  crag: string | null;
 }
 
-export const NO_FILTER: ProjectFilter = { status: 'all', place: null };
+export const NO_FILTER: ProjectFilter = { status: 'all', area: null, crag: null };
+
+const tag = (s?: string) => s?.trim() ?? '';
+export const areaOf = (p: Project) => tag(p.meta.area);
+export const cragOf = (p: Project) => tag(p.meta.crag);
 
 export function filterProjects(list: Project[], f: ProjectFilter): Project[] {
   return list.filter(
-    (p) => (f.status === 'all' || projectStatus(p) === f.status) && (f.place === null || placeOf(p) === f.place),
+    (p) =>
+      (f.status === 'all' || projectStatus(p) === f.status) &&
+      (f.area === null || areaOf(p) === f.area) &&
+      (f.crag === null || cragOf(p) === f.crag),
   );
 }
 
-/** The place a project is grouped under ('' when it has none). */
-export function placeOf(p: Project): string {
-  return p.meta.crag?.trim() ?? '';
+/** Distinct non-empty values of a tag, sorted for display. */
+export function distinctTags(list: Project[], of: (p: Project) => string): string[] {
+  return [...new Set(list.map(of).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
 }
 
-export interface Place {
-  /** '' groups the projects without a place. */
+export interface Group {
+  /** '' groups the projects without the tag. */
   name: string;
   projects: Project[];
 }
 
-/** Projects grouped by place, the biggest group first, "no place" last. */
-export function groupByPlace(list: Project[]): Place[] {
+/** Groups by a tag, the biggest group first, the untagged group last. */
+export function groupBy(list: Project[], of: (p: Project) => string): Group[] {
   const groups = new Map<string, Project[]>();
   for (const p of list) {
-    const key = placeOf(p);
+    const key = of(p);
     groups.set(key, [...(groups.get(key) ?? []), p]);
   }
   return [...groups]
@@ -53,9 +62,13 @@ export function groupByPlace(list: Project[]): Place[] {
     });
 }
 
-/** Distinct non-empty values, sorted for display. */
-export function distinctPlaces(list: Project[]): string[] {
-  return [...new Set(list.map(placeOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'it'));
+export interface AreaGroup extends Group {
+  crags: Group[];
+}
+
+/** Area → crag → projects: the "places" of the Explore tab. */
+export function groupByPlace(list: Project[]): AreaGroup[] {
+  return groupBy(list, areaOf).map((area) => ({ ...area, crags: groupBy(area.projects, cragOf) }));
 }
 
 export interface RecentSession {

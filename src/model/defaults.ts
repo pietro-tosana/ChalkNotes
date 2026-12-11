@@ -69,9 +69,11 @@ export function normalizeMeta(meta: ProjectMeta): ProjectMeta {
   };
   const out: ProjectMeta = { name: meta.name.trim(), style: meta.style };
   const grade = opt(meta.grade);
+  const area = opt(meta.area);
   const crag = opt(meta.crag);
   const sector = opt(meta.sector);
   if (grade) out.grade = grade;
+  if (area) out.area = area;
   if (crag) out.crag = crag;
   if (sector) out.sector = sector;
   return out;

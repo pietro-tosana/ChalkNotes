@@ -136,3 +136,14 @@ describe('migration v1 → v2', () => {
     expect(parseProject(boulder).meta.style).toBe('boulder');
   });
 });
+
+describe('migration v3 → v4', () => {
+  it('only bumps the version: the area tag is optional', () => {
+    const v4 = newProject({ name: 'Bimbaluna', style: 'lead', grade: '7b+', crag: 'Massone' });
+    const v3 = { ...JSON.parse(JSON.stringify(v4)), schemaVersion: 3 };
+    expect(parseProject(v3)).toEqual(v4);
+    const tagged = newProject({ name: 'X', style: 'boulder', area: ' Arco ', crag: 'Massone' });
+    expect(tagged.meta).toEqual({ name: 'X', style: 'boulder', area: 'Arco', crag: 'Massone' });
+    expect(parseProject(JSON.parse(JSON.stringify(tagged))).meta.area).toBe('Arco');
+  });
+});

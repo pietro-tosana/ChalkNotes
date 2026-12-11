@@ -17,6 +17,7 @@ export const projectMetaSchema = z.object({
   name: z.string().trim().min(1),
   grade: optText,
   style: z.enum(['boulder', 'lead']),
+  area: optText,
   crag: optText,
   sector: optText,
 });
