@@ -5,11 +5,13 @@ agreed for the code. Read both before changing anything.
 
 ## Scope
 
-- Build **Phase 1 (personal MVP) only**. No auth, no backend or cloud sync, no forum,
-  no morphology filters, no 8a.nu / OpenBeta / TheCrag integration.
-- Future features (playback, attempt tracker, forks, body positions, multi-pitch) are
-  prepared **only in the data model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields
-  in `src/model/types.ts`. Do not build UI for them.
+- Phase 1 (personal MVP) is done. **Phase 2 is in progress, one milestone at a time:**
+  M4 playback ("mental rehearsal") → M5 session & attempt tracker → M6 cloud sync and accounts.
+  Build only the milestone agreed with the owner. Still no forum, no morphology filters,
+  no 8a.nu / OpenBeta / TheCrag integration, and no backend until M6 is planned.
+- Later features (forks, body positions, multi-pitch) are prepared **only in the data
+  model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
+  Do not build UI for them.
 - Work on the `dev` branch. Do not push to `main` without explicit permission.
 
 ## Stack (do not swap without discussion)
@@ -26,7 +28,7 @@ src/app/        shell, hash router, PWA registration
 src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
-src/features/   library/, editor/{canvas,gestures,toolbar}, io/
+src/features/   library/, editor/{canvas,gestures,toolbar,playback}, io/
 src/ui/         small shared components
 src/i18n/       UI strings (Italian only for the MVP, all strings live in it.ts)
 tests/e2e/      Playwright specs (mobile viewport)
@@ -74,6 +76,10 @@ tests/e2e/      Playwright specs (mobile viewport)
 - During a gesture, write the Konva stage transform directly. Commit to the store only on
   gesture end.
 - The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
+- Playback is a mode of the editor (`uiStore.playback`): the steps come from
+  `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
+  can be edited, a tap on an item jumps to its step, and the view glides only when the
+  current step leaves the screen (`followRect`).
 
 ## Persistence
 

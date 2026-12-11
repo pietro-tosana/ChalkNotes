@@ -71,3 +71,28 @@ export const DownloadIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 3v12M7 10l5 5 5-5M5 20h14" />
   </svg>
 );
+export const PlayIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </svg>
+);
+export const PauseIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M7 5v14M17 5v14" strokeWidth={4} />
+  </svg>
+);
+export const PrevIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M6 5v14M19 5l-9 7 9 7z" fill="currentColor" />
+  </svg>
+);
+export const NextIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M18 5v14M5 5l9 7-9 7z" fill="currentColor" />
+  </svg>
+);
+export const ReplayIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 12a8 8 0 108-8H8M11 1L8 4l3 3" />
+  </svg>
+);

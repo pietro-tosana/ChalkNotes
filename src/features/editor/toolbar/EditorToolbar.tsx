@@ -1,10 +1,11 @@
 import { activeBeta, deleteMarker, deleteNode, isEditable } from '../../../model/edit';
+import { playbackSteps } from '../../../model/playback';
 import type { Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n/it';
 import { useDocument } from '../../../store/documentStore';
 import { sameTool, useUi, type Tool } from '../../../store/uiStore';
 import { Button, IconButton } from '../../../ui/Button';
-import { CloseIcon, FitIcon, PencilIcon, TrashIcon } from '../../../ui/icons';
+import { CloseIcon, FitIcon, PencilIcon, PlayIcon, TrashIcon } from '../../../ui/icons';
 import { LimbIcon } from './LimbIcon';
 import { selectedItem } from './selected';
 
@@ -27,9 +28,11 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
   const selection = useUi((s) => s.selection);
   const select = useUi((s) => s.select);
   const requestFit = useUi((s) => s.requestFit);
+  const startPlayback = useUi((s) => s.startPlayback);
   const beta = activeBeta(project);
   const item = selectedItem(project, selection);
   const movementOn = isEditable(beta, 'movement');
+  const canPlay = playbackSteps(beta).length > 0;
 
   const toggle = (next: Tool) => setTool(sameTool(tool, next) ? null : next);
   const markerTool = tool?.type === 'marker' ? tool : null;
@@ -71,7 +74,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           </IconButton>
         </div>
       ) : (
-        <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto] gap-1.5">
+        <div className="grid grid-cols-[1fr_1fr_1fr_1fr_auto_auto] gap-1.5">
           <button
             type="button"
             aria-pressed={sameMove}
@@ -101,6 +104,15 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           </button>
           <IconButton label={t.editor.fit} onClick={requestFit} className="border-2 border-line bg-panel-2">
             <FitIcon />
+          </IconButton>
+          <IconButton
+            label={t.playback.start}
+            title={t.playback.startHint}
+            disabled={!canPlay}
+            onClick={startPlayback}
+            className="bg-accent text-accent-ink! active:brightness-90 disabled:opacity-40"
+          >
+            <PlayIcon />
           </IconButton>
         </div>
       )}

@@ -68,7 +68,19 @@ npx playwright install chromium   # solo la prima volta
 npm run e2e                       # end-to-end su viewport iPhone 11
 ```
 
-## C. Backup dei progetti (consigliato su iPhone)
+## C. Playback (ripasso della sequenza)
+
+Nell'editor, il pulsante giallo **▶** accanto ad *Adatta* avvia il playback: la parete
+intera, i movimenti che si illuminano uno alla volta con clip, riposi e respiri al loro
+posto, e in basso arto, presa e nota del passo corrente.
+
+- **Pausa / Riproduci**, **◀ / ▶** per un passo alla volta, **Lenta / Normale / Veloce**.
+- Tocca un nodo sulla parete per saltare a quella mossa. Durante il playback non si modifica
+  nulla; **✕** torna all'editor nella vista di prima.
+- I layer nascosti restano fuori dal playback (es. nascondi *Tattica* per ripassare solo le
+  mosse). Lo schermo resta acceso mentre la sequenza scorre.
+
+## D. Backup dei progetti (consigliato su iPhone)
 
 iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importanti:
 
