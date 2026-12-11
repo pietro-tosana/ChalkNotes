@@ -11,6 +11,7 @@ import {
   updateMarker,
   updateNode,
 } from '../../../model/edit';
+import { canExtend, extendSheet, extensionSize, viewportAfterExtend, type Side } from '../../../model/extend';
 import {
   boxSize,
   fitViewport,
@@ -32,6 +33,11 @@ import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } fr
 import { BackgroundLayer } from './BackgroundLayer';
 import { hitTest } from './items';
 import { ItemsLayers } from './ItemsLayers';
+import { edgesAt, PULL_TO_ADD } from './sheetEdges';
+import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
+
+const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
+const extendableSides = (p: Project) => SIDES.filter((side) => canExtend(p, side));
 
 /**
  * The canvas: a projection of the document. Gestures go through the pure gesture
@@ -49,6 +55,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
+  const sides = extendableSides(project);
+  const edgesRef = useRef<SheetEdgesHandle>(null);
 
   useLayoutEffect(() => {
     const el = containerRef.current!;
@@ -134,20 +142,63 @@ export function EditorCanvas({ project }: { project: Project }) {
           case 'dragCancel':
             endDrag(fx.type === 'dragCancel');
             break;
+          case 'stretch':
+            showStretch(fx.side, fx.pull, current);
+            break;
+          case 'stretchEnd':
+          case 'stretchCancel':
+            edgesRef.current?.hide();
+            if (fx.type === 'stretchEnd' && fx.pull >= PULL_TO_ADD) addSheet(fx.side, current);
+            break;
         }
       }
     },
     [limits, setViewport],
   );
 
-  /** The selected item under the finger, if it may be dragged: it then drags instead of panning. */
+  /** The item under the finger, if it may be dragged: it then drags instead of panning. */
   const dragTargetAt = (p: Point): string | undefined => {
-    const { viewport: v, selection: sel } = useUi.getState();
+    const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !sel || !doc) return undefined;
+    if (!v || !doc) return undefined;
     const b = activeBeta(doc);
     const hit = hitTest(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale);
-    return hit && hit.id === sel.id && isEditable(b, hit.layer) ? hit.id : undefined;
+    return hit && isEditable(b, hit.layer) ? hit.id : undefined;
+  };
+
+  /** Sheet edges under the finger that can still grow: pulling one outwards adds a sheet. */
+  const edgesUnder = (p: Point): Side[] | undefined => {
+    const v = useUi.getState().viewport;
+    const doc = useDocument.getState().project;
+    if (!v || !doc) return undefined;
+    const found = edgesAt(p, v, boxSize(doc.background.aspectRatio), extendableSides(doc));
+    return found.length ? found : undefined;
+  };
+
+  const showStretch = (side: Side, pull: number, v: Viewport) => {
+    const doc = useDocument.getState().project;
+    const el = containerRef.current;
+    if (!doc || !el) return;
+    const r = el.getBoundingClientRect();
+    const a = screenToWorld({ x: 0, y: 0 }, v);
+    const b = screenToWorld({ x: r.width, y: r.height }, v);
+    edgesRef.current?.show({
+      side,
+      pull,
+      strip: extensionSize(doc, side),
+      visible: { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y },
+    });
+  };
+
+  /** Adds a sheet on `side`, keeping everything already drawn still on screen. One undo step. */
+  const addSheet = (side: Side, v: Viewport) => {
+    const doc = useDocument.getState().project;
+    if (!doc || !canExtend(doc, side)) return;
+    const next = extendSheet(doc, side);
+    // Not a new box shape to fit: the view is moved on purpose below.
+    lastRatio.current = next.background.aspectRatio;
+    useDocument.getState().edit((p) => (p === doc ? next : extendSheet(p, side)));
+    setViewport(viewportAfterExtend(v, doc, side));
   };
 
   /** Tap: select what is under the finger, else place with the armed tool, else deselect. */
@@ -188,6 +239,8 @@ export function EditorCanvas({ project }: { project: Project }) {
       if (!item) return;
       dragging.current = { type: node ? 'node' : 'marker', id, from: item.pos };
       beginBatch();
+      // Grabbing an item also selects it, so its details show while it moves.
+      useUi.getState().select({ type: dragging.current.type, id });
     }
     const start = toWorld(dragging.current.from, ratio);
     setItemPos(toNormalized({ x: start.x + dxWorld, y: start.y + dyWorld }, ratio));
@@ -215,7 +268,8 @@ export function EditorCanvas({ project }: { project: Project }) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = local(e);
-    feed({ type: 'down', id: e.pointerId, p, target: dragTargetAt(p) });
+    const target = dragTargetAt(p);
+    feed({ type: 'down', id: e.pointerId, p, target, edges: target ? undefined : edgesUnder(p) });
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => feed({ type: 'move', id: e.pointerId, p: local(e) });
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => feed({ type: 'up', id: e.pointerId, p: local(e) });
@@ -237,8 +291,11 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-pattern={background.blueprint.pattern}
       data-ratio={background.aspectRatio.toFixed(4)}
       data-scale={viewport?.scale.toFixed(4)}
+      data-vx={viewport?.x.toFixed(1)}
+      data-vy={viewport?.y.toFixed(1)}
       data-nodes={beta.nodes.length}
       data-markers={beta.markers.length}
+      data-extendable={sides.join(' ')}
       className="relative h-full w-full touch-none overflow-hidden bg-ink select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -260,6 +317,7 @@ export function EditorCanvas({ project }: { project: Project }) {
         >
           <BackgroundLayer background={background} />
           <ItemsLayers beta={beta} aspectRatio={background.aspectRatio} scale={viewport.scale} selection={selection} />
+          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
         </Stage>
       )}
     </div>

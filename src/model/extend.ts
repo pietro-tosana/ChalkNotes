@@ -1,3 +1,4 @@
+import { WORLD_WIDTH, type Viewport } from './geometry';
 import type { NPoint, Project } from './types';
 
 /**
@@ -65,4 +66,24 @@ export function extendSheet(p: Project, side: Side): Project {
       markers: b.markers.map((m) => ({ ...m, pos: remap(m.pos) })),
     })),
   };
+}
+
+/** Thickness of the strip `extendSheet` adds, in world units of the current box (the ghost drawn while pulling). */
+export function extensionSize(p: Project, side: Side): number {
+  return deltas(p, side).d * WORLD_WIDTH;
+}
+
+/**
+ * The viewport that keeps everything already drawn exactly where it is on screen
+ * after `extendSheet(p, side)`: the new strip simply appears next to the old edge.
+ *
+ * World coordinates change with the box: extending up shifts everything down by
+ * the strip, and extending sideways keeps the world width, so the old content shrinks.
+ */
+export function viewportAfterExtend(v: Viewport, p: Project, side: Side): Viewport {
+  if (!canExtend(p, side)) return v;
+  const { vertical, d } = deltas(p, side);
+  const shift = (side === 'top' || side === 'left' ? d : 0) * WORLD_WIDTH * v.scale;
+  if (vertical) return { ...v, y: v.y - shift };
+  return { scale: v.scale * (1 + d), x: v.x - shift, y: v.y };
 }

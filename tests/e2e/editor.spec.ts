@@ -99,19 +99,72 @@ test('editor buttons are at least 44px', async ({ page }) => {
   expect(sizes.filter((s) => s.w < 44 || s.h < 44)).toEqual([]);
 });
 
-test('extend the blueprint sheet, and undo it', async ({ page }) => {
+/** Drags with the mouse from one screen point to another, in small steps. */
+async function pull(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + dx, from.y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Screen rect of the sheet (box) from the canvas viewport attributes. */
+async function sheetRect(page: Page) {
+  const canvas = page.getByTestId('canvas');
+  const c = (await canvas.boundingBox())!;
+  const r = await canvas.evaluate((el) => {
+    const d = (el as HTMLElement).dataset;
+    return { x: Number(d.vx), y: Number(d.vy), scale: Number(d.scale), ratio: Number(d.ratio) };
+  });
+  const w = 1000 * r.scale;
+  return { left: c.x + r.x, top: c.y + r.y, width: w, height: w / r.ratio };
+}
+
+test('pull a sheet edge like a rubber band to add a sheet, and undo it', async ({ page }) => {
   const canvas = await openNewProject(page);
   await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
-  await page.getByRole('button', { name: 'Sfondo' }).click();
-  await page.getByRole('button', { name: 'Estendi sopra' }).click();
-  // 1000 × 1333 + 15 cells of 50 → 1000 × 2083.
+  await expect(canvas).toHaveAttribute('data-extendable', 'top bottom left right');
+
+  // Lift the sheet a bit first: at "fit" its bottom edge sits under the "offline ready" toast.
+  let s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height / 2 }, 0, -150);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+
+  // A short pull springs back: nothing is added.
+  s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height - 4 }, 0, 30);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+
+  // Pulling the bottom edge down far enough adds 15 cells: 1000 × 1333 → 1000 × 2083.
+  const before = s;
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height - 4 }, 0, 120);
   await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
-  await page.getByRole('button', { name: 'Estendi a destra' }).click();
+  // The view did not jump: the top-left corner and the width are where they were.
+  s = await sheetRect(page);
+  expect(s.left).toBeCloseTo(before.left, 0);
+  expect(s.top).toBeCloseTo(before.top, 0);
+  expect(s.width).toBeCloseTo(before.width, 0);
+
+  // Pulling the right edge outwards adds 10 cells: 1500 × 2083.
+  const mid = (await canvas.boundingBox())!;
+  await pull(page, { x: s.left + s.width - 4, y: mid.y + mid.height / 2 }, 110, 0);
   await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
-  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
+
+  // Moving inwards from an edge just pans.
+  s = await sheetRect(page);
+  await pull(page, { x: s.left + 4, y: mid.y + mid.height / 2 }, 100, 0);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
+
   await page.getByRole('button', { name: 'Annulla' }).click();
   await page.getByRole('button', { name: 'Annulla' }).click();
   await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+});
+
+test('a photo sheet has no edges to pull', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  await page.getByRole('button', { name: 'Sfondo' }).click();
+  await page.getByTestId('photo-input').setInputFiles(photo);
+  await expect(canvas).toHaveAttribute('data-mode', 'photo');
+  await expect(canvas).toHaveAttribute('data-extendable', '');
 });
 
 test('the style choice has no multi-pitch', async ({ page }) => {
