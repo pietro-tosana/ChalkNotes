@@ -3,7 +3,7 @@ import { activeBeta, NOTE_MAX } from '../../../model/edit';
 import { addAttempt, FALL_REASONS } from '../../../model/log';
 import { lastMove } from '../../../model/sequence';
 import type { FallReason, Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';

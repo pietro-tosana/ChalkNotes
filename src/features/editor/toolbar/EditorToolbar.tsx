@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { uiState } from '../../../db/uiState';
 import { activeBeta, deleteMarker, deleteNode, isEditable } from '../../../model/edit';
 import type { Limb, Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
 import { sameTool, useUi, type Tool } from '../../../store/uiStore';
 import { Button, IconButton } from '../../../ui/Button';

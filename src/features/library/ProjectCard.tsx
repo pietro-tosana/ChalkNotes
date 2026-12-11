@@ -1,5 +1,5 @@
 import { navigate } from '../../app/router';
-import { t } from '../../i18n/it';
+import { dateLocale, t } from '../../i18n';
 import { attemptCount } from '../../model/log';
 import { projectStatus } from '../../model/overview';
 import type { Project } from '../../model/types';
@@ -7,7 +7,7 @@ import { useLibraryUi } from '../../store/libraryStore';
 import { IconButton } from '../../ui/Button';
 import { MoreIcon } from '../../ui/icons';
 
-const dateFmt = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short' });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
 export function GradeChip({ grade }: { grade?: string }) {
   if (!grade) return null;
@@ -67,7 +67,7 @@ export function ProjectCard({ project: p, thumbUrl }: { project: Project; thumbU
           </span>
           <span className="block truncate text-[13px] text-muted">{metaLine(p)}</span>
           <span className="block truncate text-xs text-muted">
-            {[attempts > 0 && t.library.attempts(attempts), `${t.library.updated} ${dateFmt.format(new Date(p.updatedAt))}`]
+            {[attempts > 0 && t.library.attempts(attempts), `${t.library.updated} ${shortDate(p.updatedAt)}`]
               .filter(Boolean)
               .join(' · ')}
           </span>

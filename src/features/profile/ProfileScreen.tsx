@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { uiState } from '../../db/uiState';
-import { t } from '../../i18n/it';
+import { LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { Button } from '../../ui/Button';
 import { DownloadIcon, UserIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
+import { Segmented } from '../../ui/Segmented';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
 
@@ -17,6 +18,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
   const stored = useLiveQuery(() => uiState.getProfileName(), []);
   const [name, setName] = useState<string | undefined>(undefined);
   const all = totals(list);
+  const locale = useLocale();
   const [storage, setStorage] = useState<Storage>(null);
 
   useEffect(() => {
@@ -59,6 +61,16 @@ export function ProfileScreen({ list }: { list: Project[] }) {
             />
             <span className="mt-1 block text-xs text-muted">{t.profile.nameHint}</span>
           </label>
+        </section>
+
+        <section>
+          <SectionTitle>{t.profile.language}</SectionTitle>
+          <Segmented
+            label={t.profile.language}
+            value={locale}
+            options={LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))}
+            onChange={setLocale}
+          />
         </section>
 
         <section>

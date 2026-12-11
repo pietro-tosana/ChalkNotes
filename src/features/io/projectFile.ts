@@ -2,7 +2,7 @@ import type { ProjectBundle } from '../../db/projects';
 import { parseProject, ProjectParseError } from '../../model/migrations';
 import { fileEnvelopeSchema } from '../../model/schema';
 import { FILE_FORMAT, SCHEMA_VERSION, type ChalkNotesFile, type Project } from '../../model/types';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { base64ToBlob, blobToBase64 } from './base64';
 
 /**
@@ -47,7 +47,7 @@ export function exportFileName(project: Project, now = new Date(), ext = FILE_EX
     .slice(0, 60);
   const pad = (n: number) => String(n).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  return `${slug || 'progetto'}-${date}${ext}`;
+  return `${slug || 'project'}-${date}${ext}`;
 }
 
 /**
@@ -74,7 +74,7 @@ export function parseChalkNotesFile(text: string): ParsedFile {
   try {
     project = parseProject(envelope.data.project);
   } catch (err) {
-    throw new ProjectFileError(err instanceof ProjectParseError ? err.message : t.io.invalid);
+    throw new ProjectFileError(err instanceof ProjectParseError && err.kind === 'newer' ? t.io.newerVersion : t.io.invalid);
   }
 
   const photo = project.background.photo;

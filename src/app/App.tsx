@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
+import { useLocale } from '../i18n';
 import { JournalScreen } from '../features/journal/JournalScreen';
 import { PwaPrompt } from './PwaPrompt';
 import { useRoute } from './router';
@@ -9,8 +10,10 @@ const EditorScreen = lazy(() => import('../features/editor/EditorScreen').then((
 
 export function App() {
   const route = useRoute();
+  // A language change remounts the screens so every string is read again.
+  const locale = useLocale();
   return (
-    <>
+    <Fragment key={locale}>
       {route.name === 'editor' ? (
         <Suspense fallback={null}>
           <EditorScreen key={route.projectId} projectId={route.projectId} log={route.log} />
@@ -21,6 +24,6 @@ export function App() {
         <TabsShell tab={route.tab} />
       )}
       <PwaPrompt />
-    </>
+    </Fragment>
   );
 }

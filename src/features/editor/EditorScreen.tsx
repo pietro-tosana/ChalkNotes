@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
 import { images } from '../../db/images';
 import { projects } from '../../db/projects';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { startAutosave } from '../../store/autosave';
 import { editorSession, flushPending, leave, openJournal } from './session';
 import { redo, undo, useDocument } from '../../store/documentStore';

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { t } from '../i18n/it';
+import { t } from '../i18n';
 
 /** The spelling already in use when the typed tag matches it ignoring case and spaces. */
 export function canonicalTag(value: string, known: readonly string[]): string {

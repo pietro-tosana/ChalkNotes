@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { projects } from '../../db/projects';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import type { Project } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';

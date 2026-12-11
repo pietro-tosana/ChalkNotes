@@ -31,12 +31,12 @@ describe('parseProject', () => {
   it('rejects non-objects and missing versions', () => {
     expect(() => parseProject(null)).toThrow(ProjectParseError);
     expect(() => parseProject([])).toThrow(ProjectParseError);
-    expect(() => parseProject({ id: 'x' })).toThrow(/Versione/);
+    expect(() => parseProject({ id: 'x' })).toThrow(/schema version/);
   });
 
   it('rejects documents from a newer app', () => {
     const p = { ...newProject(meta), schemaVersion: SCHEMA_VERSION + 1 };
-    expect(() => parseProject(p)).toThrow(/più recente/);
+    expect(() => parseProject(p)).toThrow(/newer version/);
   });
 
   it('rejects out-of-range coordinates', () => {
@@ -61,8 +61,8 @@ describe('migrate', () => {
   });
 
   it('fails on a missing or wrong step', () => {
-    expect(() => migrate({ schemaVersion: 1 }, {}, 2)).toThrow(/Nessuna migrazione/);
-    expect(() => migrate({ schemaVersion: 1 }, { 1: (d) => d }, 2)).toThrow(/non ha prodotto/);
+    expect(() => migrate({ schemaVersion: 1 }, {}, 2)).toThrow(/No migration/);
+    expect(() => migrate({ schemaVersion: 1 }, { 1: (d) => d }, 2)).toThrow(/did not produce/);
   });
 });
 

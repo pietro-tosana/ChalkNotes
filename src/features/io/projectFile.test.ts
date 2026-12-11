@@ -69,18 +69,18 @@ describe('ChalkNotes file', () => {
 
   it('rejects files that are not ChalkNotes backups, with readable messages', async () => {
     expect(() => parseChalkNotesFile('{nope')).toThrow(ProjectFileError);
-    expect(() => parseChalkNotesFile('{"hello":1}')).toThrow('non è un file di backup');
+    expect(() => parseChalkNotesFile('{"hello":1}')).toThrow('not a ChalkNotes backup');
     const p = newProject({ name: 'X', style: 'lead' });
     const future = JSON.stringify({ format: 'chalknotes', schemaVersion: 99, exportedAt: 'x', project: { ...p, schemaVersion: 99 }, assets: {} });
-    expect(() => parseChalkNotesFile(future)).toThrow('versione più recente');
+    expect(() => parseChalkNotesFile(future)).toThrow('newer version');
     const invalid = JSON.stringify({ format: 'chalknotes', schemaVersion: 2, exportedAt: 'x', project: { ...p, betas: [] }, assets: {} });
-    expect(() => parseChalkNotesFile(invalid)).toThrow('non è valido');
+    expect(() => parseChalkNotesFile(invalid)).toThrow('not valid');
   });
 
   it('builds a safe file name', () => {
     const p = newProject({ name: 'Già Più / Dura!', grade: '7b+', style: 'lead' });
     expect(exportFileName(p, new Date(2026, 11, 10))).toBe('gia-piu-dura-7b-2026-12-10.chalknotes.json');
-    expect(exportFileName(newProject({ name: '***', style: 'lead' }), new Date(2026, 0, 2))).toBe('progetto-2026-01-02.chalknotes.json');
+    expect(exportFileName(newProject({ name: '***', style: 'lead' }), new Date(2026, 0, 2))).toBe('project-2026-01-02.chalknotes.json');
   });
 });
 

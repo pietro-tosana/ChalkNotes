@@ -6,9 +6,9 @@ const photo = fileURLToPath(new URL('../../public/pwa-192.png', import.meta.url)
 
 async function openNewProject(page: Page, name = 'Crux test') {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill(name);
-  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('dialog').getByLabel('Route / boulder name').fill(name);
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   const canvas = page.getByTestId('canvas');
   await expect(canvas.locator('canvas').first()).toBeVisible();
@@ -21,14 +21,14 @@ test('blueprint pattern, undo/redo and persistence', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-pattern', 'grid');
 
   await openTools(page);
-  await page.getByRole('button', { name: 'Sfondo' }).click();
-  await page.getByRole('radio', { name: 'Punti' }).click();
+  await page.getByRole('button', { name: 'Background' }).click();
+  await page.getByRole('radio', { name: 'Dots' }).click();
   await expect(canvas).toHaveAttribute('data-pattern', 'dots');
-  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 
-  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas).toHaveAttribute('data-pattern', 'grid');
-  await page.getByRole('button', { name: 'Ripeti' }).click();
+  await page.getByRole('button', { name: 'Redo' }).click();
   await expect(canvas).toHaveAttribute('data-pattern', 'dots');
 
   // Autosave is debounced: wait for it, then reload.
@@ -40,29 +40,29 @@ test('blueprint pattern, undo/redo and persistence', async ({ page }) => {
 test('import a photo, adjust it, switch back to blueprint', async ({ page }) => {
   const canvas = await openNewProject(page);
   await openTools(page);
-  await page.getByRole('button', { name: 'Sfondo' }).click();
+  await page.getByRole('button', { name: 'Background' }).click();
   await page.getByTestId('photo-input').setInputFiles(photo);
   await expect(canvas).toHaveAttribute('data-mode', 'photo');
   // The empty project takes the square photo's ratio.
   await expect(canvas).toHaveAttribute('data-ratio', '1.0000');
 
-  const bw = page.getByRole('switch', { name: 'Bianco e nero' });
+  const bw = page.getByRole('switch', { name: 'Black and white' });
   await expect(bw).toBeChecked();
   await bw.uncheck();
   await expect(bw).not.toBeChecked();
 
   await page.getByRole('radio', { name: 'Blueprint' }).click();
   await expect(canvas).toHaveAttribute('data-mode', 'blueprint');
-  await page.getByRole('radio', { name: 'Foto' }).click();
+  await page.getByRole('radio', { name: 'Photo' }).click();
   await expect(canvas).toHaveAttribute('data-mode', 'photo');
-  await expect(page.getByRole('switch', { name: 'Bianco e nero' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Black and white' })).not.toBeChecked();
 
   await page.waitForTimeout(800);
   await page.reload();
   await expect(page.getByTestId('canvas')).toHaveAttribute('data-mode', 'photo');
 });
 
-test('wheel zoom changes the view and "Adatta" restores it', async ({ page }) => {
+test('wheel zoom changes the view and "Fit" restores it', async ({ page }) => {
   const canvas = await openNewProject(page);
   const fit = await canvas.getAttribute('data-scale');
   const box = (await canvas.boundingBox())!;
@@ -70,7 +70,7 @@ test('wheel zoom changes the view and "Adatta" restores it', async ({ page }) =>
   await page.mouse.wheel(0, -400);
   await expect(canvas).not.toHaveAttribute('data-scale', fit!);
   expect(Number(await canvas.getAttribute('data-scale'))).toBeGreaterThan(Number(fit));
-  await page.getByRole('button', { name: 'Adatta' }).click();
+  await page.getByRole('button', { name: 'Fit' }).click();
   await expect(canvas).toHaveAttribute('data-scale', fit!);
 });
 
@@ -91,7 +91,7 @@ test('a one-finger drag pans the canvas', async ({ page }) => {
 test('editor buttons are at least 44px', async ({ page }) => {
   await openNewProject(page);
   await openTools(page);
-  await page.getByRole('button', { name: 'Sfondo' }).click();
+  await page.getByRole('button', { name: 'Background' }).click();
   const sizes = await page.getByRole('button').evaluateAll((els) =>
     els
       .filter((e) => (e as HTMLElement).offsetParent !== null)
@@ -158,15 +158,15 @@ test('pull a sheet edge like a rubber band to add a sheet, and undo it', async (
   await pull(page, { x: s.left + 4, y: mid.y + mid.height / 2 }, 100, 0);
   await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
 
-  await page.getByRole('button', { name: 'Annulla' }).click();
-  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
 });
 
 test('a photo sheet has no edges to pull', async ({ page }) => {
   const canvas = await openNewProject(page);
   await openTools(page);
-  await page.getByRole('button', { name: 'Sfondo' }).click();
+  await page.getByRole('button', { name: 'Background' }).click();
   await page.getByTestId('photo-input').setInputFiles(photo);
   await expect(canvas).toHaveAttribute('data-mode', 'photo');
   await expect(canvas).toHaveAttribute('data-extendable', '');
@@ -174,27 +174,27 @@ test('a photo sheet has no edges to pull', async ({ page }) => {
 
 test('the style choice has no multi-pitch', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  const styles = page.getByRole('dialog').getByRole('radiogroup', { name: 'Stile' }).getByRole('radio');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const styles = page.getByRole('dialog').getByRole('radiogroup', { name: 'Style' }).getByRole('radio');
   await expect(styles).toHaveText(['Boulder', 'Lead']);
 });
 
 test('the bottom bar folds away, comes back, and remembers it', async ({ page }) => {
   const canvas = await openNewProject(page);
-  const limbs = page.getByRole('group', { name: 'Arto da piazzare' });
+  const limbs = page.getByRole('group', { name: 'Limb to place' });
   await expect(limbs).toBeVisible();
   const before = (await canvas.boundingBox())!.height;
 
   await openTools(page);
-  await page.getByRole('button', { name: 'Nascondi' }).click();
+  await page.getByRole('button', { name: 'Hide' }).click();
   await expect(limbs).toHaveCount(0);
   await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(before);
   // Play and Adatta float over the wall.
-  await expect(page.getByRole('button', { name: 'Adatta' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fit' })).toBeVisible();
 
   await page.reload();
   await expect(canvas.locator('canvas').first()).toBeVisible();
   await expect(limbs).toHaveCount(0);
-  await page.getByRole('button', { name: 'Mostra strumenti' }).click();
+  await page.getByRole('button', { name: 'Show tools' }).click();
   await expect(limbs).toBeVisible();
 });

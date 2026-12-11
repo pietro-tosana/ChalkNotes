@@ -31,7 +31,7 @@ src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
                 editor/{canvas,gestures,toolbar,playback,diary}, io/
 src/ui/         small shared components
-src/i18n/       UI strings (Italian only for the MVP, all strings live in it.ts)
+src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
 ```
 
@@ -63,13 +63,13 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Mobile-first, one hand. Controls are compact, but every interactive target is **≥ 44×44 px**
   (`min-h-11 min-w-11`, Apple's minimum): smaller visuals get a padded touch area.
 - Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
-- No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Modifica).
-- Main screens: bottom tab bar Home · I miei progetti · Esplora · Profilo (hidden in the editor).
+- No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
+- Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
   Per-project actions (edit, share image, export backup, duplicate, delete) live in the ⋯ menu
   of the project card; importing a backup lives in the + of My projects and in Profile.
-- Editor: one slim bottom row (4 limbs, "Stessa mossa", tools switch); the tools row (Marker,
-  Layer, Sfondo, Nascondi) opens above it. The bar can be folded to a floating "Mostra strumenti"
-  button (preference in `uiState`); a selection always shows it. Play and Adatta float on the wall.
+- Editor: one slim bottom row (4 limbs, "Same move", tools switch); the tools row (Markers,
+  Layers, Background, Hide) opens above it. The bar can be folded to a floating "Show tools"
+  button (preference in `uiState`); a selection always shows it. Play and Fit float on the wall.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
@@ -95,9 +95,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
   can be edited, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
-- Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?registra`): a tap
+- Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
-- The diary is its own page (`src/features/journal/`, route `#/p/<id>/diario`): route overview
+- The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
   and one page per day (day note + attempts). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
@@ -119,4 +119,18 @@ tests/e2e/      Playwright specs (mobile viewport)
 ## Quality gates
 
 Before every commit: `npm run typecheck && npm test && npm run build`. Run
-`npm run e2e` when the UI changes. Keep the code in English and the UI strings in Italian.
+`npm run e2e` when the UI changes.
+
+## Language
+
+- Everything in the repo is English: code, comments, commit messages, docs for developers,
+  routes, file names, version text. The UI defaults to English.
+- UI strings live only in `src/i18n/`. `en.ts` is the reference shape (`Strings`); `fr.ts`,
+  `es.ts`, `it.ts` must match it (TypeScript and `i18n.test.ts` enforce it). A new string is
+  added to all four, with the climbing jargon of each language (e.g. clip: Rinvio / Dégaine /
+  Chapaje; pumped: Ghisa / Bouteilles / Bombeo; attempts: Tentativi / Essais / Pegues).
+- Read `t.x` at render or call time, never copy a string into a module-level constant: `t` is
+  a live binding that `setLocale` swaps (the app remounts on a language change).
+- Dates use `dateLocale()`. The language is a device preference in localStorage
+  (`chalknotes:locale`), chosen in Profile, never part of a project or of the export.
+- E2E tests run in English (the default).

@@ -1,16 +1,17 @@
-import { t } from '../../i18n/it';
+import { dateLocale, t } from '../../i18n';
 import type { Project } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import type { ParsedFile } from './projectFile';
 
-const dateFmt = new Intl.DateTimeFormat('it-IT', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 interface Props {
   conflict: { file: ParsedFile; existing: Project } | null;
@@ -46,9 +47,9 @@ export function ImportConflictSheet({ conflict, onReplace, onKeepBoth, onClose }
           <p className="text-base">{t.io.conflict(name)}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-line bg-panel-2 p-3 text-sm">
             <dt className="font-semibold">{t.io.inFile}</dt>
-            <dd>{t.io.modified(dateFmt.format(new Date(conflict.file.project.updatedAt)))}</dd>
+            <dd>{t.io.modified(dateTime(conflict.file.project.updatedAt))}</dd>
             <dt className="font-semibold">{t.io.onDevice}</dt>
-            <dd>{t.io.modified(dateFmt.format(new Date(conflict.existing.updatedAt)))}</dd>
+            <dd>{t.io.modified(dateTime(conflict.existing.updatedAt))}</dd>
           </dl>
           <p className="text-sm text-muted">
             <strong className="text-chalk">{t.io.keepBoth}:</strong> {t.io.keepBothHint(t.io.copyName(conflict.file.project.meta.name))}

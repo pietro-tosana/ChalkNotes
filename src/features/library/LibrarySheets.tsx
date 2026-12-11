@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
 import { projects, type ImportMode } from '../../db/projects';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { areaOf, cragOf, distinctTags } from '../../model/overview';
 import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';

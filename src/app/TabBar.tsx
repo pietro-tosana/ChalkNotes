@@ -1,5 +1,5 @@
 import type { ComponentType, SVGProps } from 'react';
-import { t } from '../i18n/it';
+import { t } from '../i18n';
 import { CompassIcon, HomeIcon, NotebookIcon, UserIcon } from '../ui/icons';
 import { navigate, TABS, type TabName } from './router';
 

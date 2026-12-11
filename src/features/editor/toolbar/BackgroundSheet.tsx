@@ -3,7 +3,7 @@ import { images } from '../../../db/images';
 import { DEFAULT_PHOTO_ADJUST } from '../../../model/defaults';
 import type { BackgroundMode, BlueprintPattern, Project } from '../../../model/types';
 import { beginBatch, endBatch, isEmptyProject, useDocument } from '../../../store/documentStore';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { ImageIcon } from '../../../ui/icons';
