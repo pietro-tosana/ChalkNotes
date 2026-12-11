@@ -3,9 +3,9 @@ import { openTools } from './helpers';
 
 async function openNewProject(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Nodi');
-  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('dialog').getByLabel('Route / boulder name').fill('Nodi');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
   const canvas = page.getByTestId('canvas');
   await expect(canvas.locator('canvas').first()).toBeVisible();
   const box = (await canvas.boundingBox())!;
@@ -27,35 +27,35 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await tap(0.5, 0.5);
   await expect(canvas).toHaveAttribute('data-nodes', '0');
 
-  await page.getByRole('button', { name: 'Mano SX' }).click();
-  await pressed(page.getByRole('button', { name: 'Mano SX' }));
+  await page.getByRole('button', { name: 'Left hand' }).click();
+  await pressed(page.getByRole('button', { name: 'Left hand' }));
   await tap(0.3, 0.7);
   await expect(canvas).toHaveAttribute('data-nodes', '1');
-  await expect(inspector(page)).toContainText('Mano SX · mossa 1');
+  await expect(inspector(page)).toContainText('Left hand · move 1');
 
-  await page.getByRole('button', { name: 'Mano DX' }).click();
+  await page.getByRole('button', { name: 'Right hand' }).click();
   await tap(0.6, 0.5);
-  await expect(inspector(page)).toContainText('Mano DX · mossa 2');
+  await expect(inspector(page)).toContainText('Right hand · move 2');
 
-  // "Stessa mossa" applies to the next node only.
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
-  await page.getByRole('button', { name: 'Stessa mossa' }).click();
-  await page.getByRole('button', { name: 'Piede SX' }).click();
+  // "Same move" applies to the next node only.
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await page.getByRole('button', { name: 'Same move' }).click();
+  await page.getByRole('button', { name: 'Left foot' }).click();
   await tap(0.35, 0.8);
-  await expect(inspector(page)).toContainText('Piede SX · mossa 2');
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
-  await expect(page.getByRole('button', { name: 'Stessa mossa' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(inspector(page)).toContainText('Left foot · move 2');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await expect(page.getByRole('button', { name: 'Same move' })).toHaveAttribute('aria-pressed', 'false');
 
   // Edit the right hand: hold type and note.
-  await page.getByRole('button', { name: 'Piede SX' }).click(); // disarm
+  await page.getByRole('button', { name: 'Left foot' }).click(); // disarm
   await tap(0.6, 0.5);
-  await expect(inspector(page)).toContainText('Mano DX');
-  await page.getByRole('button', { name: 'Modifica' }).click();
+  await expect(inspector(page)).toContainText('Right hand');
+  await page.getByRole('button', { name: 'Edit' }).click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('radio', { name: 'Tacca' }).click();
-  await sheet.getByLabel('Nota').fill('pollice bloccato');
-  await sheet.getByRole('button', { name: 'Chiudi' }).click();
-  await expect(inspector(page)).toContainText('Mano DX · mossa 2 · Tacca');
+  await sheet.getByRole('radio', { name: 'Crimp' }).click();
+  await sheet.getByLabel('Note').fill('thumb catch');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(inspector(page)).toContainText('Right hand · move 2 · Crimp');
 
   // Drag the selected node: it moves by the finger offset.
   const from = at(0.6, 0.5);
@@ -63,25 +63,25 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await page.mouse.down();
   await page.mouse.move(from.x + 60, from.y - 80, { steps: 6 });
   await page.mouse.up();
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(from.x, from.y);
   await expect(inspector(page)).toHaveCount(0);
   await page.mouse.click(from.x + 60, from.y - 80);
-  await expect(inspector(page)).toContainText('Mano DX');
+  await expect(inspector(page)).toContainText('Right hand');
 
   // One undo puts the whole drag back.
-  await page.getByRole('button', { name: 'Annulla' }).click();
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(from.x, from.y);
-  await expect(inspector(page)).toContainText('Mano DX');
+  await expect(inspector(page)).toContainText('Right hand');
 
   // Delete the first hand: moves stay consecutive.
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await tap(0.3, 0.7);
-  await page.getByRole('button', { name: 'Elimina' }).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
   await expect(canvas).toHaveAttribute('data-nodes', '2');
   await tap(0.6, 0.5);
-  await expect(inspector(page)).toContainText('Mano DX · mossa 1 · Tacca');
+  await expect(inspector(page)).toContainText('Right hand · move 1 · Crimp');
 
   // Persisted.
   await page.waitForTimeout(800);
@@ -91,12 +91,12 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
 
 test('drag a placed hold straight away, without selecting it first, and undo it', async ({ page }) => {
   const { canvas, at, tap } = await openNewProject(page);
-  await page.getByRole('button', { name: 'Mano SX' }).click();
+  await page.getByRole('button', { name: 'Left hand' }).click();
   await tap(0.3, 0.6);
-  await page.getByRole('button', { name: 'Piede DX' }).click();
+  await page.getByRole('button', { name: 'Right foot' }).click();
   await tap(0.6, 0.8);
-  await page.getByRole('button', { name: 'Piede DX' }).click(); // disarm
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Right foot' }).click(); // disarm
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await expect(canvas).toHaveAttribute('data-nodes', '2');
 
   // Grab the unselected hand and move it: it follows the finger and gets selected.
@@ -105,69 +105,69 @@ test('drag a placed hold straight away, without selecting it first, and undo it'
   await page.mouse.down();
   await page.mouse.move(from.x + 50, from.y - 70, { steps: 6 });
   await page.mouse.up();
-  await expect(inspector(page)).toContainText('Mano SX');
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await expect(inspector(page)).toContainText('Left hand');
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(from.x, from.y);
   await expect(inspector(page)).toHaveCount(0);
   await page.mouse.click(from.x + 50, from.y - 70);
-  await expect(inspector(page)).toContainText('Mano SX');
+  await expect(inspector(page)).toContainText('Left hand');
 
   // A marker (a pin: its head sits 22 px above the point) can be grabbed the same way.
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await openTools(page);
-  await page.getByRole('button', { name: 'Marker' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Riposo' }).click();
+  await page.getByRole('button', { name: 'Markers' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Rest' }).click();
   await tap(0.7, 0.3);
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
-  await page.getByRole('button', { name: 'Riposo' }).click(); // disarm
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await page.getByRole('button', { name: 'Rest' }).click(); // disarm
   const pin = at(0.7, 0.3);
   await page.mouse.move(pin.x, pin.y - 22);
   await page.mouse.down();
   await page.mouse.move(pin.x - 40, pin.y + 40, { steps: 6 });
   await page.mouse.up();
-  await expect(inspector(page)).toContainText('Riposo');
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await expect(inspector(page)).toContainText('Rest');
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(pin.x - 40, pin.y + 40);
-  await expect(inspector(page)).toContainText('Riposo');
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await expect(inspector(page)).toContainText('Rest');
+  await page.getByRole('button', { name: 'Deselect' }).click();
 
   // One undo per drag: back through the marker drag, the marker, then the hand drag.
-  await page.getByRole('button', { name: 'Annulla' }).click();
-  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas).toHaveAttribute('data-markers', '0');
-  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas).toHaveAttribute('data-nodes', '2');
   await page.mouse.click(from.x, from.y);
-  await expect(inspector(page)).toContainText('Mano SX');
+  await expect(inspector(page)).toContainText('Left hand');
 });
 
 test('markers and layers', async ({ page }) => {
   const { canvas, tap } = await openNewProject(page);
   await openTools(page);
-  await page.getByRole('button', { name: 'Marker' }).click();
+  await page.getByRole('button', { name: 'Markers' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clip' }).click();
   await pressed(page.getByRole('button', { name: 'Clip' }));
   await tap(0.5, 0.3);
   await expect(canvas).toHaveAttribute('data-markers', '1');
   await expect(inspector(page)).toContainText('Clip');
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Clip' }).click(); // disarm
-  await expect(page.getByRole('button', { name: 'Marker' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Markers' })).toBeVisible();
 
   // Hide the tactics layer: the marker can no longer be selected, and clips are disabled.
   await openTools(page);
-  await page.getByRole('button', { name: 'Layer' }).click();
-  const tactics = page.getByRole('dialog').getByRole('region', { name: 'Tattica' });
-  await tactics.getByRole('switch', { name: 'Visibile' }).click();
-  await expect(tactics.getByRole('switch', { name: 'Visibile' })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('button', { name: 'Layers' }).click();
+  const tactics = page.getByRole('dialog').getByRole('region', { name: 'Tactics' });
+  await tactics.getByRole('switch', { name: 'Visible' }).click();
+  await expect(tactics.getByRole('switch', { name: 'Visible' })).toHaveAttribute('aria-checked', 'false');
   // Lock movements: limb buttons are disabled.
-  await page.getByRole('dialog').getByRole('region', { name: 'Movimenti' }).getByRole('switch', { name: 'Bloccato' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
-  await expect(page.getByRole('button', { name: 'Mano SX' })).toBeDisabled();
+  await page.getByRole('dialog').getByRole('region', { name: 'Moves' }).getByRole('switch', { name: 'Locked' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Left hand' })).toBeDisabled();
   await tap(0.5, 0.3 - 0.03);
   await expect(inspector(page)).toHaveCount(0);
   await openTools(page);
-  await page.getByRole('button', { name: 'Marker' }).click();
+  await page.getByRole('button', { name: 'Markers' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Clip' })).toBeDisabled();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Caduta' })).toBeEnabled();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Fall' })).toBeEnabled();
 });

@@ -1,7 +1,7 @@
 import { activeBeta } from '../../../model/edit';
 import { addAttempt, dayKey, sessionOfDay } from '../../../model/log';
 import type { Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { Button, IconButton } from '../../../ui/Button';

@@ -1,43 +1,47 @@
-# Come provare ChalkNotes (PC e iPhone/iPad)
+# How to try ChalkNotes (PC and iPhone/iPad)
 
-## A. Anteprima online (consigliata): sempre l'ultima versione di `dev`
+## A. Online preview (recommended): always the latest `dev`
 
-Indirizzo: **https://pietro-tosana.github.io/chalknotes/**
+Address: **https://pietro-tosana.github.io/chalknotes/**
 
-Ogni push sul branch `dev` avvia il workflow `.github/workflows/deploy.yml`: controlli
-(typecheck e unit test), build e pubblicazione su GitHub Pages in circa 1–2 minuti.
-L'avanzamento si vede nella scheda **Actions** del repository.
+Every push to the `dev` branch runs the `.github/workflows/deploy.yml` workflow: checks
+(typecheck and unit tests), build and publishing to GitHub Pages in about 1–2 minutes.
+Progress shows in the repository's **Actions** tab.
 
-### Configurazione (una volta sola, dal browser)
+### Setup (once, from the browser)
 
 1. Repository → **Settings → Pages** → *Build and deployment* → *Source*: **GitHub Actions**.
 2. Repository → **Settings → Environments → github-pages** → *Deployment branches and tags*:
-   aggiungi la regola per il branch **`dev`** (di default è ammesso solo `main`).
-3. Scheda **Actions** → *Deploy preview (GitHub Pages)* → **Run workflow** su `dev`
-   (oppure aspetta il prossimo push).
+   add a rule for the **`dev`** branch (by default only `main` is allowed).
+3. **Actions** tab → *Deploy preview (GitHub Pages)* → **Run workflow** on `dev`
+   (or wait for the next push).
 
-### Sul PC
-Apri l'indirizzo in Chrome o Edge. Per installarla come app: icona "Installa" nella barra
-degli indirizzi.
+### On a PC
+Open the address in Chrome or Edge. To install it as an app: the "Install" icon in the
+address bar.
 
-### Su iPhone / iPad
-1. Apri l'indirizzo in **Safari** (l'installazione funziona solo da Safari).
-2. Tocca **Condividi → Aggiungi alla schermata Home**.
-3. Apri ChalkNotes dall'icona: è a schermo intero e funziona offline.
-4. Prova offline: attiva la modalità aereo, chiudi e riapri l'app, crea un progetto.
+### On iPhone / iPad
+1. Open the address in **Safari** (installing only works from Safari).
+2. Tap **Share → Add to Home Screen**.
+3. Open ChalkNotes from the icon: it runs full screen and works offline.
+4. Offline check: turn on airplane mode, close and reopen the app, create a project.
 
-### Come capire se stai vedendo l'ultima versione
-In fondo alla lista dei progetti c'è **Versione `abc1234 · data`**: deve corrispondere
-all'ultimo commit di `dev` (lo vedi su GitHub o con `git log -1 --oneline`).
+### Language
+The app starts in English. **Profile → Language** switches it to Français, Español or
+Italiano straight away; the choice is kept on the device.
 
-Quando esce una nuova versione, l'app mostra **"Nuova versione disponibile → Aggiorna"**.
-Su iPhone il controllo avviene all'apertura: se non compare, chiudi l'app dal multitasking
-e riaprila (a volte servono due aperture).
+### How to tell you are on the latest version
+**Profile** ends with **Version `abc1234 · date`**: it must match the latest commit on `dev`
+(see it on GitHub or with `git log -1 --oneline`).
 
-I dati restano solo sul dispositivo: progetti su PC e su iPhone sono separati
-(la sincronizzazione è prevista nella Fase 2).
+When a new version is out, the app shows **"New version available → Update"**.
+On iPhone the check runs when the app opens: if it does not show up, close the app from the
+app switcher and reopen it (sometimes it takes two launches).
 
-## B. In locale sul PC (VS Code)
+Data stays on the device only: projects on the PC and on the iPhone are separate
+(sync is planned for milestone M6).
+
+## B. Locally on the PC (VS Code)
 
 ```bash
 git clone -b dev https://github.com/pietro-tosana/chalknotes.git
@@ -45,71 +49,71 @@ cd chalknotes
 npm install
 npm run dev
 ```
-Apri http://localhost:5173. Le modifiche al codice si vedono subito (hot reload).
+Open http://localhost:5173. Code changes show up immediately (hot reload).
 
-Per scaricare gli avanzamenti pubblicati su `dev`:
+To get the progress published on `dev`:
 ```bash
 git pull
-npm install   # solo se package.json è cambiato
+npm install   # only if package.json changed
 ```
 
-### Il telefono sulla stessa Wi-Fi del PC
+### The phone on the same Wi-Fi as the PC
 ```bash
 npm run dev:lan
 ```
-Vite stampa un indirizzo `Network: http://192.168.x.x:5173`: aprilo in Safari sull'iPhone.
-Su Windows può comparire la richiesta del firewall: consenti l'accesso alle reti private.
-Limite: è HTTP, quindi niente offline né installazione. Per quelle usa l'anteprima online (A).
+Vite prints an address `Network: http://192.168.x.x:5173`: open it in Safari on the iPhone.
+On Windows a firewall prompt may appear: allow access on private networks.
+Limit: it is HTTP, so no offline mode and no install. For those use the online preview (A).
 
-### Test automatici
+### Automated tests
 ```bash
-npm test                          # unit test
-npx playwright install chromium   # solo la prima volta
-npm run e2e                       # end-to-end su viewport iPhone 11
+npm test                          # unit tests
+npx playwright install chromium   # first time only
+npm run e2e                       # end-to-end on an iPhone viewport (in English)
 ```
 
-## C. Playback (ripasso della sequenza)
+## C. Playback (rehearsing the sequence)
 
-Nell'editor, il pulsante giallo **▶** accanto ad *Adatta* avvia il playback: la parete
-intera, i movimenti che si illuminano uno alla volta con clip, riposi e respiri al loro
-posto, e in basso arto, presa e nota del passo corrente.
+In the editor, the yellow **▶** button next to *Fit* starts playback: the whole wall, the
+moves lighting up one at a time with clips, rests and breaths in place, and at the bottom
+the limb, hold and note of the current step.
 
-- **Pausa / Riproduci**, **◀ / ▶** per un passo alla volta, **Lenta / Normale / Veloce**.
-- Tocca un nodo sulla parete per saltare a quella mossa. Durante il playback non si modifica
-  nulla; **✕** torna all'editor nella vista di prima.
-- I layer nascosti restano fuori dal playback (es. nascondi *Tattica* per ripassare solo le
-  mosse). Lo schermo resta acceso mentre la sequenza scorre.
+- **Pause / Play**, **◀ / ▶** for one step at a time, **Slow / Normal / Fast**.
+- Tap a node on the wall to jump to that move. Nothing can be edited during playback;
+  **✕** goes back to the editor with the previous view.
+- Hidden layers stay out of playback (e.g. hide *Tactics* to rehearse only the moves).
+  The screen stays on while the sequence plays.
 
-## D. Diario del progetto
+## D. Project diary
 
-Nell'editor l'icona **libro** in alto apre il **diario**: in cima la panoramica della via
-(immagine del beta, grado, area e falesia, stato "In progetto" o "Chiuso il …", punto più alto
-"mossa 12 di 18", tentativi, giornate, mossa critica, motivi delle cadute). Lo trovi anche dal
-**⋯** di un progetto e dalla Home.
+In the editor the **book** icon at the top opens the **diary**: at the top the overview of
+the line (beta picture, grade, area and crag, status "Projecting" or "Sent on …", high point
+"move 12 of 18", attempts, days, crux move, fall reasons). You also find it in a project's
+**⋯** and on Home.
 
-Sotto ci sono le giornate, dalla più recente. In **Oggi** scrivi la nota della giornata
-(condizioni, sensazioni, cosa provare): si salva da sola. Tocca la nota di un altro giorno per
-modificarla, e un tentativo per cambiarne motivo o nota, o per eliminarlo.
+Below are the days, newest first. In **Today** write the day note (conditions, feelings,
+what to try): it saves by itself. Tap another day's note to edit it, and an attempt to change
+its reason or note, or to delete it.
 
-**Registra tentativi** riporta alla parete in modalità registrazione, con due pulsanti:
+**Log attempts** goes back to the wall in logging mode, with two buttons:
 
-- **Caduto**: tocca sulla parete la presa dove sei caduto (oppure **Senza presa** e scegli
-  la mossa), poi il motivo (piede scivolato, presa mancata, ghisa…) e una nota facoltativa.
-- **Top!** (boulder) o **Catena!** (lead): un tocco e il tentativo è salvato.
+- **Fell**: tap the hold where you fell on the wall (or **No hold** and pick the move), then
+  the reason (foot slipped, missed the hold, pumped…) and an optional note.
+- **Topped!** (boulder) or **Sent!** (lead): one tap and the attempt is saved.
 
-Ogni giorno è una sessione nuova. **Annulla** in alto toglie l'ultimo tentativo. L'icona
-**libro** in basso torna al diario, **✕** torna all'editor. Tutto è nel progetto, quindi anche
-nel backup JSON.
+Every day is a new session. **Undo** at the top removes the last attempt. The **book** icon
+at the bottom goes back to the diary, **✕** goes back to the editor. Everything lives in the
+project, so it is in the JSON backup too.
 
-## E. Backup dei progetti (consigliato su iPhone)
+## E. Project backups (recommended on iPhone)
 
-iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importanti:
+iOS can clear site data, so keep a backup of your important projects:
 
-1. In **I miei progetti** tocca **⋯** sulla scheda del progetto → **Esporta backup** →
-   **Condividi** (AirDrop, File, mail…) oppure **Scarica**. Dall'editor c'è anche **Esporta**
-   (icona in alto a destra). Il file `.chalknotes.json` contiene tutto, foto compresa.
-   **⋯ → Condividi immagine** crea invece un PNG con la parete intera, i layer visibili e il
-   nome della via. Sempre da **⋯** puoi **Duplicare** (stesso beta, diario vuoto) o **Eliminare**.
-2. Per riaprirlo: **I miei progetti → + → Importa da file** (oppure **Profilo → Importa da file**)
-   e scegli il file. Se il progetto è già sul
-   dispositivo puoi scegliere **Tieni entrambi** (diventa una copia) o **Sostituisci**.
+1. In **My projects** tap **⋯** on the project card → **Export backup** →
+   **Share** (AirDrop, Files, email…) or **Download**. The editor also has **Export**
+   (icon at the top right). The `.chalknotes.json` file holds everything, photo included.
+   **⋯ → Share image** instead makes a PNG with the whole wall, the visible layers and the
+   route name. From **⋯** you can also **Duplicate** (same beta, empty diary) or **Delete**.
+2. To reopen it: **My projects → + → Import from file** (or **Profile → Import from file**)
+   and pick the file. If the project is already on the device you can choose **Keep both**
+   (it becomes a copy) or **Replace**.

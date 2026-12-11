@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { navigate } from '../../app/router';
 import { uiState } from '../../db/uiState';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { attemptCount, logStats } from '../../model/log';
 import { monthKey, projectStatus, recentSessions, totals } from '../../model/overview';
 import type { ID, Project } from '../../model/types';

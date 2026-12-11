@@ -1,6 +1,6 @@
 import { activeBeta, getLayer, setLayer, setNumbering } from '../../../model/edit';
 import type { LayerKind, NumberingMode, Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { beginBatch, endBatch, useDocument } from '../../../store/documentStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Segmented } from '../../../ui/Segmented';

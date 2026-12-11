@@ -1,8 +1,9 @@
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { Strings } from './en';
 
-/** All UI strings. Italian only for the MVP; add en.ts with the same shape later. */
-export const t = {
+/** Italian UI strings (same shape as en.ts). */
+export const it: Strings = {
   appName: 'ChalkNotes',
   tagline: 'Il tuo quaderno del beta',
   tabs: {
@@ -24,7 +25,7 @@ export const t = {
     more: (name: string) => `Altre azioni per ${name}`,
     updated: 'Modificato',
     build: 'Versione',
-    broken: (n: number) => `${n} progetto/i non leggibile/i: controlla i backup.`,
+    broken: (n: number) => (n === 1 ? '1 progetto non leggibile: controlla i backup.' : `${n} progetti non leggibili: controlla i backup.`),
     filterAll: 'Tutti',
     filterOpen: 'In corso',
     filterSent: 'Chiusi',
@@ -36,6 +37,7 @@ export const t = {
     attempts: (n: number) => (n === 1 ? '1 tentativo' : `${n} tentativi`),
   },
   actions: {
+    close: 'Chiudi',
     journal: 'Diario',
     edit: 'Modifica dettagli',
     share: 'Condividi immagine',
@@ -80,6 +82,7 @@ export const t = {
     name: 'Il tuo nome',
     namePlaceholder: 'es. Pietro',
     nameHint: 'Resta solo su questo dispositivo.',
+    language: 'Lingua',
     stats: 'Le tue statistiche',
     projects: 'Progetti',
     sent: 'Chiusi',
@@ -122,7 +125,7 @@ export const t = {
   },
   style: {
     boulder: 'Boulder',
-    lead: 'Lead',
+    lead: 'Via',
   } satisfies Record<ClimbStyle, string>,
   editor: {
     back: 'Indietro',
@@ -144,15 +147,15 @@ export const t = {
     crimp: 'Tacca',
     sloper: 'Svaso',
     pinch: 'Pinza',
-    pocket: 'Tasca',
+    pocket: 'Buco',
     sidepull: 'Verticale',
     undercling: 'Rovescio',
     smear: 'Spalmo',
-    'heel-hook': 'Tallone',
+    'heel-hook': 'Tallonaggio',
     'toe-hook': 'Punta',
   } satisfies Record<HoldType, string>,
   marker: {
-    clip: 'Clip',
+    clip: 'Rinvio',
     rest: 'Riposo',
     breath: 'Respiro',
     fall: 'Caduta',
@@ -165,7 +168,7 @@ export const t = {
   } satisfies Record<LayerKind, string>,
   layerHint: {
     movement: 'Mani, piedi, numeri e frecce',
-    tactics: 'Clip, riposi e respirazione',
+    tactics: 'Rinvii, riposi e respirazione',
     crux: 'Punti di caduta e note tecniche',
   } satisfies Record<LayerKind, string>,
   tools: {
@@ -247,6 +250,7 @@ export const t = {
     notJson: 'Il file non è leggibile (non è un JSON valido).',
     notChalkNotes: 'Questo non è un file di backup di ChalkNotes.',
     invalid: 'Il progetto nel file non è valido.',
+    newerVersion: 'Il progetto è stato creato con una versione più recente dell’app. Aggiorna ChalkNotes.',
     conflictTitle: 'Progetto già presente',
     conflict: (name: string) => `«${name}» è già tra i tuoi progetti.`,
     inFile: 'Nel file',
@@ -351,4 +355,4 @@ export const t = {
   errors: {
     generic: 'Qualcosa è andato storto.',
   },
-} as const;
+};

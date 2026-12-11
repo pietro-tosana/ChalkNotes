@@ -2,7 +2,7 @@ import { useImperativeHandle, useState, type Ref } from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import type { Side } from '../../../model/extend';
 import type { Rect as WorldRect, Size } from '../../../model/geometry';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { BLUEPRINT_COLORS } from './BackgroundLayer';
 import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 

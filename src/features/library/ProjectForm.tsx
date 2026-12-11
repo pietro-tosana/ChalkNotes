@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { fitsScale, gradesFor } from '../../model/grades';
 import type { ClimbStyle, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';

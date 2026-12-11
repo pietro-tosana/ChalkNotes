@@ -1,5 +1,5 @@
 import { navigate } from '../../app/router';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { groupByPlace, type ProjectFilter } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';

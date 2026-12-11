@@ -1,4 +1,4 @@
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { areaOf, cragOf, distinctTags, filterProjects, NO_FILTER, type ProjectFilter } from '../../model/overview';
 import type { ID, Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
@@ -14,7 +14,7 @@ const STATUSES: { value: ProjectFilter['status']; label: string }[] = [
   { value: 'sent', label: t.library.filterSent },
 ];
 
-/** "I miei progetti": every project, newest first, with status and place filters. */
+/** "My projects": every project, newest first, with status and place filters. */
 export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; broken: number; thumbs: Map<ID, string> }) {
   const openSheet = useLibraryUi((s) => s.openSheet);
   const filter = useLibraryUi((s) => s.filter);

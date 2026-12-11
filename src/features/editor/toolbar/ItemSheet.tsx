@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { deleteMarker, deleteNode, holdsFor, NOTE_MAX, updateMarker, updateNode } from '../../../model/edit';
 import type { Limb, Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { beginBatch, endBatch, useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';

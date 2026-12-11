@@ -1,4 +1,5 @@
 import { useEffect, useId, type ReactNode } from 'react';
+import { t } from '../i18n';
 import { CloseIcon } from './icons';
 import { IconButton } from './Button';
 
@@ -39,7 +40,7 @@ export function BottomSheet({ open, title, onClose, children, footer }: Props) {
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
-          <IconButton label="Chiudi" onClick={onClose}>
+          <IconButton label={t.actions.close} onClick={onClose}>
             <CloseIcon />
           </IconButton>
         </div>

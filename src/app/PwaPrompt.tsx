@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { t } from '../i18n/it';
+import { t } from '../i18n';
 import { Button } from '../ui/Button';
 
 /**

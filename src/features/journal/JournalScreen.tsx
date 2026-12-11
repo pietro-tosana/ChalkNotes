@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
-import { t } from '../../i18n/it';
+import { dateLocale, t } from '../../i18n';
 import { activeBeta, NOTE_MAX } from '../../model/edit';
 import { dayKey, DAY_NOTE_MAX, deleteAttempt, FALL_REASONS, logStats, setDayNote, updateAttempt } from '../../model/log';
 import { projectStatus } from '../../model/overview';
@@ -18,11 +18,11 @@ type Edit = (fn: (p: Project) => Project) => void;
 
 const longDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y!, m! - 1, d!).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(y!, m! - 1, d!).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 };
 const shortDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y!, m! - 1, d!).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  return new Date(y!, m! - 1, d!).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
 /**

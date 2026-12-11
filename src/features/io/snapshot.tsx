@@ -2,7 +2,7 @@ import type Konva from 'konva';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Layer, Rect, Stage, Text } from 'react-konva';
-import { t } from '../../i18n/it';
+import { t } from '../../i18n';
 import { activeBeta } from '../../model/edit';
 import { boxSize, WORLD_WIDTH } from '../../model/geometry';
 import type { Project } from '../../model/types';

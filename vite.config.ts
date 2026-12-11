@@ -34,8 +34,8 @@ export default defineConfig({
       manifest: {
         name: 'ChalkNotes',
         short_name: 'ChalkNotes',
-        description: 'Il quaderno digitale per studiare il beta dei tuoi progetti su roccia.',
-        lang: 'it',
+        description: 'The digital notebook for working out the beta of your climbing projects.',
+        lang: 'en',
         start_url: './',
         scope: './',
         display: 'standalone',

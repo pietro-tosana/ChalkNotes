@@ -4,7 +4,7 @@ import { toWorld } from '../../../model/geometry';
 import type { ItemPhase, PlaybackFrame } from '../../../model/playback';
 import { limbPaths } from '../../../model/sequence';
 import type { Beta, BetaNode, ID, Limb, Marker } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import type { Selection } from '../../../store/uiStore';
 import { BADGE_MIN_FACTOR, LIMB_COLOR, MARKER_COLOR, nodeFactor, SIZE, trimSegment } from './items';
 

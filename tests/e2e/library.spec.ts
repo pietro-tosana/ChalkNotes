@@ -1,25 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function createProject(page: Page, name: string, grade: string) {
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nome via / blocco').fill(name);
+  await dialog.getByLabel('Route / boulder name').fill(name);
   await dialog.getByRole('radio', { name: 'Lead' }).click();
-  await dialog.getByLabel('Grado').selectOption(grade);
+  await dialog.getByLabel('Grade').selectOption(grade);
   await dialog.getByLabel('Area', { exact: true }).fill('Arco');
-  await dialog.getByLabel('Falesia', { exact: true }).fill('Massone');
-  await dialog.getByRole('button', { name: 'Crea e apri' }).click();
+  await dialog.getByLabel('Crag', { exact: true }).fill('Massone');
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
 }
 
 test('create, persist, edit and delete a project', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Nessun progetto ancora.')).toBeVisible();
+  await expect(page.getByText('No projects yet.')).toBeVisible();
 
   // Name is required.
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
-  await expect(page.getByText('Il nome è obbligatorio.')).toBeVisible();
-  await page.getByRole('button', { name: 'Chiudi' }).first().click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByText('A name is required.')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).first().click();
 
   await createProject(page, 'Bimbaluna', '7b+');
   await expect(page).toHaveURL(/#\/p\//);
@@ -31,75 +31,75 @@ test('create, persist, edit and delete a project', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
 
   // Back lands on the tab the project was opened from.
-  await page.getByRole('button', { name: 'Indietro' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByTestId('continue')).toContainText('Bimbaluna');
-  await page.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
-  const list = page.getByRole('list', { name: 'I miei progetti' });
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
+  const list = page.getByRole('list', { name: 'My projects' });
   await expect(list.getByText('Bimbaluna')).toBeVisible();
 
   // Edit from the ⋯ menu.
-  await page.getByRole('button', { name: 'Altre azioni per Bimbaluna' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Modifica dettagli' }).click();
+  await page.getByRole('button', { name: 'More actions for Bimbaluna' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit details' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Nome via / blocco')).toHaveValue('Bimbaluna');
-  await dialog.getByLabel('Grado').selectOption('7c');
-  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('Bimbaluna');
+  await dialog.getByLabel('Grade').selectOption('7c');
+  await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(list.getByText('7c', { exact: true })).toBeVisible();
 
   // Duplicate: same beta, new project, the diary stays with the original.
-  await page.getByRole('button', { name: 'Altre azioni per Bimbaluna' }).click();
-  await dialog.getByRole('button', { name: 'Duplica' }).click();
-  await expect(page.getByTestId('notice')).toContainText('Creato: Bimbaluna (copia)');
+  await page.getByRole('button', { name: 'More actions for Bimbaluna' }).click();
+  await dialog.getByRole('button', { name: 'Duplicate' }).click();
+  await expect(page.getByTestId('notice')).toContainText('Created: Bimbaluna (copy)');
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
   // Filters: by place and by status.
-  await page.getByRole('group', { name: 'Filtri' }).getByRole('button', { name: 'Chiusi' }).click();
-  await expect(page.getByText('Nessun progetto con questi filtri.')).toBeVisible();
-  await page.getByRole('button', { name: 'Togli i filtri' }).click();
+  await page.getByRole('group', { name: 'Filters' }).getByRole('button', { name: 'Sent' }).click();
+  await expect(page.getByText('No projects match these filters.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(list.getByRole('listitem')).toHaveCount(2);
 
   // Delete asks for a confirmation.
-  for (const name of ['Bimbaluna (copia)', 'Bimbaluna']) {
-    await page.getByRole('button', { name: `Altre azioni per ${name}`, exact: true }).click();
-    await dialog.getByRole('button', { name: 'Elimina' }).click();
-    await expect(dialog).toContainText('Eliminare il progetto?');
-    await dialog.getByRole('button', { name: 'Elimina per sempre' }).click();
+  for (const name of ['Bimbaluna (copy)', 'Bimbaluna']) {
+    await page.getByRole('button', { name: `More actions for ${name}`, exact: true }).click();
+    await dialog.getByRole('button', { name: 'Delete' }).click();
+    await expect(dialog).toContainText('Delete this project?');
+    await dialog.getByRole('button', { name: 'Delete forever' }).click();
   }
-  await expect(page.getByText('Nessun progetto ancora.')).toBeVisible();
+  await expect(page.getByText('No projects yet.')).toBeVisible();
 });
 
 test('the tabs: home, explore by place, profile', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Bimbaluna', '7b+');
-  await page.getByRole('button', { name: 'Indietro' }).click();
-  const tabs = page.getByRole('navigation', { name: 'Sezioni' });
+  await page.getByRole('button', { name: 'Back' }).click();
+  const tabs = page.getByRole('navigation', { name: 'Sections' });
   await expect(tabs.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
-  await tabs.getByRole('button', { name: 'Esplora' }).click();
-  await expect(page).toHaveURL(/#\/esplora$/);
+  await tabs.getByRole('button', { name: 'Explore' }).click();
+  await expect(page).toHaveURL(/#\/explore$/);
   await page.getByRole('list', { name: 'Arco' }).getByRole('button', { name: /Massone/ }).click();
-  await expect(page).toHaveURL(/#\/progetti$/);
-  const filters = page.getByRole('group', { name: 'Filtri' });
+  await expect(page).toHaveURL(/#\/projects$/);
+  const filters = page.getByRole('group', { name: 'Filters' });
   await expect(filters.getByRole('button', { name: 'Arco' })).toHaveAttribute('aria-pressed', 'true');
   await expect(filters.getByRole('button', { name: 'Massone' })).toHaveAttribute('aria-pressed', 'true');
 
-  await tabs.getByRole('button', { name: 'Profilo' }).click();
-  await page.getByLabel('Il tuo nome').fill('Pietro');
-  await expect(page.getByTestId('profile-stats')).toContainText('1Progetti');
+  await tabs.getByRole('button', { name: 'Profile' }).click();
+  await page.getByLabel('Your name').fill('Pietro');
+  await expect(page.getByTestId('profile-stats')).toContainText('1Projects');
   await tabs.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByRole('heading', { name: 'Ciao Pietro' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hi Pietro' })).toBeVisible();
 });
 
 test('grade from the scale of the style, area and crag as tags', async ({ page }) => {
   await page.goto('/');
   await createProject(page, 'Bimbaluna', '7b+');
-  await page.getByRole('button', { name: 'Indietro' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
 
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nome via / blocco').fill('Le Toit');
+  await dialog.getByLabel('Route / boulder name').fill('Le Toit');
   // Boulder (the default) uses the Fontainebleau scale.
-  const grade = dialog.getByLabel('Grado');
+  const grade = dialog.getByLabel('Grade');
   await expect(grade.locator('option', { hasText: /^7A\+$/ })).toHaveCount(1);
   await expect(grade.locator('option', { hasText: /^7b\+$/ })).toHaveCount(0);
   await grade.selectOption('7A+');
@@ -110,24 +110,24 @@ test('grade from the scale of the style, area and crag as tags', async ({ page }
   await grade.selectOption('7A+');
 
   // Tags already used are one tap away; typing another case reuses the same tag.
-  await dialog.getByRole('group', { name: 'Falesia: tag usati' }).getByRole('button', { name: 'Massone' }).click();
-  await expect(dialog.getByLabel('Falesia', { exact: true })).toHaveValue('Massone');
+  await dialog.getByRole('group', { name: 'Crag: tags used' }).getByRole('button', { name: 'Massone' }).click();
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Massone');
   await dialog.getByLabel('Area', { exact: true }).fill('arco');
-  await dialog.getByRole('button', { name: 'Crea e apri' }).click();
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
   await expect(page.getByText('7A+ · Boulder · Massone')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Indietro' }).click();
-  await page.getByRole('navigation', { name: 'Sezioni' }).getByRole('button', { name: 'I miei progetti' }).click();
-  const filters = page.getByRole('group', { name: 'Filtri' });
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
+  const filters = page.getByRole('group', { name: 'Filters' });
   await expect(filters.getByRole('button', { name: 'Arco' })).toHaveCount(1);
   await filters.getByRole('button', { name: 'Arco' }).click();
-  await expect(page.getByRole('list', { name: 'I miei progetti' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('list', { name: 'My projects' }).getByRole('listitem')).toHaveCount(2);
 });
 
 test('works fully offline after the first visit', async ({ page, context }) => {
   await page.goto('/');
   // First visit installs the service worker and precaches the app.
-  await expect(page.getByText('Pronta per l’uso offline.')).toBeVisible();
+  await expect(page.getByText('Ready to work offline.')).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
   // From the next navigation on, the service worker controls the page.
   await page.reload();
@@ -135,7 +135,7 @@ test('works fully offline after the first visit', async ({ page, context }) => {
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('navigation', { name: 'Sezioni' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 
   await createProject(page, 'Offline Crux', '8a');
   await expect(page.getByRole('heading', { name: 'Offline Crux' })).toBeVisible();
@@ -145,7 +145,7 @@ test('works fully offline after the first visit', async ({ page, context }) => {
 
 test('every button is at least 44px', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
   const sizes = await page.getByRole('button').evaluateAll((els) =>
     els
       .filter((e) => (e as HTMLElement).offsetParent !== null)
@@ -156,4 +156,26 @@ test('every button is at least 44px', async ({ page }) => {
   );
   const small = sizes.filter((s) => s.w < 44 || s.h < 44);
   expect(small).toEqual([]);
+});
+
+test('English by default, language picked in Profile and kept after a reload', async ({ page }) => {
+  await page.goto('/#/profile');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  const language = page.getByRole('radiogroup', { name: 'Language' });
+  await expect(language.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+
+  await language.getByRole('radio', { name: 'Italiano' }).click();
+  const tabs = page.getByRole('navigation', { name: 'Sezioni' });
+  await expect(tabs.getByRole('button', { name: 'Profilo' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+
+  await page.reload();
+  await expect(tabs.getByRole('button', { name: 'I miei progetti' })).toBeVisible();
+
+  await page.getByRole('radiogroup', { name: 'Lingua' }).getByRole('radio', { name: 'Français' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Mes projets' })).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Langue' }).getByRole('radio', { name: 'Español' }).click();
+  await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: 'Mis proyectos' })).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Idioma' }).getByRole('radio', { name: 'English' }).click();
+  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' })).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { activeBeta } from '../../../model/edit';
 import { playbackSteps, SPEEDS, stepDuration, stepNotes } from '../../../model/playback';
 import { lastMove } from '../../../model/sequence';
 import type { Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { useUi } from '../../../store/uiStore';
 import { IconButton } from '../../../ui/Button';
 import { CloseIcon, NextIcon, PauseIcon, PlayIcon, PrevIcon, ReplayIcon } from '../../../ui/icons';

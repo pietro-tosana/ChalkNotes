@@ -1,6 +1,6 @@
 import { activeBeta, CRUX_KINDS, isEditable, layerOfMarker, TACTICAL_KINDS, type MarkerKind } from '../../../model/edit';
 import type { Project } from '../../../model/types';
-import { t } from '../../../i18n/it';
+import { t } from '../../../i18n';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { MARKER_COLOR } from '../canvas/items';

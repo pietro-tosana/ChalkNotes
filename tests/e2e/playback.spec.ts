@@ -4,9 +4,9 @@ import { openTools } from './helpers';
 /** Project with 1: left hand (with a note), a clip after 1, 2: right hand. */
 async function sampleProject(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Playback');
-  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('dialog').getByLabel('Route / boulder name').fill('Playback');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
   const canvas = page.getByTestId('canvas');
   await expect(canvas.locator('canvas').first()).toBeVisible();
   const box = (await canvas.boundingBox())!;
@@ -16,24 +16,24 @@ async function sampleProject(page: Page) {
     await page.mouse.click(p.x, p.y);
   };
 
-  await page.getByRole('button', { name: 'Mano SX' }).click();
+  await page.getByRole('button', { name: 'Left hand' }).click();
   await tap(0.3, 0.7);
-  await page.getByRole('button', { name: 'Modifica' }).click();
-  await page.getByRole('dialog').getByLabel('Nota').fill('pollice sul cristallo');
-  await page.getByRole('dialog').getByRole('button', { name: 'Chiudi' }).click();
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
-  await page.getByRole('button', { name: 'Mano SX' }).click(); // disarm
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('dialog').getByLabel('Note').fill('thumb on the crystal');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await page.getByRole('button', { name: 'Left hand' }).click(); // disarm
 
   await openTools(page);
-  await page.getByRole('button', { name: 'Marker' }).click();
+  await page.getByRole('button', { name: 'Markers' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clip' }).click();
   await tap(0.45, 0.6);
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Clip' }).click(); // disarm
 
-  await page.getByRole('button', { name: 'Mano DX' }).click();
+  await page.getByRole('button', { name: 'Right hand' }).click();
   await tap(0.6, 0.5);
-  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Deselect' }).click();
   await expect(canvas).toHaveAttribute('data-nodes', '2');
   /** Screen point now of the wall spot that was at (fx, fy) of the canvas when the project was drawn. */
   const v0 = await view(canvas);
@@ -58,27 +58,27 @@ test('play the sequence step by step, then go back to editing', async ({ page })
 
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-playback', '0');
-  await expect(step).toContainText('Mossa 1 di 2');
-  await expect(step).toContainText('Mano SX');
-  await expect(step).toContainText('pollice sul cristallo');
+  await expect(step).toContainText('Move 1 of 2');
+  await expect(step).toContainText('Left hand');
+  await expect(step).toContainText('thumb on the crystal');
   // The editing toolbar is gone, and so is undo.
-  await expect(page.getByRole('button', { name: 'Mano SX' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Annulla' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Left hand' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
 
   // It plays on by itself: clip, then move 2, then it stops on the last step.
-  await page.getByRole('button', { name: 'Velocità: Normale' }).click();
-  await expect(page.getByRole('button', { name: 'Velocità: Veloce' })).toBeVisible();
+  await page.getByRole('button', { name: 'Speed: Normal' }).click();
+  await expect(page.getByRole('button', { name: 'Speed: Fast' })).toBeVisible();
   await expect(step).toContainText('Clip', { timeout: 6000 });
-  await expect(step).toContainText('dopo la mossa 1');
-  await expect(step).toContainText('Mossa 2 di 2', { timeout: 6000 });
-  await expect(page.getByRole('button', { name: 'Ricomincia' })).toBeVisible({ timeout: 6000 });
+  await expect(step).toContainText('after move 1');
+  await expect(step).toContainText('Move 2 of 2', { timeout: 6000 });
+  await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible({ timeout: 6000 });
 
   // Manual stepping.
-  await page.getByRole('button', { name: 'Passo precedente' }).click();
+  await page.getByRole('button', { name: 'Previous step' }).click();
   await expect(step).toContainText('Clip');
-  await expect(page.getByRole('button', { name: 'Riproduci' })).toBeVisible();
-  await page.getByRole('button', { name: 'Passo successivo' }).click();
-  await expect(step).toContainText('Mossa 2 di 2');
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(step).toContainText('Move 2 of 2');
 
   // A tap on a node jumps to its move; a tap elsewhere places nothing.
   const hand = await now(0.3, 0.7);
@@ -88,17 +88,17 @@ test('play the sequence step by step, then go back to editing', async ({ page })
   await page.mouse.click(empty.x, empty.y);
   await expect(canvas).toHaveAttribute('data-nodes', '2');
 
-  await page.getByRole('button', { name: 'Esci dal playback' }).click();
+  await page.getByRole('button', { name: 'Exit playback' }).click();
   await expect(canvas).not.toHaveAttribute('data-playback');
-  await expect(page.getByRole('button', { name: 'Mano SX' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Left hand' })).toBeVisible();
   // The editing view comes back.
   await expect.poll(() => view(canvas)).toEqual(v0);
 });
 
 test('play is off until there is a move', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
-  await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Vuoto');
-  await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('dialog').getByLabel('Route / boulder name').fill('Vuoto');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
 });
