@@ -120,8 +120,8 @@ function Caption({ project, width }: { project: Project; width: number }) {
   const pad = 16;
   return (
     <>
-      <Rect width={width} height={CAPTION_HEIGHT} fill="#f4ecd9" />
-      <Rect y={CAPTION_HEIGHT - 2} width={width} height={2} fill="#1f2a3c" />
+      <Rect width={width} height={CAPTION_HEIGHT} fill="#f6f1e7" />
+      <Rect y={CAPTION_HEIGHT - 1} width={width} height={1} fill="#e4dccb" />
       <Text
         x={pad}
         y={14}
@@ -144,7 +144,7 @@ function Caption({ project, width }: { project: Project; width: number }) {
         fontSize={15}
         fontStyle="bold"
         fontFamily={FONT}
-        fill="#c43d2b"
+        fill="#2f5d46"
       />
     </>
   );

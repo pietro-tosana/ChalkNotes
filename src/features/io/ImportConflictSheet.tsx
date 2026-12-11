@@ -45,7 +45,7 @@ export function ImportConflictSheet({ conflict, onReplace, onKeepBoth, onClose }
       {conflict && (
         <div className="flex flex-col gap-3 pt-1">
           <p className="text-base">{t.io.conflict(name)}</p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-[1.5px] border-fg bg-paper p-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-line bg-paper p-3 text-sm">
             <dt className="font-semibold">{t.io.inFile}</dt>
             <dd>{t.io.modified(dateTime(conflict.file.project.updatedAt))}</dd>
             <dt className="font-semibold">{t.io.onDevice}</dt>

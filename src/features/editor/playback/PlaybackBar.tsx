@@ -52,9 +52,9 @@ export function PlaybackBar({ project }: { project: Project }) {
 
   return (
     <nav className="pb-safe flex flex-col gap-2 border-t border-line bg-panel px-2 pt-2" aria-label={t.playback.label}>
-      <div className="h-2 overflow-hidden border border-fg bg-paper" aria-hidden>
+      <div className="h-1.5 overflow-hidden rounded-full bg-panel-2" aria-hidden>
         <div
-          className="h-full bg-crayon transition-[width] duration-300"
+          className="h-full bg-rust transition-[width] duration-300"
           style={{ width: total ? `${((index + 1) / total) * 100}%` : '0%' }}
         />
       </div>
@@ -83,21 +83,21 @@ export function PlaybackBar({ project }: { project: Project }) {
           </>
         )}
         {notes.map((note, i) => (
-          <p key={i} className="mt-1 border-l-4 border-accent pl-2 text-lg leading-snug">
+          <p key={i} className="mt-1 border-l-[3px] border-rust pl-2.5 font-serif text-[17px] leading-snug italic">
             {note}
           </p>
         ))}
       </div>
 
       <div className="flex items-center gap-1.5">
-        <IconButton label={t.playback.exit} onClick={stop} className="border-2 border-line bg-panel-2">
+        <IconButton label={t.playback.exit} onClick={stop} className="rounded-xl bg-panel-2">
           <CloseIcon />
         </IconButton>
         <IconButton
           label={t.playback.prev}
           disabled={index === 0}
           onClick={() => go(index - 1)}
-          className="border-2 border-line bg-panel-2 disabled:opacity-35"
+          className="rounded-xl bg-panel-2 disabled:opacity-35"
         >
           <PrevIcon />
         </IconButton>
@@ -114,7 +114,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           label={t.playback.next}
           disabled={atEnd}
           onClick={() => go(index + 1)}
-          className="border-2 border-line bg-panel-2 disabled:opacity-35"
+          className="rounded-xl bg-panel-2 disabled:opacity-35"
         >
           <NextIcon />
         </IconButton>
@@ -122,7 +122,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           type="button"
           aria-label={`${t.playback.speed}: ${t.playback.speeds[speed]}`}
           onClick={nextSpeed}
-          className="min-h-11 min-w-20 border-[1.5px] border-fg bg-panel px-2 text-sm font-semibold"
+          className="min-h-11 min-w-20 rounded-xl border border-line bg-panel px-2 text-sm font-semibold"
         >
           {t.playback.speeds[speed]}
         </button>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { uiState } from '../../../db/uiState';
-import { activeBeta, deleteMarker, deleteNode, isEditable } from '../../../model/edit';
+import { activeBeta, deleteMarker, deleteNode, isEditable, layerOfMarker, type MarkerKind } from '../../../model/edit';
 import type { Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
@@ -23,8 +23,14 @@ export type SheetName = 'background' | 'layers' | 'markers' | 'item';
 
 const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 
-const toggleCls = (on: boolean) =>
-  on ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg';
+const toggleCls = (on: boolean) => (on ? 'bg-accent text-on-accent' : 'text-fg');
+
+/** The markers used most at the crag, one tap away; the others live in the Markers sheet. */
+const QUICK_MARKERS: readonly { kind: MarkerKind; sign: string }[] = [
+  { kind: 'clip', sign: '✕' },
+  { kind: 'rest', sign: 'R' },
+  { kind: 'fall', sign: '!' },
+];
 
 export function hideBar(hidden: boolean) {
   useUi.getState().setBarHidden(hidden);
@@ -32,9 +38,10 @@ export function hideBar(hidden: boolean) {
 }
 
 /**
- * Bottom thumb zone, one slim row: the four limbs (tap to arm, tap again to disarm),
- * "same move" and the tools switch. The tools row (markers, layers, background, hide)
- * opens above it on demand; a selected item shows its actions there instead.
+ * Bottom thumb zone: the four limbs (tap to arm, tap again to disarm), "same move" and the
+ * tools switch; above them, the common markers one tap away (clip, rest, fall, more…).
+ * The tools switch opens layers, background and hide above that; a selected item shows its
+ * actions there instead.
  */
 export function EditorToolbar({ project, onSheet }: { project: Project; onSheet: (s: SheetName) => void }) {
   const tool = useUi((s) => s.tool);
@@ -61,10 +68,10 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
   };
 
   return (
-    <nav className="pb-safe-tab flex flex-col gap-1.5 border-t-2 border-fg bg-panel-2 px-1.5 pt-1.5" aria-label={t.tools.label}>
+    <nav className="pb-safe-tab flex flex-col gap-2 border-t border-line bg-panel px-2.5 pt-2" aria-label={t.tools.label}>
       {item ? (
         <div className="flex items-center gap-1" data-testid="inspector">
-          <p className="min-w-0 flex-1 truncate pl-2 font-hand text-[18px] font-bold">
+          <p className="min-w-0 flex-1 truncate pl-1 text-[15px] font-semibold">
             {item.type === 'node'
               ? [t.limb[item.node.limb], t.item.moveShort(item.node.move), item.node.hold !== 'generic' && t.hold[item.node.hold]]
                   .filter(Boolean)
@@ -81,7 +88,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             <PencilIcon />
             {t.item.edit}
           </Button>
-          <IconButton label={t.item.delete} onClick={remove} className="bg-panel-2">
+          <IconButton label={t.item.delete} onClick={remove} className="text-danger">
             <TrashIcon />
           </IconButton>
           <IconButton label={t.item.deselect} onClick={() => select(null)}>
@@ -89,22 +96,36 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           </IconButton>
         </div>
       ) : (
-        toolsOpen && (
-          <div className="grid grid-cols-4 gap-1" id="editor-tools">
+        <>
+          {toolsOpen && (
+            <div className="grid grid-cols-3 gap-1.5" id="editor-tools">
+              <ToolButton on={false} onClick={() => onSheet('layers')} icon={<LayersIcon />} label={t.tools.layers} />
+              <ToolButton on={false} onClick={() => onSheet('background')} icon={<ImageIcon />} label={t.editor.background} />
+              <ToolButton on={false} onClick={() => hideBar(true)} icon={<ChevronDownIcon />} label={t.tools.hide} />
+            </div>
+          )}
+          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t.tools.markers}>
+            {QUICK_MARKERS.map(({ kind, sign }) => (
+              <ToolButton
+                key={kind}
+                on={markerTool?.kind === kind}
+                disabled={!isEditable(beta, layerOfMarker(kind))}
+                onClick={() => toggle({ type: 'marker', kind })}
+                icon={<span className={`text-[14px] font-extrabold ${kind === 'fall' ? 'text-rust' : ''}`}>{sign}</span>}
+                label={t.marker[kind]}
+              />
+            ))}
             <ToolButton
-              on={!!markerTool}
-              onClick={() => (markerTool ? setTool(null) : onSheet('markers'))}
+              on={!!markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind)}
+              onClick={() => (markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind) ? setTool(null) : onSheet('markers'))}
               icon={<FlagIcon />}
-              label={markerTool ? t.marker[markerTool.kind] : t.tools.markers}
+              label={markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind) ? t.marker[markerTool.kind] : t.tools.markers}
             />
-            <ToolButton on={false} onClick={() => onSheet('layers')} icon={<LayersIcon />} label={t.tools.layers} />
-            <ToolButton on={false} onClick={() => onSheet('background')} icon={<ImageIcon />} label={t.editor.background} />
-            <ToolButton on={false} onClick={() => hideBar(true)} icon={<ChevronDownIcon />} label={t.tools.hide} />
           </div>
-        )
+        </>
       )}
 
-      <div className="flex gap-1">
+      <div className="flex gap-1 rounded-2xl border border-line bg-page p-1">
         <div className="grid flex-1 grid-cols-4 gap-1" role="group" aria-label={t.tools.limbs}>
           {LIMBS.map((limb) => {
             const on = tool?.type === 'node' && tool.limb === limb;
@@ -115,7 +136,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
                 aria-pressed={on}
                 disabled={!movementOn}
                 onClick={() => toggle({ type: 'node', limb })}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 border-[1.5px] px-0.5 font-label text-[11px] leading-tight font-medium tracking-[0.06em] uppercase disabled:opacity-40 ${toggleCls(on)}`}
+                className={`flex min-h-13 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[12px] leading-tight font-semibold disabled:opacity-40 ${toggleCls(on)}`}
               >
                 <LimbIcon limb={limb} size={18} />
                 {t.limb[limb]}
@@ -129,7 +150,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           aria-label={t.tools.sameMove}
           disabled={!movementOn}
           onClick={() => setSameMove(!sameMove)}
-          className={`min-h-12 w-12 border-[1.5px] font-label text-[11px] leading-tight font-medium tracking-[0.04em] uppercase disabled:opacity-40 ${toggleCls(sameMove)}`}
+          className={`min-h-13 w-13 rounded-xl text-[12px] leading-tight font-semibold disabled:opacity-40 ${toggleCls(sameMove)}`}
         >
           {t.tools.sameMoveShort}
         </button>
@@ -139,7 +160,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           aria-expanded={toolsOpen}
           aria-controls="editor-tools"
           onClick={() => setToolsOpen(!toolsOpen)}
-          className={`flex min-h-12 w-12 items-center justify-center border-[1.5px] ${toggleCls(toolsOpen)}`}
+          className={`flex min-h-13 w-11 items-center justify-center rounded-xl ${toggleCls(toolsOpen)}`}
         >
           <SlidersIcon className="size-5" />
         </button>
@@ -148,13 +169,26 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
   );
 }
 
-function ToolButton({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: ReactNode; label: string }) {
+function ToolButton({
+  on,
+  onClick,
+  icon,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
-      aria-pressed={on || undefined}
+      aria-pressed={on}
+      disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-1 border-[1.5px] px-1 font-label text-[12px] font-medium tracking-[0.06em] uppercase [&>svg]:size-4 [&>svg]:shrink-0 ${toggleCls(on)}`}
+      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[13px] font-semibold disabled:opacity-40 [&>svg]:size-4 [&>svg]:shrink-0 ${on ? 'bg-accent text-on-accent' : 'bg-panel-2 text-fg'}`}
     >
       {icon}
       <span className="truncate">{label}</span>

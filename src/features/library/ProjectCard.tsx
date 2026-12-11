@@ -1,6 +1,8 @@
 import { navigate } from '../../app/router';
 import { dateLocale, t } from '../../i18n';
-import { attemptCount } from '../../model/log';
+import { activeBeta } from '../../model/edit';
+import { attemptCount, logStats } from '../../model/log';
+import { lastMove } from '../../model/sequence';
 import { projectStatus } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
@@ -11,12 +13,12 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString(dateLocale()
 
 export function GradeChip({ grade }: { grade?: string }) {
   if (!grade) return null;
-  return <span className="shrink-0 -rotate-2 bg-accent px-1.5 font-label text-[14px] leading-5 font-semibold text-on-accent">{grade}</span>;
+  return <span className="shrink-0 rounded-md bg-fg px-1.5 text-[13px] leading-5 font-bold text-panel">{grade}</span>;
 }
 
 export function SentChip() {
   return (
-    <span className="stamp shrink-0 text-[11px] leading-[16px] text-crayon">{t.library.sent}</span>
+    <span className="shrink-0 rounded-full bg-accent-soft px-2 text-[12px] leading-5 font-semibold text-accent">✓ {t.library.sent}</span>
   );
 }
 
@@ -25,12 +27,27 @@ export function metaLine(p: Project): string {
   return [t.style[p.meta.style], p.meta.area, p.meta.crag].filter(Boolean).join(' · ');
 }
 
-/** The wall preview, a small sheet of paper; `taped` sticks it into the notebook, slightly askew. */
-export function Thumb({ url, className, taped }: { url?: string; className: string; taped?: boolean }) {
+/** High point against the number of moves (0..1), or null when there is nothing to show yet. */
+export function progressOf(p: Project): { high: number; last: number; ratio: number } | null {
+  const last = lastMove(activeBeta(p));
+  const high = Math.min(logStats(p).highPoint ?? 0, last);
+  if (!last || !high) return null;
+  return { high, last, ratio: high / last };
+}
+
+/** A thin rust bar: how far up the route the climber has got. */
+export function ProgressBar({ ratio, className = '' }: { ratio: number; className?: string }) {
   return (
-    <span
-      className={`shrink-0 border-[1.5px] border-fg bg-paper shadow-[0_1px_3px_rgb(70_50_20/0.2)] ${taped ? 'taped -rotate-2' : 'overflow-hidden'} ${className}`}
-    >
+    <span className={`block h-1.5 overflow-hidden rounded-full bg-panel-2 ${className}`} aria-hidden>
+      <span className="block h-full rounded-full bg-rust" style={{ width: `${Math.round(ratio * 100)}%` }} />
+    </span>
+  );
+}
+
+/** The wall preview, a small rounded sheet of graph paper. */
+export function Thumb({ url, className }: { url?: string; className: string }) {
+  return (
+    <span className={`shrink-0 overflow-hidden rounded-[10px] border border-line bg-paper ${className}`}>
       {url && <img src={url} alt="" data-testid="thumb" className="size-full object-cover" draggable={false} />}
     </span>
   );
@@ -49,28 +66,36 @@ export function MoreButton({ project }: { project: Project }) {
   );
 }
 
-/** One row of the project list: tap opens the editor, ⋯ opens the project actions. */
+/** One project card: tap opens the wall, ⋯ opens the project actions. */
 export function ProjectCard({ project: p, thumbUrl }: { project: Project; thumbUrl?: string }) {
   const attempts = attemptCount(p);
+  const sent = projectStatus(p) === 'sent';
+  const progress = progressOf(p);
   return (
-    <li className="flex items-stretch border-b border-dashed border-fg/50">
+    <li className="card flex items-stretch">
       <button
         type="button"
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2.5 pl-1 text-left text-fg active:bg-panel-2"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-2.5 pl-2.5 text-left text-fg active:bg-panel-2"
         onClick={() => navigate.editor(p.id)}
       >
-        <Thumb url={thumbUrl} className="h-14 w-11" />
+        <Thumb url={thumbUrl} className="h-[68px] w-[54px]" />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-hand text-[20px] leading-tight font-bold">{p.meta.name}</span>
+            <span className="truncate font-serif text-[19px] leading-tight font-semibold">{p.meta.name}</span>
             <GradeChip grade={p.meta.grade} />
-            {projectStatus(p) === 'sent' && <SentChip />}
           </span>
-          <span className="block truncate font-type text-[13px] text-muted">{metaLine(p)}</span>
-          <span className="block truncate font-type text-xs text-muted">
-            {[attempts > 0 && t.library.attempts(attempts), `${t.library.updated} ${shortDate(p.updatedAt)}`]
-              .filter(Boolean)
-              .join(' · ')}
+          <span className="block truncate text-[13px] text-muted">{metaLine(p)}</span>
+          <span className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted">
+            {sent ? (
+              <SentChip />
+            ) : (
+              progress && <ProgressBar ratio={progress.ratio} className="w-20 shrink-0" />
+            )}
+            <span className="truncate">
+              {[attempts > 0 && t.library.attempts(attempts), `${t.library.updated} ${shortDate(p.updatedAt)}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
           </span>
         </span>
       </button>

@@ -15,7 +15,7 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
   };
   const group = (layer: 'tactics' | 'crux', kinds: readonly MarkerKind[]) => (
     <section className="flex flex-col gap-2">
-      <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.layer[layer]}</h3>
+      <h3 className="text-[13px] font-semibold text-muted">{t.layer[layer]}</h3>
       <div className="grid grid-cols-3 gap-2">
         {kinds.map((kind) => (
           <button
@@ -23,7 +23,7 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
             type="button"
             disabled={!isEditable(beta, layerOfMarker(kind))}
             onClick={() => pick(kind)}
-            className="min-h-11 border-[1.5px] border-fg px-2 font-label text-[14px] font-medium tracking-[0.08em] uppercase disabled:opacity-40"
+            className="min-h-11 rounded-xl border border-line bg-panel px-2 text-[14px] font-medium disabled:opacity-40"
             style={{ background: MARKER_COLOR[kind], color: MARKER_TEXT[kind] }}
           >
             {t.marker[kind]}

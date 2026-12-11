@@ -28,6 +28,7 @@ export const en = {
     updated: 'Updated',
     build: 'Version',
     broken: (n: number) => (n === 1 ? '1 project could not be read: check your backups.' : `${n} projects could not be read: check your backups.`),
+    search: 'Search routes and crags',
     filterAll: 'All',
     filterOpen: 'Projecting',
     filterSent: 'Sent',

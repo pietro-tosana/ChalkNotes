@@ -56,10 +56,10 @@ export function DiaryBar({ project }: { project: Project }) {
         </div>
       ) : (
         <div className="flex items-center gap-1.5">
-          <IconButton label={t.log.exit} onClick={() => setDiary(null)} className="border-2 border-line bg-panel-2">
+          <IconButton label={t.log.exit} onClick={() => setDiary(null)} className="rounded-xl bg-panel-2">
             <CloseIcon />
           </IconButton>
-          <IconButton label={t.log.openJournal} onClick={() => void openJournal(project.id)} className="border-2 border-line bg-panel-2">
+          <IconButton label={t.log.openJournal} onClick={() => void openJournal(project.id)} className="rounded-xl bg-panel-2">
             <BookIcon />
           </IconButton>
           <Button variant="danger" onClick={() => setDiary({ step: 'pick' })} className="min-h-12 flex-1 text-base">

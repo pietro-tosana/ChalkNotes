@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
-import { cragOf, distinctTags, filterProjects, groupByPlace, monthKey, projectStatus, recentSessions, totals } from './overview';
+import { cragOf, distinctTags, filterProjects, groupByPlace, matchesQuery, monthKey, projectStatus, recentSessions, totals } from './overview';
 import type { Attempt, Project, Session } from './types';
 
 const attempt = (result: Attempt['result']): Attempt => ({ id: crypto.randomUUID(), at: '', result, betaId: 'b' });
@@ -57,5 +57,17 @@ describe('overview', () => {
     expect(totals(all, '2026-12')).toEqual({ projects: 4, sent: 1, attempts: 3, days: 2 });
     expect(totals(all, '2026-11')).toEqual({ projects: 4, sent: 0, attempts: 2, days: 1 });
     expect(monthKey(new Date(2026, 0, 9))).toBe('2026-01');
+  });
+});
+
+describe('matchesQuery', () => {
+  const p = newProject({ name: 'Bimbalùna', style: 'lead', grade: '7b+', area: 'Arco', crag: 'Massone' });
+  it('matches every word in any field, ignoring case and accents', () => {
+    expect(matchesQuery(p, '')).toBe(true);
+    expect(matchesQuery(p, 'bimbaluna')).toBe(true);
+    expect(matchesQuery(p, 'massone 7b')).toBe(true);
+    expect(matchesQuery(p, 'ARCO  bimba')).toBe(true);
+    expect(matchesQuery(p, 'finale')).toBe(false);
+    expect(matchesQuery(p, 'arco finale')).toBe(false);
   });
 });

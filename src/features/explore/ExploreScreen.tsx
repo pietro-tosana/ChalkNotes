@@ -27,10 +27,10 @@ export function ExploreScreen({ list }: { list: Project[] }) {
         <section>
           <SectionTitle>{t.explore.places}</SectionTitle>
           {!tagged ? (
-            <p className="font-type text-[14px] text-muted">{t.explore.noPlaces}</p>
+            <p className="text-[14px] text-muted">{t.explore.noPlaces}</p>
           ) : (
             <div className="flex flex-col gap-4">
-              <p className="font-type text-[13px] text-muted">{t.explore.placesHint}</p>
+              <p className="text-[13px] text-muted">{t.explore.placesHint}</p>
               {areas.map((area) => (
                 <div key={area.name || '-'}>
                   <button
@@ -38,10 +38,10 @@ export function ExploreScreen({ list }: { list: Project[] }) {
                     onClick={() => open({ area: area.name, crag: null })}
                     className="flex min-h-11 w-full items-center gap-2 text-left"
                   >
-                    <PinIcon className="size-5 shrink-0 text-crayon" />
-                    <span className="min-w-0 flex-1 truncate font-hand text-[24px] leading-tight font-bold">{area.name || t.explore.noArea}</span>
-                    <span className="font-type text-[13px] text-muted">{t.explore.count(area.projects.length)}</span>
-                    <ChevronRightIcon className="size-4 shrink-0 text-fg" />
+                    <PinIcon className="size-5 shrink-0 text-rust" />
+                    <span className="min-w-0 flex-1 truncate font-serif text-[22px] leading-tight font-semibold">{area.name || t.explore.noArea}</span>
+                    <span className="text-[13px] text-muted">{t.explore.count(area.projects.length)}</span>
+                    <ChevronRightIcon className="size-4 shrink-0 text-muted" />
                   </button>
                   <ul className="grid grid-cols-2 gap-2" aria-label={area.name || t.explore.noArea}>
                     {area.crags.map((crag) => (
@@ -49,11 +49,11 @@ export function ExploreScreen({ list }: { list: Project[] }) {
                         <button
                           type="button"
                           onClick={() => open({ area: area.name, crag: crag.name })}
-                          className="flex h-full min-h-11 w-full flex-col gap-0.5 border-[1.5px] border-fg bg-paper p-3 text-left shadow-[2px_2px_0_rgb(31_42_60/0.15)] active:bg-panel-2"
+                          className="flex h-full min-h-11 w-full flex-col gap-0.5 card p-3 text-left active:bg-panel-2"
                         >
-                          <span className="truncate font-hand text-[19px] leading-tight font-bold">{crag.name || t.explore.noCrag}</span>
-                          <span className="font-type text-[13px] text-muted">{t.explore.count(crag.projects.length)}</span>
-                          <span className="line-clamp-2 font-type text-[13px] text-muted">
+                          <span className="truncate text-[16px] leading-tight font-semibold">{crag.name || t.explore.noCrag}</span>
+                          <span className="text-[13px] text-muted">{t.explore.count(crag.projects.length)}</span>
+                          <span className="line-clamp-2 text-[13px] text-muted">
                             {crag.projects.map((p) => [p.meta.name, p.meta.grade].filter(Boolean).join(' ')).join(', ')}
                           </span>
                         </button>
@@ -66,13 +66,13 @@ export function ExploreScreen({ list }: { list: Project[] }) {
           )}
         </section>
 
-        <section className="border-[1.5px] border-dashed border-fg/60 p-4">
+        <section className="card p-4">
           <div className="flex items-center gap-2">
-            <CompassIcon className="size-5 text-fg" />
-            <h2 className="flex-1 font-hand text-[19px] font-bold">{t.explore.communityTitle}</h2>
-            <span className="stamp text-[11px] text-crayon">{t.explore.soon}</span>
+            <CompassIcon className="size-5 text-accent" />
+            <h2 className="flex-1 font-serif text-[19px] font-semibold">{t.explore.communityTitle}</h2>
+            <span className="rounded-full bg-rust-soft px-2.5 py-1 text-[12px] font-semibold text-rust">{t.explore.soon}</span>
           </div>
-          <p className="mt-2 font-type text-[13px] text-muted">{t.explore.communityText}</p>
+          <p className="mt-2 text-[13px] text-muted">{t.explore.communityText}</p>
         </section>
       </div>
     </>

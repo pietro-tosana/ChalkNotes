@@ -66,7 +66,7 @@ export function FallSheet({ project }: { project: Project }) {
           />
         )}
         <section className="flex flex-col gap-2">
-          <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.log.reason}</h3>
+          <h3 className="text-[13px] font-semibold text-muted">{t.log.reason}</h3>
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.log.reason}>
             {FALL_REASONS.map((r) => (
               <button
@@ -76,7 +76,7 @@ export function FallSheet({ project }: { project: Project }) {
                 aria-checked={reason === r}
                 onClick={() => setReason(reason === r ? undefined : r)}
                 className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
-                  reason === r ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg'
+                  reason === r ? 'border-accent bg-accent text-on-accent' : 'border-line bg-panel text-fg'
                 }`}
               >
                 {t.log.reasons[r]}
@@ -85,7 +85,7 @@ export function FallSheet({ project }: { project: Project }) {
           </div>
         </section>
         <label className="flex flex-col gap-1">
-          <span className="flex justify-between font-label text-[13px] font-medium tracking-[0.16em] uppercase">
+          <span className="flex justify-between text-[13px] font-semibold text-muted">
             {t.log.note}
             <span className="text-sm text-muted tabular-nums">
               {note.length}/{NOTE_MAX}
@@ -96,7 +96,7 @@ export function FallSheet({ project }: { project: Project }) {
             maxLength={NOTE_MAX}
             value={note}
             placeholder={t.log.notePlaceholder}
-            className="rounded-xl border-[1.5px] border-fg bg-paper p-3 text-fg placeholder:text-muted"
+            className="rounded-xl border border-line bg-paper p-3 text-fg placeholder:text-muted"
             onChange={(e) => setNote(e.target.value)}
           />
         </label>

@@ -58,7 +58,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
         {item.type === 'node' && (
           <>
             <section className="flex flex-col gap-2">
-              <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.item.limb}</h3>
+              <h3 className="text-[13px] font-semibold text-muted">{t.item.limb}</h3>
               <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label={t.item.limb}>
                 {LIMBS.map((limb) => (
                   <button
@@ -68,8 +68,8 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                     aria-checked={item.node.limb === limb}
                     aria-label={t.limb[limb]}
                     onClick={() => edit((p) => updateNode(p, item.node.id, { limb }))}
-                    className={`flex min-h-11 flex-col items-center justify-center border-[1.5px] font-label text-[11px] font-medium tracking-[0.06em] uppercase ${
-                      item.node.limb === limb ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel'
+                    className={`flex min-h-11 flex-col items-center justify-center rounded-xl border text-[11px] font-medium ${
+                      item.node.limb === limb ? 'border-accent bg-accent text-on-accent' : 'border-line bg-panel'
                     }`}
                   >
                     <LimbIcon limb={limb} />
@@ -79,7 +79,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
               </div>
             </section>
             <section className="flex flex-col gap-2">
-              <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.item.hold}</h3>
+              <h3 className="text-[13px] font-semibold text-muted">{t.item.hold}</h3>
               <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={t.item.hold}>
                 {holdsFor(item.node.limb).map((hold) => (
                   <button
@@ -88,15 +88,15 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                     role="radio"
                     aria-checked={item.node.hold === hold}
                     onClick={() => edit((p) => updateNode(p, item.node.id, { hold }))}
-                    className={`flex min-h-16 flex-col items-center justify-center gap-0.5 border-[1.5px] px-0.5 font-label text-[11px] leading-tight font-medium tracking-[0.04em] uppercase ${
-                      item.node.hold === hold ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg'
+                    className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 text-[11px] leading-tight font-medium ${
+                      item.node.hold === hold ? 'border-accent bg-accent-soft font-semibold text-accent ring-1 ring-accent' : 'border-line bg-panel text-fg'
                     }`}
                   >
                     <HoldGlyph
                       hold={hold}
                       size={30}
-                      color={item.node.hold === hold ? 'var(--color-on-accent)' : `var(--color-limb-${item.node.limb[0] === 'L' ? 'l' : 'r'})`}
-                      paper={item.node.hold === hold ? 'var(--color-accent)' : 'var(--color-paper)'}
+                      color={`var(--color-limb-${item.node.limb[0] === 'L' ? 'l' : 'r'})`}
+                      paper={item.node.hold === hold ? 'var(--color-accent-soft)' : 'var(--color-panel)'}
                     />
                     {t.hold[hold]}
                   </button>
@@ -127,7 +127,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
         )}
 
         <label className="flex flex-col gap-1">
-          <span className="flex justify-between font-label text-[13px] font-medium tracking-[0.16em] uppercase">
+          <span className="flex justify-between text-[13px] font-semibold text-muted">
             {t.item.note}
             <span className="text-sm text-muted tabular-nums">
               {note?.length ?? 0}/{NOTE_MAX}
@@ -138,7 +138,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
             maxLength={NOTE_MAX}
             value={note ?? ''}
             placeholder={t.item.notePlaceholder}
-            className="ruled border-[1.5px] border-fg bg-paper px-3 py-1 font-note text-[22px] leading-[30px] text-limb-l placeholder:text-muted/70"
+            className="rounded-xl border border-line bg-paper px-3 py-2 font-serif text-[17px] leading-relaxed text-fg/85 italic placeholder:font-sans placeholder:not-italic placeholder:text-muted/70"
             onFocus={beginBatch}
             onBlur={endBatch}
             onChange={(e) => setNote(e.target.value)}

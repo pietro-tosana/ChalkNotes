@@ -7,7 +7,7 @@ const base = (props: SVGProps<SVGSVGElement>) => ({
   viewBox: '0 0 24 24',
   fill: 'none',
   stroke: 'currentColor',
-  strokeWidth: 2.25,
+  strokeWidth: 2,
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   'aria-hidden': true,
@@ -27,6 +27,21 @@ export const PencilIcon = (p: SVGProps<SVGSVGElement>) => (
 export const BackIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M15 5l-7 7 7 7" />
+  </svg>
+);
+/** The wall: a rock face with a route of holds. */
+export const WallIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M5 21l2-7-1-5 3-6h7l2 5-1 6 2 7" />
+    <circle cx="10" cy="15" r="1" />
+    <circle cx="13" cy="11" r="1" />
+    <circle cx="11.5" cy="7" r="1" />
+  </svg>
+);
+export const SearchIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M20 20l-4.2-4.2" />
   </svg>
 );
 export const CloseIcon = (p: SVGProps<SVGSVGElement>) => (

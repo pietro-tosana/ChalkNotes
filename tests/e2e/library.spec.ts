@@ -24,7 +24,8 @@ test('create, persist, edit and delete a project', async ({ page }) => {
   await createProject(page, 'Bimbaluna', '7b+');
   await expect(page).toHaveURL(/#\/p\//);
   await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
-  await expect(page.getByText('7b+ · Lead · Massone')).toBeVisible();
+  await expect(page.getByText('7b+', { exact: true })).toBeVisible();
+  await expect(page.getByText('Lead · Arco · Massone')).toBeVisible();
 
   // Persisted across a reload.
   await page.reload();
@@ -114,7 +115,9 @@ test('grade from the scale of the style, area and crag as tags', async ({ page }
   await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Massone');
   await dialog.getByLabel('Area', { exact: true }).fill('arco');
   await dialog.getByRole('button', { name: 'Create and open' }).click();
-  await expect(page.getByText('7A+ · Boulder · Massone')).toBeVisible();
+  await expect(page).toHaveURL(/#\/p\//);
+  await expect(page.getByText('7A+', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Boulder · \w+ · Massone$/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();

@@ -41,14 +41,14 @@ export function ProfileScreen({ list }: { list: Project[] }) {
     <>
       <ScreenHeader title={t.profile.title} />
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-        <section className="flex items-center gap-3 pt-1">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-[1.5px] border-fg bg-paper text-fg">
+        <section className="card flex items-center gap-3 p-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
             <UserIcon />
           </span>
           <label className="min-w-0 flex-1">
-            <span className="block font-label text-[12px] font-medium tracking-[0.16em] text-fg uppercase">{t.profile.name}</span>
+            <span className="block text-[13px] font-semibold text-muted">{t.profile.name}</span>
             <input
-              className="block min-h-11 w-full border-0 border-b-[1.5px] border-fg bg-transparent px-1 font-hand text-[22px] text-fg placeholder:text-muted/60 focus:outline-none"
+              className="block min-h-11 w-full border-0 border-b border-line bg-transparent px-0.5 font-serif text-[22px] font-semibold text-fg placeholder:font-normal placeholder:text-muted/60 focus:border-accent focus:outline-none"
               value={name ?? stored ?? ''}
               placeholder={t.profile.namePlaceholder}
               maxLength={40}
@@ -59,7 +59,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
                 void uiState.setProfileName(e.target.value.trim() ? e.target.value : '');
               }}
             />
-            <span className="mt-1 block font-type text-xs text-muted">{t.profile.nameHint}</span>
+            <span className="mt-1 block text-xs text-muted">{t.profile.nameHint}</span>
           </label>
         </section>
 
@@ -75,7 +75,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
 
         <section>
           <SectionTitle>{t.profile.stats}</SectionTitle>
-          <div className="grid grid-cols-2 gap-y-2 [&>*:nth-child(odd)]:border-l-0 [&>*:nth-child(odd)]:pl-0" data-testid="profile-stats">
+          <div className="grid grid-cols-2 gap-2" data-testid="profile-stats">
             <Stat label={t.profile.projects} value={all.projects} />
             <Stat label={t.profile.sent} value={all.sent} />
             <Stat label={t.profile.attempts} value={all.attempts} />
@@ -85,7 +85,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
 
         <section>
           <SectionTitle>{t.profile.backup}</SectionTitle>
-          <p className="mb-2 font-type text-[13px] text-muted">{t.profile.backupHint}</p>
+          <p className="mb-2 text-[13px] text-muted">{t.profile.backupHint}</p>
           <Button block onClick={startImport}>
             <DownloadIcon />
             {t.io.import}
@@ -94,7 +94,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
 
         <section>
           <SectionTitle>{t.profile.storage}</SectionTitle>
-          <div className="border-[1.5px] border-fg bg-paper px-3 py-2 font-type text-[13px]">
+          <div className="card px-4 py-3 text-[14px]">
             <p className={storage?.persisted === false ? 'text-fg' : 'text-muted'}>
               {storage?.persisted === true
                 ? t.profile.persisted
@@ -106,12 +106,12 @@ export function ProfileScreen({ list }: { list: Project[] }) {
           </div>
         </section>
 
-        <section className="border-[1.5px] border-dashed border-fg/60 p-4">
+        <section className="card p-4">
           <div className="flex items-center gap-2">
-            <h2 className="flex-1 font-hand text-[19px] font-bold">{t.profile.account}</h2>
-            <span className="stamp text-[11px] text-crayon">{t.explore.soon}</span>
+            <h2 className="flex-1 font-serif text-[19px] font-semibold">{t.profile.account}</h2>
+            <span className="rounded-full bg-rust-soft px-2.5 py-1 text-[12px] font-semibold text-rust">{t.explore.soon}</span>
           </div>
-          <p className="mt-2 font-type text-[13px] text-muted">{t.profile.accountText}</p>
+          <p className="mt-2 text-[13px] text-muted">{t.profile.accountText}</p>
         </section>
 
         <p className="text-center text-xs text-muted" data-testid="build-id">
@@ -121,7 +121,6 @@ export function ProfileScreen({ list }: { list: Project[] }) {
     </>
   );
 }
-
 
 function formatSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
