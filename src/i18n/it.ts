@@ -144,10 +144,13 @@ export const it: Strings = {
   } satisfies Record<Limb, string>,
   hold: {
     generic: 'Generica',
+    jug: 'Maniglia',
     crimp: 'Tacca',
     sloper: 'Svaso',
     pinch: 'Pinza',
     pocket: 'Buco',
+    'two-finger-pocket': 'Bidito',
+    'three-finger-pocket': 'Tridito',
     sidepull: 'Verticale',
     undercling: 'Rovescio',
     smear: 'Spalmo',

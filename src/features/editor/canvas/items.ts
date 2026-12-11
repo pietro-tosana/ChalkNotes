@@ -7,6 +7,8 @@ export const SIZE = {
   handR: 15,
   foot: 28,
   footStroke: 5,
+  /** A typed hold is drawn as its symbol, this wide. */
+  glyph: 50,
   ring: 23,
   /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
   hit: 48,
@@ -22,26 +24,32 @@ export const SIZE = {
  */
 export const NODE_WORLD_R = 25;
 export const MIN_NODE_FACTOR = 0.55;
-/** Below this factor the hold-type badges are hidden: their text would be unreadable. */
-export const BADGE_MIN_FACTOR = 0.85;
 
 export function nodeFactor(scale: number): number {
   return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
 }
 
 export const LIMB_COLOR: Record<Limb, string> = {
-  LH: '#2f7bff',
-  LF: '#2f7bff',
-  RH: '#ff7a00',
-  RF: '#ff7a00',
+  LH: '#1f5fbf',
+  LF: '#1f5fbf',
+  RH: '#e8731a',
+  RF: '#e8731a',
 };
 
+/** Marker tags, printed like topo labels: tactics on paper, the crux in pencil red, notes highlighted. */
 export const MARKER_COLOR: Record<Marker['kind'], string> = {
-  clip: '#3ddc84',
-  rest: '#3ddc84',
-  breath: '#7fd1ff',
-  fall: '#ff5a5f',
-  note: '#ffd23f',
+  clip: '#fdfaf2',
+  rest: '#fdfaf2',
+  breath: '#dbe8f7',
+  fall: '#c43d2b',
+  note: '#f1d27a',
+};
+export const MARKER_TEXT: Record<Marker['kind'], string> = {
+  clip: '#1f2a3c',
+  rest: '#1f2a3c',
+  breath: '#1f2a3c',
+  fall: '#ffffff',
+  note: '#1f2a3c',
 };
 
 export interface Hit {
@@ -74,6 +82,32 @@ export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number
     consider({ type: 'marker', id: m.id, layer: m.layer }, { x: c.x, y: c.y - SIZE.markerLift / scale });
   }
   return best;
+}
+
+/**
+ * The selected item, if the world point is within its hit radius. Only a selected item
+ * can be dragged (an unselected one under the finger pans the wall, so a pan that starts
+ * on a hold never moves it by mistake). It wins over a nearer unselected item.
+ */
+export function selectedHit(
+  beta: Beta,
+  aspectRatio: number,
+  p: Point,
+  scale: number,
+  selection: { type: 'node' | 'marker'; id: ID } | null,
+): Hit | null {
+  if (!selection) return null;
+  const radius = SIZE.hit / 2 / scale;
+  if (selection.type === 'node') {
+    const n = beta.nodes.find((x) => x.id === selection.id);
+    if (!n || !getLayer(beta, 'movement').visible) return null;
+    const c = toWorld(n.pos, aspectRatio);
+    return Math.hypot(c.x - p.x, c.y - p.y) <= radius ? { type: 'node', id: n.id, layer: 'movement' } : null;
+  }
+  const m = beta.markers.find((x) => x.id === selection.id);
+  if (!m || !getLayer(beta, m.layer).visible) return null;
+  const c = toWorld(m.pos, aspectRatio);
+  return Math.hypot(c.x - p.x, c.y - (p.y + SIZE.markerLift / scale)) <= radius ? { type: 'marker', id: m.id, layer: m.layer } : null;
 }
 
 /** Segment between two node centers, trimmed so the arrow starts and ends at the node edges. */

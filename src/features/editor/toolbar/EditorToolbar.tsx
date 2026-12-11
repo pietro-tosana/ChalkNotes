@@ -24,7 +24,7 @@ export type SheetName = 'background' | 'layers' | 'markers' | 'item';
 const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 
 const toggleCls = (on: boolean) =>
-  on ? 'border-accent bg-accent text-accent-ink' : 'border-transparent bg-panel-2 text-chalk';
+  on ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg';
 
 export function hideBar(hidden: boolean) {
   useUi.getState().setBarHidden(hidden);
@@ -61,10 +61,10 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
   };
 
   return (
-    <nav className="pb-safe-tab flex flex-col gap-1.5 border-t border-line bg-panel px-1.5 pt-1.5" aria-label={t.tools.label}>
+    <nav className="pb-safe-tab flex flex-col gap-1.5 border-t-2 border-fg bg-panel-2 px-1.5 pt-1.5" aria-label={t.tools.label}>
       {item ? (
         <div className="flex items-center gap-1" data-testid="inspector">
-          <p className="min-w-0 flex-1 truncate pl-2 text-[15px] font-semibold">
+          <p className="min-w-0 flex-1 truncate pl-2 font-hand text-[18px] font-bold">
             {item.type === 'node'
               ? [t.limb[item.node.limb], t.item.moveShort(item.node.move), item.node.hold !== 'generic' && t.hold[item.node.hold]]
                   .filter(Boolean)
@@ -115,7 +115,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
                 aria-pressed={on}
                 disabled={!movementOn}
                 onClick={() => toggle({ type: 'node', limb })}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-0.5 text-[11px] leading-tight font-semibold disabled:opacity-40 ${toggleCls(on)}`}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 border-[1.5px] px-0.5 font-label text-[11px] leading-tight font-medium tracking-[0.06em] uppercase disabled:opacity-40 ${toggleCls(on)}`}
               >
                 <LimbIcon limb={limb} size={18} />
                 {t.limb[limb]}
@@ -129,7 +129,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           aria-label={t.tools.sameMove}
           disabled={!movementOn}
           onClick={() => setSameMove(!sameMove)}
-          className={`min-h-12 w-12 rounded-xl border-2 text-[11px] leading-tight font-semibold disabled:opacity-40 ${toggleCls(sameMove)}`}
+          className={`min-h-12 w-12 border-[1.5px] font-label text-[11px] leading-tight font-medium tracking-[0.04em] uppercase disabled:opacity-40 ${toggleCls(sameMove)}`}
         >
           {t.tools.sameMoveShort}
         </button>
@@ -139,7 +139,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           aria-expanded={toolsOpen}
           aria-controls="editor-tools"
           onClick={() => setToolsOpen(!toolsOpen)}
-          className={`flex min-h-12 w-12 items-center justify-center rounded-xl border-2 ${toggleCls(toolsOpen)}`}
+          className={`flex min-h-12 w-12 items-center justify-center border-[1.5px] ${toggleCls(toolsOpen)}`}
         >
           <SlidersIcon className="size-5" />
         </button>
@@ -154,7 +154,7 @@ function ToolButton({ on, onClick, icon, label }: { on: boolean; onClick: () => 
       type="button"
       aria-pressed={on || undefined}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-1 rounded-xl border-2 px-1 text-[13px] font-semibold [&>svg]:size-4 [&>svg]:shrink-0 ${toggleCls(on)}`}
+      className={`flex min-h-11 items-center justify-center gap-1 border-[1.5px] px-1 font-label text-[12px] font-medium tracking-[0.06em] uppercase [&>svg]:size-4 [&>svg]:shrink-0 ${toggleCls(on)}`}
     >
       {icon}
       <span className="truncate">{label}</span>

@@ -52,9 +52,9 @@ export function PlaybackBar({ project }: { project: Project }) {
 
   return (
     <nav className="pb-safe flex flex-col gap-2 border-t border-line bg-panel px-2 pt-2" aria-label={t.playback.label}>
-      <div className="h-1.5 overflow-hidden rounded-full bg-panel-2" aria-hidden>
+      <div className="h-2 overflow-hidden border border-fg bg-paper" aria-hidden>
         <div
-          className="h-full rounded-full bg-accent transition-[width] duration-300"
+          className="h-full bg-crayon transition-[width] duration-300"
           style={{ width: total ? `${((index + 1) / total) * 100}%` : '0%' }}
         />
       </div>
@@ -106,7 +106,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           aria-label={playing ? t.playback.pause : atEnd && total > 1 ? t.playback.replay : t.playback.play}
           disabled={!total}
           onClick={toggle}
-          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-accent text-accent-ink active:brightness-90 disabled:opacity-40"
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-accent text-on-accent active:brightness-90 disabled:opacity-40"
         >
           {playing ? <PauseIcon /> : atEnd && total > 1 ? <ReplayIcon /> : <PlayIcon />}
         </button>
@@ -122,7 +122,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           type="button"
           aria-label={`${t.playback.speed}: ${t.playback.speeds[speed]}`}
           onClick={nextSpeed}
-          className="min-h-11 min-w-20 rounded-xl border-2 border-line bg-panel-2 px-2 text-sm font-semibold"
+          className="min-h-11 min-w-20 border-[1.5px] border-fg bg-panel px-2 text-sm font-semibold"
         >
           {t.playback.speeds[speed]}
         </button>

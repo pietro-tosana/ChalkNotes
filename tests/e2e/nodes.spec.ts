@@ -89,7 +89,7 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await expect(page.getByTestId('canvas')).toHaveAttribute('data-nodes', '2');
 });
 
-test('drag a placed hold straight away, without selecting it first, and undo it', async ({ page }) => {
+test('an unselected hold pans the wall; tap it first to drag it, then undo', async ({ page }) => {
   const { canvas, at, tap } = await openNewProject(page);
   await page.getByRole('button', { name: 'Left hand' }).click();
   await tap(0.3, 0.6);
@@ -99,20 +99,31 @@ test('drag a placed hold straight away, without selecting it first, and undo it'
   await page.getByRole('button', { name: 'Deselect' }).click();
   await expect(canvas).toHaveAttribute('data-nodes', '2');
 
-  // Grab the unselected hand and move it: it follows the finger and gets selected.
-  const from = at(0.3, 0.6);
+  // A drag that starts on an unselected hold pans the wall: the hold stays where it is on the wall.
+  const vx = Number(await canvas.getAttribute('data-vx'));
+  const start = at(0.3, 0.6);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, start.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(inspector(page)).toHaveCount(0);
+  await expect.poll(async () => Number(await canvas.getAttribute('data-vx'))).toBeCloseTo(vx + 40, 0);
+
+  // Tap the hold (it moved with the wall) to select it: now it follows the finger.
+  const from = { x: start.x + 40, y: start.y };
+  await page.mouse.click(from.x, from.y);
+  await expect(inspector(page)).toContainText('Left hand');
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x + 50, from.y - 70, { steps: 6 });
   await page.mouse.up();
-  await expect(inspector(page)).toContainText('Left hand');
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(from.x, from.y);
   await expect(inspector(page)).toHaveCount(0);
   await page.mouse.click(from.x + 50, from.y - 70);
   await expect(inspector(page)).toContainText('Left hand');
 
-  // A marker (a pin: its head sits 22 px above the point) can be grabbed the same way.
+  // A marker (a pin: its head sits 22 px above the point) works the same way once selected.
   await page.getByRole('button', { name: 'Deselect' }).click();
   await openTools(page);
   await page.getByRole('button', { name: 'Markers' }).click();
@@ -121,11 +132,12 @@ test('drag a placed hold straight away, without selecting it first, and undo it'
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Rest' }).click(); // disarm
   const pin = at(0.7, 0.3);
+  await page.mouse.click(pin.x, pin.y - 22);
+  await expect(inspector(page)).toContainText('Rest');
   await page.mouse.move(pin.x, pin.y - 22);
   await page.mouse.down();
   await page.mouse.move(pin.x - 40, pin.y + 40, { steps: 6 });
   await page.mouse.up();
-  await expect(inspector(page)).toContainText('Rest');
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.mouse.click(pin.x - 40, pin.y + 40);
   await expect(inspector(page)).toContainText('Rest');

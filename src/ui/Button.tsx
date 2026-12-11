@@ -3,10 +3,11 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink font-semibold active:brightness-90',
-  secondary: 'bg-panel-2 text-chalk border border-line active:bg-line',
-  ghost: 'bg-transparent text-chalk active:bg-panel-2',
-  danger: 'bg-danger text-ink font-semibold active:brightness-90',
+  primary:
+    'bg-accent text-on-accent font-label font-medium uppercase tracking-[0.12em] shadow-[3px_3px_0_rgb(31_42_60/0.25)] active:translate-x-px active:translate-y-px active:shadow-none',
+  secondary: 'bg-panel text-fg border-[1.5px] border-fg active:bg-panel-2',
+  ghost: 'bg-transparent text-fg active:bg-panel-2',
+  danger: 'bg-danger text-on-accent font-label font-medium uppercase tracking-[0.12em] active:brightness-90',
 };
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -40,7 +41,7 @@ export function IconButton({ label, className = '', children, ...rest }: IconBut
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-chalk select-none active:bg-panel-2 [&>svg]:size-[22px] ${className}`}
+      className={`inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-fg select-none active:bg-panel-2 [&>svg]:size-[22px] ${className}`}
       {...rest}
     >
       {children}

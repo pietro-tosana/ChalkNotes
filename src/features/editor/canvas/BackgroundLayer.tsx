@@ -6,11 +6,12 @@ import { boxSize, photoRect } from '../../../model/geometry';
 import type { Background, BlueprintStyle, PhotoSource } from '../../../model/types';
 import { useImageElement } from './useImageElement';
 
+/** The blueprint is a sheet of graph paper: cream with faint blue ruling and an ink frame. */
 export const BLUEPRINT_COLORS = {
-  paper: '#0e1a2c',
-  minor: '#24406a',
-  major: '#3a669f',
-  frame: '#5b8fd6',
+  paper: '#fdfaf2',
+  minor: '#dbe3ee',
+  major: '#a9bcd6',
+  frame: '#1f2a3c',
 } as const;
 
 /**
@@ -34,7 +35,7 @@ export function BackgroundLayer({ background, onReady }: { background: Backgroun
       <Rect
         width={box.width}
         height={box.height}
-        stroke={showPhoto ? '#ffffff55' : BLUEPRINT_COLORS.frame}
+        stroke={showPhoto ? '#1f2a3c' : BLUEPRINT_COLORS.frame}
         strokeWidth={1.5}
         strokeScaleEnabled={false}
       />

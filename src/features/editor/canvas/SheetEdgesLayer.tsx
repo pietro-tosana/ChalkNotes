@@ -7,8 +7,8 @@ import { BLUEPRINT_COLORS } from './BackgroundLayer';
 import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-const ACCENT = '#ffd23f';
-const INK = '#0b0d10';
+const ACCENT = '#c43d2b';
+const INK = '#1f2a3c';
 
 /** Grip pill drawn just outside each extendable edge (screen px). */
 const GRIP = { long: 44, short: 6, gap: 10 } as const;
@@ -97,7 +97,7 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
       />
       {len > 24 * k && (
         <Group x={cx - (LABEL.w / 2) * k} y={cy - (LABEL.h / 2) * k}>
-          <Rect width={LABEL.w * k} height={LABEL.h * k} cornerRadius={8 * k} fill={armed ? ACCENT : '#161a20'} />
+          <Rect width={LABEL.w * k} height={LABEL.h * k} cornerRadius={8 * k} fill={armed ? ACCENT : INK} />
           <Text
             text={`${arrow} ${armed ? t.bg.releaseToAdd : t.bg.pullToAdd}`}
             width={LABEL.w * k}
@@ -107,7 +107,7 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
             fontSize={15 * k}
             fontStyle="bold"
             fontFamily={FONT}
-            fill={armed ? INK : '#f4f6f8'}
+            fill="#fdfaf2"
           />
         </Group>
       )}

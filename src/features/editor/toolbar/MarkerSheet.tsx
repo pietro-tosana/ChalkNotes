@@ -3,7 +3,7 @@ import type { Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
-import { MARKER_COLOR } from '../canvas/items';
+import { MARKER_COLOR, MARKER_TEXT } from '../canvas/items';
 
 /** Picks the marker that the next taps on the wall will place. */
 export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose: () => void; project: Project }) {
@@ -15,7 +15,7 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
   };
   const group = (layer: 'tactics' | 'crux', kinds: readonly MarkerKind[]) => (
     <section className="flex flex-col gap-2">
-      <h3 className="text-base font-semibold">{t.layer[layer]}</h3>
+      <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.layer[layer]}</h3>
       <div className="grid grid-cols-3 gap-2">
         {kinds.map((kind) => (
           <button
@@ -23,8 +23,8 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
             type="button"
             disabled={!isEditable(beta, layerOfMarker(kind))}
             onClick={() => pick(kind)}
-            className="min-h-11 rounded-xl border-2 border-line px-2 text-base font-semibold text-ink disabled:opacity-40"
-            style={{ background: MARKER_COLOR[kind] }}
+            className="min-h-11 border-[1.5px] border-fg px-2 font-label text-[14px] font-medium tracking-[0.08em] uppercase disabled:opacity-40"
+            style={{ background: MARKER_COLOR[kind], color: MARKER_TEXT[kind] }}
           >
             {t.marker[kind]}
           </button>

@@ -57,10 +57,13 @@ const betaNodeSchema = z.object({
   limb: z.enum(['LH', 'RH', 'LF', 'RF']),
   hold: z.enum([
     'generic',
+    'jug',
     'crimp',
     'sloper',
     'pinch',
     'pocket',
+    'two-finger-pocket',
+    'three-finger-pocket',
     'sidepull',
     'undercling',
     'smear',

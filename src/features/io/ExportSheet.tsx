@@ -109,7 +109,7 @@ function ExportSection({
 }) {
   const shareable = prepared.status === 'ready' && canShareFile(prepared.file);
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-line bg-panel-2 p-3" aria-label={title}>
+    <section className="flex flex-col gap-2 border-[1.5px] border-fg bg-paper p-3" aria-label={title}>
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="text-sm text-muted">{hint}</p>
       {prepared.status === 'preparing' && (

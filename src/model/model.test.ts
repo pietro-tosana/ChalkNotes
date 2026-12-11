@@ -147,3 +147,16 @@ describe('migration v3 → v4', () => {
     expect(parseProject(JSON.parse(JSON.stringify(tagged))).meta.area).toBe('Arco');
   });
 });
+
+describe('migration v4 → v5', () => {
+  it('keeps every node and hold type as it is and accepts the new hold types', () => {
+    const v5 = newProject({ name: 'Bimbaluna', style: 'lead', grade: '7b+', crag: 'Massone' });
+    v5.betas[0]!.nodes.push({ id: 'n', limb: 'LH', hold: 'pocket', pos: { x: 0.5, y: 0.5 }, move: 1, createdAt: '1' });
+    const v4 = { ...JSON.parse(JSON.stringify(v5)), schemaVersion: 4 };
+    expect(parseProject(v4)).toEqual(v5);
+    for (const hold of ['jug', 'two-finger-pocket', 'three-finger-pocket'] as const) {
+      const p = { ...v5, betas: [{ ...v5.betas[0]!, nodes: [{ ...v5.betas[0]!.nodes[0]!, hold }] }] };
+      expect(parseProject(p).betas[0]!.nodes[0]!.hold).toBe(hold);
+    }
+  });
+});

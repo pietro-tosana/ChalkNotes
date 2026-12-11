@@ -63,7 +63,7 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
 
         {bg.mode === 'blueprint' && (
           <section className="flex flex-col gap-2">
-            <h3 className="text-base font-semibold">{t.bg.pattern}</h3>
+            <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.bg.pattern}</h3>
             <Segmented
               label={t.bg.pattern}
               value={bg.blueprint.pattern}
@@ -75,14 +75,14 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
 
         {bg.mode === 'blueprint' && (
           <section className="flex flex-col gap-1" aria-label={t.bg.extend}>
-            <h3 className="text-base font-semibold">{t.bg.extend}</h3>
+            <h3 className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.bg.extend}</h3>
             <p className="text-sm text-muted">{photo ? t.bg.extendNoPhoto : t.bg.extendHint}</p>
           </section>
         )}
 
         {bg.mode === 'photo' && photo && (
           <section className="flex flex-col gap-4">
-            <label className="flex min-h-11 items-center justify-between gap-3 text-base font-semibold">
+            <label className="flex min-h-11 items-center justify-between gap-3 font-label text-[13px] font-medium tracking-[0.16em] uppercase">
               {t.bg.grayscale}
               <input
                 type="checkbox"
@@ -128,7 +128,7 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
 function Slider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="flex justify-between text-base font-semibold">
+      <span className="flex justify-between font-label text-[13px] font-medium tracking-[0.16em] uppercase">
         {label}
         <span className="tabular-nums">{value > 0 ? `+${value}` : value}</span>
       </span>

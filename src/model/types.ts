@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 4 as const;
+export const SCHEMA_VERSION = 5 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -143,10 +143,13 @@ export type Limb = 'LH' | 'RH' | 'LF' | 'RF';
 
 export type HoldType =
   | 'generic' // default: place first, choose the type later
+  | 'jug' // maniglia (v5)
   | 'crimp' // tacca
   | 'sloper' // svaso
   | 'pinch' // pinza
-  | 'pocket' // bidito / tasca
+  | 'pocket' // buco
+  | 'two-finger-pocket' // bidito (v5)
+  | 'three-finger-pocket' // tridito (v5)
   | 'sidepull' // verticale / laterale
   | 'undercling' // rovescio
   | 'smear' // spalmo / appoggio (feet)
