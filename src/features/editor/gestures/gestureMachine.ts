@@ -1,3 +1,4 @@
+import type { Side } from '../../../model/extend';
 import { clampScale, screenToWorld, type Point, type ScaleLimits, type Viewport } from '../../../model/geometry';
 
 /**
@@ -5,8 +6,12 @@ import { clampScale, screenToWorld, type Point, type ScaleLimits, type Viewport 
  *
  * - 1 pointer: moving more than `tapSlop` screen px turns it into a pan; otherwise
  *   lifting it is a tap (fired on pointer up, never on down).
- * - 1 pointer that went down on the selected item (`target`) drags it instead of
+ * - 1 pointer that went down on an editable item (`target`) drags it instead of
  *   panning, relative to where the finger started.
+ * - 1 pointer that went down on an extendable sheet edge (`edges`) and leaves the
+ *   slop moving mostly outwards stretches the sheet like a rubber band (`stretch`);
+ *   the view adds a sheet on release if the pull was long enough. Any other
+ *   direction is a normal pan.
  * - 2 pointers: pinch-zoom + pan always wins and cancels any pending tap or drag
  *   (`dragCancel`: the view puts the item back where it was).
  * - After a pinch, the finger that stays down keeps panning, and no tap can fire
@@ -24,7 +29,7 @@ export interface GestureConfig {
 export const DEFAULT_TAP_SLOP = 8;
 
 export type GestureEvent =
-  | { type: 'down'; id: number; p: Point; target?: string }
+  | { type: 'down'; id: number; p: Point; target?: string; edges?: readonly Side[] }
   | { type: 'move'; id: number; p: Point }
   | { type: 'up'; id: number; p: Point }
   | { type: 'cancel'; id: number };
@@ -36,12 +41,17 @@ export type GestureEffect =
   /** Screen-px offset from where the drag started. */
   | { type: 'drag'; target: string; dx: number; dy: number }
   | { type: 'dragEnd'; target: string }
-  | { type: 'dragCancel'; target: string };
+  | { type: 'dragCancel'; target: string }
+  /** Screen px the sheet edge is pulled outwards (≥ 0). */
+  | { type: 'stretch'; side: Side; pull: number }
+  | { type: 'stretchEnd'; side: Side; pull: number }
+  | { type: 'stretchCancel'; side: Side };
 
 export type GestureState =
   | { kind: 'idle' }
-  | { kind: 'press'; id: number; start: Point; target?: string }
+  | { kind: 'press'; id: number; start: Point; target?: string; edges?: readonly Side[] }
   | { kind: 'drag'; id: number; start: Point; last: Point; target: string }
+  | { kind: 'stretch'; id: number; start: Point; last: Point; side: Side; pull: number }
   | { kind: 'pan'; id: number; start: Point; startViewport: Viewport; viewport: Viewport }
   | {
       kind: 'pinch';
@@ -76,6 +86,33 @@ function startPinch(a: { id: number; p: Point }, b: { id: number; p: Point }, vi
   };
 }
 
+/** Outward unit normal of each sheet edge, in screen space. */
+export const OUTWARD: Record<Side, Point> = {
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
+const outward = (side: Side, start: Point, p: Point) =>
+  (p.x - start.x) * OUTWARD[side].x + (p.y - start.y) * OUTWARD[side].y;
+
+/** The edge the finger pulls away from: the movement must be mostly outwards. */
+export function pulledEdge(edges: readonly Side[], start: Point, p: Point): Side | null {
+  const d = Math.hypot(p.x - start.x, p.y - start.y);
+  let best: Side | null = null;
+  let bestOut = 0;
+  for (const side of edges) {
+    const out = outward(side, start, p);
+    // Mostly outwards: within 45° of the normal.
+    if (out > bestOut && out >= d * Math.SQRT1_2) {
+      best = side;
+      bestOut = out;
+    }
+  }
+  return best;
+}
+
 function startPan(id: number, p: Point, viewport: Viewport): GestureState {
   return { kind: 'pan', id, start: p, startViewport: viewport, viewport };
 }
@@ -88,7 +125,9 @@ export function step(state: GestureState, e: GestureEvent, viewport: Viewport, c
 
   switch (state.kind) {
     case 'idle':
-      if (e.type === 'down') return { state: { kind: 'press', id: e.id, start: e.p, target: e.target }, effects: [] };
+      if (e.type === 'down') {
+        return { state: { kind: 'press', id: e.id, start: e.p, target: e.target, edges: e.edges }, effects: [] };
+      }
       return same;
 
     case 'press':
@@ -99,6 +138,11 @@ export function step(state: GestureState, e: GestureEvent, viewport: Viewport, c
         if (state.target) {
           const drag: GestureState = { kind: 'drag', id: state.id, start: state.start, last: e.p, target: state.target };
           return step(drag, e, viewport, config);
+        }
+        const side = state.edges && pulledEdge(state.edges, state.start, e.p);
+        if (side) {
+          const stretch: GestureState = { kind: 'stretch', id: state.id, start: state.start, last: e.p, side, pull: 0 };
+          return step(stretch, e, viewport, config);
         }
         const pan = startPan(state.id, state.start, viewport);
         return step(pan, e, viewport, config);
@@ -122,6 +166,25 @@ export function step(state: GestureState, e: GestureEvent, viewport: Viewport, c
       }
       if (e.type === 'up') return { state: idle, effects: [{ type: 'dragEnd', target: state.target }] };
       return { state: idle, effects: [{ type: 'dragCancel', target: state.target }] };
+    }
+
+    case 'stretch': {
+      if (e.type === 'down') {
+        return {
+          state: startPinch({ id: state.id, p: state.last }, { id: e.id, p: e.p }, viewport),
+          effects: [{ type: 'stretchCancel', side: state.side }],
+        };
+      }
+      if (e.id !== state.id) return same;
+      if (e.type === 'move') {
+        const pull = Math.max(0, outward(state.side, state.start, e.p));
+        return { state: { ...state, last: e.p, pull }, effects: [{ type: 'stretch', side: state.side, pull }] };
+      }
+      if (e.type === 'up') {
+        const pull = Math.max(0, outward(state.side, state.start, e.p));
+        return { state: idle, effects: [{ type: 'stretchEnd', side: state.side, pull }] };
+      }
+      return { state: idle, effects: [{ type: 'stretchCancel', side: state.side }] };
     }
 
     case 'pan': {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import { addMarker, addNode, activeBeta } from './edit';
-import { canExtend, extendSheet } from './extend';
-import { boxSize, toWorld } from './geometry';
+import { canExtend, extendSheet, extensionSize, viewportAfterExtend, type Side } from './extend';
+import { boxSize, toWorld, type Viewport } from './geometry';
 import { parseProject } from './migrations';
 
 function sample() {
@@ -58,5 +58,34 @@ describe('extendSheet', () => {
     for (let i = 0; i < 30; i++) q = extendSheet(q, 'top');
     expect(q.background.aspectRatio).toBeGreaterThanOrEqual(0.1);
     expect(canExtend(q, 'top')).toBe(false);
+  });
+});
+
+describe('viewportAfterExtend', () => {
+  const screen = (q: { x: number; y: number }, ratio: number, v: Viewport) => {
+    const w = toWorld(q, ratio);
+    return { x: w.x * v.scale + v.x, y: w.y * v.scale + v.y };
+  };
+
+  it.each<Side>(['top', 'bottom', 'left', 'right'])('keeps nodes still on screen when extending %s', (side) => {
+    const p = sample();
+    const v = { x: 12, y: -40, scale: 0.37 };
+    const q = extendSheet(p, side);
+    const v2 = viewportAfterExtend(v, p, side);
+    for (const [a, b] of [
+      [activeBeta(p).nodes[0]!.pos, activeBeta(q).nodes[0]!.pos],
+      [activeBeta(p).markers[0]!.pos, activeBeta(q).markers[0]!.pos],
+    ] as const) {
+      const s1 = screen(a, p.background.aspectRatio, v);
+      const s2 = screen(b, q.background.aspectRatio, v2);
+      expect(s2.x).toBeCloseTo(s1.x);
+      expect(s2.y).toBeCloseTo(s1.y);
+    }
+  });
+
+  it('the strip is 15 cells tall or 10 cells wide', () => {
+    const p = sample(); // cell = 50 world units
+    expect(extensionSize(p, 'bottom')).toBeCloseTo(750);
+    expect(extensionSize(p, 'left')).toBeCloseTo(500);
   });
 });

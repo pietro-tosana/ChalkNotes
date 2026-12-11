@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Side } from '../../../model/extend';
 import { screenToWorld } from '../../../model/geometry';
 import { idle, step, type GestureEffect, type GestureEvent, type GestureState } from './gestureMachine';
 
@@ -21,7 +22,13 @@ function run(events: GestureEvent[], start: GestureState = idle) {
   return { state, effects, viewport };
 }
 
-const down = (id: number, x: number, y: number, target?: string): GestureEvent => ({ type: 'down', id, p: { x, y }, target });
+const down = (id: number, x: number, y: number, target?: string, edges?: Side[]): GestureEvent => ({
+  type: 'down',
+  id,
+  p: { x, y },
+  target,
+  edges,
+});
 const move = (id: number, x: number, y: number): GestureEvent => ({ type: 'move', id, p: { x, y } });
 const up = (id: number, x: number, y: number): GestureEvent => ({ type: 'up', id, p: { x, y } });
 
@@ -91,7 +98,7 @@ describe('gestureMachine', () => {
     if (r.state.kind === 'pinch') expect(r.state.viewport).toEqual({ x: 50, y: 0, scale: 1 });
   });
 
-  it('a press on the selected item drags it, relative to the start', () => {
+  it('a press on an item drags it, relative to the start', () => {
     const r = run([down(1, 100, 100, 'n1'), move(1, 105, 100), move(1, 130, 90), up(1, 130, 90)]);
     expect(r.effects).toEqual([
       { type: 'drag', target: 'n1', dx: 30, dy: -10 },
@@ -100,7 +107,7 @@ describe('gestureMachine', () => {
     expect(r.viewport).toEqual(v0);
   });
 
-  it('a short press on the selected item is still a tap', () => {
+  it('a short press on an item is still a tap', () => {
     const r = run([down(1, 100, 100, 'n1'), up(1, 102, 100)]);
     expect(r.effects).toEqual([{ type: 'tap', p: { x: 102, y: 100 } }]);
   });
@@ -114,5 +121,54 @@ describe('gestureMachine', () => {
   it('a cancelled drag puts the item back', () => {
     const r = run([down(1, 100, 100, 'n1'), move(1, 140, 100), { type: 'cancel', id: 1 }]);
     expect(r.effects.at(-1)).toEqual({ type: 'dragCancel', target: 'n1' });
+  });
+});
+
+describe('gestureMachine: sheet edges', () => {
+  it('pulling a sheet edge outwards stretches it, and reports the pull on release', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom']), move(1, 102, 520), move(1, 110, 600), up(1, 110, 620)]);
+    expect(r.effects).toEqual([
+      { type: 'stretch', side: 'bottom', pull: 20 },
+      { type: 'stretch', side: 'bottom', pull: 100 },
+      { type: 'stretchEnd', side: 'bottom', pull: 120 },
+    ]);
+    expect(r.viewport).toEqual(v0);
+  });
+
+  it('moving inwards from an edge is a normal pan', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom']), move(1, 100, 470), up(1, 100, 470)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'commit', viewport: { x: 0, y: -30, scale: 1 } });
+  });
+
+  it('moving along an edge is a normal pan', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom']), move(1, 140, 505), up(1, 140, 505)]);
+    expect(r.effects.some((e) => e.type === 'stretch')).toBe(false);
+    expect(r.effects.at(-1)?.type).toBe('commit');
+  });
+
+  it('at a corner the edge pulled the most wins', () => {
+    const r = run([down(1, 400, 500, undefined, ['bottom', 'right']), move(1, 430, 510)]);
+    expect(r.effects).toEqual([{ type: 'stretch', side: 'right', pull: 30 }]);
+  });
+
+  it('pushing back past the start clamps the pull to 0', () => {
+    const r = run([down(1, 100, 100, undefined, ['top']), move(1, 100, 60), move(1, 100, 130)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'stretch', side: 'top', pull: 0 });
+  });
+
+  it('a second finger cancels the stretch and pinches', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom']), move(1, 100, 560), down(2, 300, 300)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'stretchCancel', side: 'bottom' });
+    expect(r.state.kind).toBe('pinch');
+  });
+
+  it('an item under the finger wins over the edge', () => {
+    const r = run([down(1, 100, 500, 'n1', ['bottom']), move(1, 100, 560)]);
+    expect(r.effects).toEqual([{ type: 'drag', target: 'n1', dx: 0, dy: 60 }]);
+  });
+
+  it('a short press on an edge is still a tap', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom']), up(1, 100, 503)]);
+    expect(r.effects).toEqual([{ type: 'tap', p: { x: 100, y: 503 } }]);
   });
 });

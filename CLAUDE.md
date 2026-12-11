@@ -65,7 +65,11 @@ tests/e2e/      Playwright specs (mobile viewport)
   node goes back to where it was).
 - 1 pointer: a move over 8 px of screen distance is a pan, otherwise it is a tap, which
   fires on pointer **up**.
-- A node can be dragged only when it is already selected, and the drag is relative.
+- 1 pointer that goes down on an editable node or marker and moves drags it (and selects it).
+  The drag is relative and one drag is one undo step. Pan from an empty spot or with 2 fingers.
+- 1 pointer that goes down within 32 px of an extendable blueprint edge and moves mostly outwards
+  stretches the sheet like a rubber band; releasing after 72 px adds a strip (`extendSheet`)
+  and the view is moved so the existing drawing stays still. Other directions pan.
 - Node hit areas are ≥ 44 px on screen at any zoom (size = base / scale).
 - During a gesture, write the Konva stage transform directly. Commit to the store only on
   gesture end.

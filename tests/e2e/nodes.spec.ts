@@ -88,6 +88,57 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await expect(page.getByTestId('canvas')).toHaveAttribute('data-nodes', '2');
 });
 
+test('drag a placed hold straight away, without selecting it first, and undo it', async ({ page }) => {
+  const { canvas, at, tap } = await openNewProject(page);
+  await page.getByRole('button', { name: 'Mano SX' }).click();
+  await tap(0.3, 0.6);
+  await page.getByRole('button', { name: 'Piede DX' }).click();
+  await tap(0.6, 0.8);
+  await page.getByRole('button', { name: 'Piede DX' }).click(); // disarm
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await expect(canvas).toHaveAttribute('data-nodes', '2');
+
+  // Grab the unselected hand and move it: it follows the finger and gets selected.
+  const from = at(0.3, 0.6);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 50, from.y - 70, { steps: 6 });
+  await page.mouse.up();
+  await expect(inspector(page)).toContainText('Mano SX');
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.mouse.click(from.x, from.y);
+  await expect(inspector(page)).toHaveCount(0);
+  await page.mouse.click(from.x + 50, from.y - 70);
+  await expect(inspector(page)).toContainText('Mano SX');
+
+  // A marker (a pin: its head sits 22 px above the point) can be grabbed the same way.
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Marker' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Riposo' }).click();
+  await tap(0.7, 0.3);
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.getByRole('button', { name: 'Riposo' }).click(); // disarm
+  const pin = at(0.7, 0.3);
+  await page.mouse.move(pin.x, pin.y - 22);
+  await page.mouse.down();
+  await page.mouse.move(pin.x - 40, pin.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect(inspector(page)).toContainText('Riposo');
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await page.mouse.click(pin.x - 40, pin.y + 40);
+  await expect(inspector(page)).toContainText('Riposo');
+  await page.getByRole('button', { name: 'Deseleziona' }).click();
+
+  // One undo per drag: back through the marker drag, the marker, then the hand drag.
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await expect(canvas).toHaveAttribute('data-markers', '0');
+  await page.getByRole('button', { name: 'Annulla' }).click();
+  await expect(canvas).toHaveAttribute('data-nodes', '2');
+  await page.mouse.click(from.x, from.y);
+  await expect(inspector(page)).toContainText('Mano SX');
+});
+
 test('markers and layers', async ({ page }) => {
   const { canvas, tap } = await openNewProject(page);
   await page.getByRole('button', { name: 'Marker' }).click();
