@@ -98,6 +98,25 @@ const betaSchema = z.object({
   numbering: z.enum(['auto', 'manual']),
 });
 
+const attemptSchema = z.object({
+  id,
+  at: isoDate,
+  result: z.enum(['fall', 'send']),
+  betaId: id,
+  fellAtNodeId: id.optional(),
+  fellAtMove: moveNumber.optional(),
+  reason: z.enum(['foot-slip', 'missed-hold', 'pump', 'sequence', 'head', 'other']).optional(),
+  note: optText,
+});
+
+const sessionSchema = z.object({
+  id,
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startedAt: isoDate,
+  note: optText,
+  attempts: z.array(attemptSchema),
+});
+
 export const projectSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
@@ -108,6 +127,7 @@ export const projectSchema = z
     background: backgroundSchema,
     betas: z.array(betaSchema).min(1),
     activeBetaId: id,
+    sessions: z.array(sessionSchema),
   })
   .refine((p) => p.betas.some((b) => b.id === p.activeBetaId), {
     message: 'activeBetaId does not match any beta',

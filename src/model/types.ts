@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 2 as const;
+export const SCHEMA_VERSION = 3 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -53,8 +53,9 @@ export interface Project {
    */
   betas: Beta[];
   activeBetaId: ID;
-  // [F2] sessions?: Session[]  (Attempt { fellAtNodeId?: ID; reason?: string })
-  // [Brainstorm] conditions?, pitches?
+  /** v3: climbing days on this project, oldest first. */
+  sessions: Session[];
+  // [Brainstorm] conditions? (per session), pitches?
 }
 
 /* ─────────────────────────── Background ─────────────────────────── */
@@ -187,6 +188,40 @@ export interface CruxMarker extends MarkerBase {
 }
 
 export type Marker = TacticalMarker | CruxMarker;
+
+/* ─────────────────────────── Sessions and attempts (v3) ─────────────────────────── */
+
+/** One climbing day on the project. At most one session per local calendar day. */
+export interface Session {
+  id: ID;
+  /** Local calendar day, "YYYY-MM-DD": the key that groups attempts by day. */
+  day: string;
+  startedAt: ISODate;
+  note?: string;
+  /** Oldest first: "Tentativo 4" is attempts[3]. */
+  attempts: Attempt[];
+}
+
+export type AttemptResult = 'fall' | 'send';
+
+export type FallReason = 'foot-slip' | 'missed-hold' | 'pump' | 'sequence' | 'head' | 'other';
+
+export interface Attempt {
+  id: ID;
+  at: ISODate;
+  result: AttemptResult;
+  /** Beta that was being tried. */
+  betaId: ID;
+  /**
+   * Hold the climber fell from: the stable link. The move number is derived from
+   * it, so renumbering the moves keeps the attempt right.
+   */
+  fellAtNodeId?: ID;
+  /** Move number when the attempt was logged: used only if that node is deleted. */
+  fellAtMove?: number;
+  reason?: FallReason;
+  note?: string;
+}
 
 /* ─────────────────────────── Export file ─────────────────────────── */
 

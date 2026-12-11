@@ -28,7 +28,7 @@ src/app/        shell, hash router, PWA registration
 src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
-src/features/   library/, editor/{canvas,gestures,toolbar,playback}, io/
+src/features/   library/, editor/{canvas,gestures,toolbar,playback,diary}, io/
 src/ui/         small shared components
 src/i18n/       UI strings (Italian only for the MVP, all strings live in it.ts)
 tests/e2e/      Playwright specs (mobile viewport)
@@ -48,8 +48,11 @@ tests/e2e/      Playwright specs (mobile viewport)
 5. Photo adjustments (grayscale/contrast/brightness) are non-destructive parameters.
 6. The move sequence and the per-limb arrows are **derived** (`src/model/sequence.ts`),
    never stored.
-7. Transient UI state (viewport, selection, armed tool) is not part of the document.
-8. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
+7. Sessions and attempts (v3) live in `Project.sessions`, one session per local day
+   (`src/model/log.ts`). A fall points at the hold (`fellAtNodeId`); its move number is
+   derived from the node, `fellAtMove` is only the fallback if the node is deleted.
+8. Transient UI state (viewport, selection, armed tool) is not part of the document.
+9. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
 
 ## UX rules (crag ergonomics)
 
@@ -80,6 +83,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
   can be edited, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
+- The attempt log ("Diario") is another read-only mode (`uiStore.diary`): a tap edits
+  nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
 
 ## Persistence
 

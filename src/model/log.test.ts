@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { cloneWithNewIds } from './copy';
+import { newProject } from './defaults';
+import { activeBeta, addNode, deleteNode } from './edit';
+import { addAttempt, attemptCount, attemptMove, dayKey, deleteAttempt, sessionOfDay, updateAttempt } from './log';
+import { migrate, parseProject } from './migrations';
+import type { Project } from './types';
+
+const morning = new Date(2026, 11, 11, 9, 30);
+const evening = new Date(2026, 11, 11, 22, 45);
+const nextDay = new Date(2026, 11, 12, 10, 0);
+
+function wall(): Project {
+  let p = newProject({ name: 'A', style: 'lead' });
+  p = addNode(p, 'LH', { x: 0.2, y: 0.8 }, false, 'a');
+  p = addNode(p, 'RH', { x: 0.5, y: 0.5 }, false, 'b');
+  p = addNode(p, 'LH', { x: 0.4, y: 0.2 }, false, 'c');
+  return p;
+}
+const fall = (p: Project, nodeId: string, move: number) => ({
+  result: 'fall' as const,
+  betaId: p.activeBetaId,
+  fellAtNodeId: nodeId,
+  fellAtMove: move,
+});
+
+describe('attempt log', () => {
+  it('uses the local calendar day', () => {
+    expect(dayKey(evening)).toBe('2026-12-11');
+    expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+
+  it('groups attempts of the same day in one session', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip', note: '  piede alto  ' }, morning, 't1');
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, evening, 't2');
+    p = addAttempt(p, fall(p, 'c', 3), nextDay, 't3');
+    expect(p.sessions.map((s) => [s.day, s.attempts.map((a) => a.id)])).toEqual([
+      ['2026-12-11', ['t1', 't2']],
+      ['2026-12-12', ['t3']],
+    ]);
+    expect(sessionOfDay(p, '2026-12-11')!.attempts[0]).toMatchObject({ reason: 'foot-slip', note: 'piede alto' });
+    expect(attemptCount(p)).toBe(3);
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+
+  it('keeps fall details only on falls', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), result: 'send', reason: 'pump' }, morning, 't1');
+    expect(p.sessions[0]!.attempts[0]).toEqual({ id: 't1', at: morning.toISOString(), result: 'send', betaId: p.activeBetaId });
+  });
+
+  it('follows the hold when moves are renumbered, falls back to the saved number', () => {
+    let p = addAttempt(wall(), fall(wall(), 'c', 3), morning, 't1');
+    p = deleteNode(p, 'a'); // auto numbering: c becomes move 2
+    const attempt = p.sessions[0]!.attempts[0]!;
+    expect(attemptMove(activeBeta(p), attempt)).toBe(2);
+    p = deleteNode(p, 'c');
+    expect(attemptMove(activeBeta(p), attempt)).toBe(3);
+  });
+
+  it('updates and deletes attempts, dropping empty sessions', () => {
+    let p = wall();
+    p = addAttempt(p, fall(p, 'b', 2), morning, 't1');
+    p = addAttempt(p, fall(p, 'b', 2), nextDay, 't2');
+    p = updateAttempt(p, 't1', { reason: 'pump', note: 'ghisa' });
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ reason: 'pump', note: 'ghisa' });
+    p = updateAttempt(p, 't1', { reason: undefined, note: '' });
+    expect(p.sessions[0]!.attempts[0]!.reason).toBeUndefined();
+    expect('note' in p.sessions[0]!.attempts[0]!).toBe(false);
+    expect(updateAttempt(p, 'nope', { reason: 'pump' })).toBe(p);
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-12']);
+    expect(deleteAttempt(p, 'nope')).toBe(p);
+  });
+
+  it('copies attempts with the copied beta and holds', () => {
+    let p = wall();
+    p = addAttempt(p, fall(p, 'b', 2), morning);
+    const copy = cloneWithNewIds(p);
+    const a = copy.sessions[0]!.attempts[0]!;
+    expect(a.betaId).toBe(copy.activeBetaId);
+    expect(attemptMove(activeBeta(copy), a)).toBe(2);
+    expect(activeBeta(copy).nodes.some((n) => n.id === a.fellAtNodeId)).toBe(true);
+    expect(a.id).not.toBe(p.sessions[0]!.attempts[0]!.id);
+  });
+});
+
+describe('migration v2 → v3', () => {
+  it('adds an empty attempt log', () => {
+    const v3 = wall();
+    const { sessions: _s, ...rest } = JSON.parse(JSON.stringify(v3)) as Project;
+    const v2 = { ...rest, schemaVersion: 2 };
+    expect(migrate(v2)).toMatchObject({ schemaVersion: 3, sessions: [] });
+    expect(parseProject(v2)).toEqual(v3);
+  });
+});

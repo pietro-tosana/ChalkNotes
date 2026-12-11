@@ -8,7 +8,7 @@ import { startAutosave, type Autosave } from '../../store/autosave';
 import { redo, undo, useDocument } from '../../store/documentStore';
 import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
-import { BackIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
+import { BackIcon, BookIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
@@ -16,6 +16,8 @@ import { EditorToolbar, type SheetName } from './toolbar/EditorToolbar';
 import { ItemSheet } from './toolbar/ItemSheet';
 import { LayersSheet } from './toolbar/LayersSheet';
 import { MarkerSheet } from './toolbar/MarkerSheet';
+import { DiaryBar } from './diary/DiaryBar';
+import { FallSheet } from './diary/FallSheet';
 import { PlaybackBar } from './playback/PlaybackBar';
 
 type LoadState = 'loading' | 'ready' | 'missing';
@@ -40,6 +42,8 @@ export function EditorScreen({ projectId }: { projectId: string }) {
   const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
   const saveError = useUi((s) => s.saveError);
   const playing = useUi((s) => s.playback !== null);
+  const logging = useUi((s) => s.diary !== null);
+  const setDiary = useUi((s) => s.setDiary);
   const close = () => setSheet(null);
 
   useEffect(() => {
@@ -115,6 +119,14 @@ export function EditorScreen({ projectId }: { projectId: string }) {
             <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
               <RedoIcon />
             </IconButton>
+            <IconButton
+              label={t.log.open}
+              aria-pressed={logging}
+              onClick={() => setDiary(logging ? null : { step: 'idle' })}
+              className={logging ? 'bg-accent text-accent-ink!' : ''}
+            >
+              <BookIcon />
+            </IconButton>
             <IconButton label={t.io.export} onClick={() => setSheet('export')}>
               <ShareIcon />
             </IconButton>
@@ -137,7 +149,14 @@ export function EditorScreen({ projectId }: { projectId: string }) {
 
       {state === 'ready' && project && (
         <>
-          {playing ? <PlaybackBar project={project} /> : <EditorToolbar project={project} onSheet={setSheet} />}
+          {playing ? (
+            <PlaybackBar project={project} />
+          ) : logging ? (
+            <DiaryBar project={project} />
+          ) : (
+            <EditorToolbar project={project} onSheet={setSheet} />
+          )}
+          <FallSheet project={project} />
           <BackgroundSheet open={sheet === 'background'} onClose={close} project={project} />
           <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
           <MarkerSheet open={sheet === 'markers'} onClose={close} project={project} />

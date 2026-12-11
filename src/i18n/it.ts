@@ -1,5 +1,5 @@
 import type { PlaybackSpeed } from '../model/playback';
-import type { ClimbStyle, CruxKind, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
 
 /** All UI strings. Italian only for the MVP; add en.ts with the same shape later. */
 export const t = {
@@ -187,6 +187,37 @@ export const t = {
     atStart: 'prima di partire',
     stepOf: (i: number, n: number) => `Passo ${i} di ${n}`,
     empty: 'Piazza almeno una mossa per usare il playback.',
+  },
+  log: {
+    open: 'Diario',
+    label: 'Diario dei tentativi',
+    exit: 'Esci dal diario',
+    today: 'Oggi',
+    count: (n: number) => (n === 0 ? 'nessun tentativo' : n === 1 ? '1 tentativo' : `${n} tentativi`),
+    empty: 'Scendi, tocca un pulsante: il tentativo è salvato.',
+    fall: 'Caduto',
+    send: { boulder: 'Top!', lead: 'Catena!' } satisfies Record<ClimbStyle, string>,
+    sent: { boulder: 'top!', lead: 'in catena!' } satisfies Record<ClimbStyle, string>,
+    pickHint: 'Tocca la presa dove sei caduto',
+    noHold: 'Senza presa',
+    cancel: 'Annulla',
+    fallTitle: (move?: number) => (move ? `Caduto sulla mossa ${move}` : 'Caduto'),
+    move: 'Mossa',
+    reason: 'Perché?',
+    reasons: {
+      'foot-slip': 'Piede scivolato',
+      'missed-hold': 'Presa mancata',
+      pump: 'Ghisa',
+      sequence: 'Sequenza sbagliata',
+      head: 'Testa',
+      other: 'Altro',
+    } satisfies Record<FallReason, string>,
+    note: 'Nota',
+    notePlaceholder: 'es. tallone scappato sul lancio',
+    save: 'Salva tentativo',
+    attempt: (n: number) => `Tentativo ${n}`,
+    fellAt: (move: number) => `caduto sulla mossa ${move}`,
+    fell: 'caduto',
   },
   pwa: {
     offlineReady: 'Pronta per l’uso offline.',

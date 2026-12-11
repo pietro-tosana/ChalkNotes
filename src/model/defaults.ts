@@ -57,6 +57,7 @@ export function newProject(meta: ProjectMeta): Project {
     background: defaultBackground(),
     betas: [beta],
     activeBetaId: beta.id,
+    sessions: [],
   };
 }
 
