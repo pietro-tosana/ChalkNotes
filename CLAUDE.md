@@ -82,8 +82,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   node goes back to where it was).
 - 1 pointer: a move over 8 px of screen distance is a pan, otherwise it is a tap, which
   fires on pointer **up**.
-- 1 pointer that goes down on an editable node or marker and moves drags it (and selects it).
-  The drag is relative and one drag is one undo step. Pan from an empty spot or with 2 fingers.
+- 1 pointer that goes down on the **selected** editable node or marker and moves drags it
+  (`selectedHit`). An unselected item under the finger pans like an empty spot: tap it first.
+  The drag is relative and one drag is one undo step.
 - 1 pointer that goes down within 32 px of an extendable blueprint edge and moves mostly outwards
   stretches the sheet like a rubber band; releasing after 72 px adds a strip (`extendSheet`)
   and the view is moved so the existing drawing stays still. Other directions pan.

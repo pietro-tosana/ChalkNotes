@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newBeta } from '../../../model/defaults';
 import type { Beta } from '../../../model/types';
-import { hitTest, MIN_NODE_FACTOR, nodeFactor, trimSegment } from './items';
+import { hitTest, MIN_NODE_FACTOR, nodeFactor, selectedHit, trimSegment } from './items';
 
 function beta(): Beta {
   const b = newBeta();
@@ -34,6 +34,26 @@ describe('hitTest', () => {
     const b = beta();
     b.layers = b.layers.map((l) => ({ ...l, visible: false }));
     expect(hitTest(b, 1, { x: 100, y: 100 }, 1)).toBeNull();
+  });
+});
+
+describe('selectedHit', () => {
+  it('only the selected item can be grabbed', () => {
+    expect(selectedHit(beta(), 1, { x: 100, y: 100 }, 1, null)).toBeNull();
+    expect(selectedHit(beta(), 1, { x: 100, y: 100 }, 1, { type: 'node', id: 'a' })?.id).toBe('a');
+    expect(selectedHit(beta(), 1, { x: 300, y: 300 }, 1, { type: 'node', id: 'a' })).toBeNull();
+  });
+
+  it('the selected item wins over a nearer unselected one', () => {
+    // 'b' is nearer to the finger, but 'a' is the one selected.
+    expect(selectedHit(beta(), 1, { x: 118, y: 100 }, 1, { type: 'node', id: 'a' })?.id).toBe('a');
+  });
+
+  it('markers are grabbed on their pin body, and not on a hidden layer', () => {
+    expect(selectedHit(beta(), 1, { x: 500, y: 478 }, 1, { type: 'marker', id: 'm' })?.id).toBe('m');
+    const b = beta();
+    b.layers = b.layers.map((l) => ({ ...l, visible: false }));
+    expect(selectedHit(b, 1, { x: 500, y: 478 }, 1, { type: 'marker', id: 'm' })).toBeNull();
   });
 });
 

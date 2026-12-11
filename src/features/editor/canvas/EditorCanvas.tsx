@@ -33,7 +33,7 @@ import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/d
 import { useUi } from '../../../store/uiStore';
 import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } from '../gestures/gestureMachine';
 import { BackgroundLayer } from './BackgroundLayer';
-import { hitTest } from './items';
+import { hitTest, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
 import { edgesAt, PULL_TO_ADD } from './sheetEdges';
 import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
@@ -245,13 +245,17 @@ export function EditorCanvas({ project }: { project: Project }) {
     [limits, setViewport],
   );
 
-  /** The item under the finger, if it may be dragged: it then drags instead of panning. */
+  /**
+   * The item under the finger, if it may be dragged: it then drags instead of panning.
+   * Only the selected item can be dragged; tap a hold first to select it.
+   */
   const dragTargetAt = (p: Point): string | undefined => {
-    const v = useUi.getState().viewport;
+    const ui = useUi.getState();
+    const v = ui.viewport;
     const doc = useDocument.getState().project;
     if (!v || !doc || readOnly()) return undefined;
     const b = activeBeta(doc);
-    const hit = hitTest(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale);
+    const hit = selectedHit(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale, ui.selection);
     return hit && isEditable(b, hit.layer) ? hit.id : undefined;
   };
 

@@ -6,7 +6,7 @@ import { clampScale, screenToWorld, type Point, type ScaleLimits, type Viewport 
  *
  * - 1 pointer: moving more than `tapSlop` screen px turns it into a pan; otherwise
  *   lifting it is a tap (fired on pointer up, never on down).
- * - 1 pointer that went down on an editable item (`target`) drags it instead of
+ * - 1 pointer that went down on the selected editable item (`target`) drags it instead of
  *   panning, relative to where the finger started.
  * - 1 pointer that went down on an extendable sheet edge (`edges`) and leaves the
  *   slop moving mostly outwards stretches the sheet like a rubber band (`stretch`);

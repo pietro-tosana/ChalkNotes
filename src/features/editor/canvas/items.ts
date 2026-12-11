@@ -76,6 +76,32 @@ export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number
   return best;
 }
 
+/**
+ * The selected item, if the world point is within its hit radius. Only a selected item
+ * can be dragged (an unselected one under the finger pans the wall, so a pan that starts
+ * on a hold never moves it by mistake). It wins over a nearer unselected item.
+ */
+export function selectedHit(
+  beta: Beta,
+  aspectRatio: number,
+  p: Point,
+  scale: number,
+  selection: { type: 'node' | 'marker'; id: ID } | null,
+): Hit | null {
+  if (!selection) return null;
+  const radius = SIZE.hit / 2 / scale;
+  if (selection.type === 'node') {
+    const n = beta.nodes.find((x) => x.id === selection.id);
+    if (!n || !getLayer(beta, 'movement').visible) return null;
+    const c = toWorld(n.pos, aspectRatio);
+    return Math.hypot(c.x - p.x, c.y - p.y) <= radius ? { type: 'node', id: n.id, layer: 'movement' } : null;
+  }
+  const m = beta.markers.find((x) => x.id === selection.id);
+  if (!m || !getLayer(beta, m.layer).visible) return null;
+  const c = toWorld(m.pos, aspectRatio);
+  return Math.hypot(c.x - p.x, c.y - (p.y + SIZE.markerLift / scale)) <= radius ? { type: 'marker', id: m.id, layer: m.layer } : null;
+}
+
 /** Segment between two node centers, trimmed so the arrow starts and ends at the node edges. */
 export function trimSegment(a: Point, b: Point, trim: number): [Point, Point] | null {
   const dx = b.x - a.x;
