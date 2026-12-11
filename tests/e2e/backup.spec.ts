@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { openTools } from './helpers';
 
 const photo = fileURLToPath(new URL('../../public/pwa-192.png', import.meta.url));
 
@@ -25,6 +26,7 @@ test('export a backup with its photo and import it back', async ({ page, browser
   const canvas = page.getByTestId('canvas');
   await expect(canvas.locator('canvas').first()).toBeVisible();
 
+  await openTools(page);
   await page.getByRole('button', { name: 'Sfondo' }).click();
   await page.getByTestId('photo-input').setInputFiles(photo);
   await expect(canvas).toHaveAttribute('data-mode', 'photo');

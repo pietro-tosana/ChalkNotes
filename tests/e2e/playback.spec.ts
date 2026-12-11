@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openTools } from './helpers';
 
 /** Project with 1: left hand (with a note), a clip after 1, 2: right hand. */
 async function sampleProject(page: Page) {
@@ -23,6 +24,7 @@ async function sampleProject(page: Page) {
   await page.getByRole('button', { name: 'Deseleziona' }).click();
   await page.getByRole('button', { name: 'Mano SX' }).click(); // disarm
 
+  await openTools(page);
   await page.getByRole('button', { name: 'Marker' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clip' }).click();
   await tap(0.45, 0.6);

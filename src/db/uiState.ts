@@ -3,6 +3,7 @@ import type { ID } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';
 
 const PROFILE_NAME_KEY = 'profile:name';
+const BAR_HIDDEN_KEY = 'editor:barHidden';
 const viewportKey = (projectId: ID) => `viewport:${projectId}`;
 
 function isViewport(v: unknown): v is Viewport {
@@ -19,6 +20,13 @@ export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
     },
     async setViewport(projectId: ID, viewport: Viewport): Promise<void> {
       await db.uiState.put({ key: viewportKey(projectId), value: viewport });
+    },
+    /** Editor bottom bar folded away (a preference for every project). */
+    async getBarHidden(): Promise<boolean> {
+      return (await db.uiState.get(BAR_HIDDEN_KEY))?.value === true;
+    },
+    async setBarHidden(hidden: boolean): Promise<void> {
+      await db.uiState.put({ key: BAR_HIDDEN_KEY, value: hidden });
     },
     /** The climber's name, local to this device until accounts exist (M6). */
     async getProfileName(): Promise<string> {

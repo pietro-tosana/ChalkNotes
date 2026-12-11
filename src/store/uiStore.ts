@@ -36,6 +36,12 @@ interface UiState {
   diary: Diary | null;
   /** Kept when playback stops, for the next one. */
   speed: PlaybackSpeed;
+  /** The row of secondary tools (markers, layers, background) above the limbs. */
+  toolsOpen: boolean;
+  /** Bottom bar folded away to a floating button (a preference kept in uiState). */
+  barHidden: boolean;
+  setToolsOpen: (v: boolean) => void;
+  setBarHidden: (v: boolean) => void;
   setViewport: (v: Viewport | null) => void;
   requestFit: () => void;
   setSaveError: (v: boolean) => void;
@@ -65,6 +71,10 @@ export const useUi = create<UiState>()((set) => ({
   playback: null,
   diary: null,
   speed: 'normal',
+  toolsOpen: false,
+  barHidden: false,
+  setToolsOpen: (toolsOpen) => set({ toolsOpen }),
+  setBarHidden: (barHidden) => set({ barHidden }),
   setViewport: (viewport) => set({ viewport }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   setSaveError: (saveError) => set({ saveError }),
@@ -83,5 +93,14 @@ export const useUi = create<UiState>()((set) => ({
         : { diary, selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null },
     ),
   reset: () =>
-    set({ viewport: null, saveError: false, tool: null, selection: null, sameMove: false, playback: null, diary: null }),
+    set({
+      viewport: null,
+      saveError: false,
+      tool: null,
+      selection: null,
+      sameMove: false,
+      playback: null,
+      diary: null,
+      toolsOpen: false,
+    }),
 }));

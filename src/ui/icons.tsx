@@ -162,3 +162,20 @@ export const ChevronDownIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M5 9l7 7 7-7" />
   </svg>
 );
+export const SlidersIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </svg>
+);
+export const LayersIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />
+  </svg>
+);
+export const FlagIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </svg>
+);
