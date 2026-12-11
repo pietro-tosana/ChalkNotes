@@ -60,6 +60,16 @@ export function projectsRepo(db: ChalkNotesDB = defaultDb) {
       });
     },
 
+    /** Applies a pure edit to the stored project (screens outside the editor, e.g. the diary). */
+    async mutate(id: ID, fn: (p: Project) => Project): Promise<Project> {
+      return db.transaction('rw', db.projects, async () => {
+        const current = await this.get(id);
+        if (!current) throw new Error(`Project ${id} not found`);
+        const next = fn(current);
+        return next === current ? current : this.save(next);
+      });
+    },
+
     async exists(id: ID): Promise<boolean> {
       return (await db.projects.where('id').equals(id).count()) > 0;
     },

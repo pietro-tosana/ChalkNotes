@@ -25,6 +25,15 @@ describe('projectsRepo', () => {
     expect(b.meta.style).toBe('lead');
   });
 
+  it('applies a pure edit and skips the write when nothing changes', async () => {
+    const a = await repo.create({ name: 'A', style: 'boulder' });
+    const same = await repo.mutate(a.id, (p) => p);
+    expect(same.updatedAt).toBe(a.updatedAt);
+    const renamed = await repo.mutate(a.id, (p) => ({ ...p, meta: { ...p.meta, name: 'B' } }));
+    expect((await repo.get(a.id))?.meta.name).toBe('B');
+    expect(renamed.meta.name).toBe('B');
+  });
+
   it('updates metadata and bumps updatedAt', async () => {
     const a = await repo.create({ name: 'A', style: 'boulder' });
     await new Promise((r) => setTimeout(r, 5));

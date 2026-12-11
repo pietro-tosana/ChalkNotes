@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { JournalScreen } from '../features/journal/JournalScreen';
 import { PwaPrompt } from './PwaPrompt';
 import { useRoute } from './router';
 import { TabsShell } from './TabsShell';
@@ -12,8 +13,10 @@ export function App() {
     <>
       {route.name === 'editor' ? (
         <Suspense fallback={null}>
-          <EditorScreen key={route.projectId} projectId={route.projectId} />
+          <EditorScreen key={route.projectId} projectId={route.projectId} log={route.log} />
         </Suspense>
+      ) : route.name === 'journal' ? (
+        <JournalScreen key={route.projectId} projectId={route.projectId} />
       ) : (
         <TabsShell tab={route.tab} />
       )}

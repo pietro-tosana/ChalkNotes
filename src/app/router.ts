@@ -7,10 +7,14 @@ import { useSyncExternalStore } from 'react';
  *   #/progetti    → My projects tab
  *   #/esplora     → Explore tab
  *   #/profilo     → Profile tab
- *   #/p/<id>      → editor
+ *   #/p/<id>      → editor (#/p/<id>?registra opens it in attempt-log mode)
+ *   #/p/<id>/diario → the project's diary
  */
 export type TabName = 'home' | 'projects' | 'explore' | 'profile';
-export type Route = { name: 'tab'; tab: TabName } | { name: 'editor'; projectId: string };
+export type Route =
+  | { name: 'tab'; tab: TabName }
+  | { name: 'editor'; projectId: string; log: boolean }
+  | { name: 'journal'; projectId: string };
 
 export const TABS: readonly TabName[] = ['home', 'projects', 'explore', 'profile'];
 
@@ -22,8 +26,11 @@ const TAB_PATHS: Record<TabName, string> = {
 };
 
 export function parseHash(hash: string): Route {
-  const m = /^#\/p\/([^/?#]+)/.exec(hash);
-  if (m?.[1]) return { name: 'editor', projectId: decodeURIComponent(m[1]) };
+  const m = /^#\/p\/([^/?#]+)(\/diario)?(\?registra)?/.exec(hash);
+  if (m?.[1]) {
+    const projectId = decodeURIComponent(m[1]);
+    return m[2] ? { name: 'journal', projectId } : { name: 'editor', projectId, log: !!m[3] };
+  }
   const path = hash.replace(/[?].*$/, '').replace(/\/$/, '');
   const tab = TABS.find((t) => TAB_PATHS[t].replace(/\/$/, '') === path);
   return { name: 'tab', tab: tab ?? 'home' };
@@ -67,7 +74,10 @@ export const navigate = {
   },
   /** Back from the editor: the tab the project was opened from. */
   back: () => navigate.tab(lastTab()),
-  editor: (projectId: string) => {
-    window.location.hash = `#/p/${encodeURIComponent(projectId)}`;
+  editor: (projectId: string, opts?: { log?: boolean }) => {
+    window.location.hash = `#/p/${encodeURIComponent(projectId)}${opts?.log ? '?registra' : ''}`;
+  },
+  journal: (projectId: string) => {
+    window.location.hash = `#/p/${encodeURIComponent(projectId)}/diario`;
   },
 };

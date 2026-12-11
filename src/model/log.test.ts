@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, sessionOfDay, updateAttempt } from './log';
+import { addAttempt, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -119,5 +119,33 @@ describe('migration v2 → v3', () => {
     const v2 = { ...rest, schemaVersion: 2 };
     expect(migrate(v2, undefined, 3)).toMatchObject({ schemaVersion: 3, sessions: [] });
     expect(parseProject(v2)).toEqual(v3);
+  });
+});
+
+describe('day notes', () => {
+  it('starts the day with a note, keeps it with the attempts, removes an empty day', () => {
+    let p = wall();
+    p = setDayNote(p, '2026-12-11', 'condizioni perfette', morning, 's1');
+    expect(p.sessions).toEqual([
+      { id: 's1', day: '2026-12-11', startedAt: morning.toISOString(), note: 'condizioni perfette', attempts: [] },
+    ]);
+    p = addAttempt(p, fall(p, 'b', 2), evening, 't1');
+    expect(p.sessions).toHaveLength(1);
+    expect(sessionOfDay(p, '2026-12-11')?.attempts).toHaveLength(1);
+
+    // The day stays while it has a note, even without attempts.
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions).toHaveLength(1);
+    p = setDayNote(p, '2026-12-11', '   ');
+    expect(p.sessions).toEqual([]);
+    expect(setDayNote(p, '2026-12-11', '')).toBe(p);
+  });
+
+  it('clears the note of a day that has attempts without removing the day', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = setDayNote(p, '2026-12-11', 'ok');
+    p = setDayNote(p, '2026-12-11', '');
+    expect(p.sessions[0]).not.toHaveProperty('note');
+    expect(p.sessions[0]!.attempts).toHaveLength(1);
   });
 });
