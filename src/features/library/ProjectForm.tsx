@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { t } from '../../i18n/it';
+import { fitsScale, gradesFor } from '../../model/grades';
 import type { ClimbStyle, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
+import { ChevronDownIcon } from '../../ui/icons';
+import { canonicalTag, TagField } from '../../ui/TagField';
 
 const STYLES: ClimbStyle[] = ['boulder', 'lead'];
 
@@ -10,9 +13,9 @@ interface Props {
   open: boolean;
   /** Present when editing an existing project. */
   initial?: ProjectMeta;
-  /** Earlier values, offered as suggestions (typing on a phone at the crag is slow). */
+  /** Tags already used, offered as chips (typing on a phone at the crag is slow). */
+  knownAreas: string[];
   knownCrags: string[];
-  knownSectors: string[];
   onSubmit: (meta: ProjectMeta) => Promise<void>;
   onClose: () => void;
 }
@@ -23,15 +26,26 @@ export function ProjectForm(props: Props) {
   return <ProjectFormSheet {...props} />;
 }
 
-function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onClose }: Props) {
+function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }: Props) {
   const editing = initial !== undefined;
   const [name, setName] = useState(initial?.name ?? '');
   const [grade, setGrade] = useState(initial?.grade ?? '');
   const [style, setStyle] = useState<ClimbStyle>(initial?.style ?? 'boulder');
+  const [area, setArea] = useState(initial?.area ?? '');
   const [crag, setCrag] = useState(initial?.crag ?? '');
   const [sector, setSector] = useState(initial?.sector ?? '');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+
+  // A grade typed by hand before the picker existed stays selectable until changed.
+  const scale = gradesFor(style);
+  const legacy = grade && !scale.includes(grade) && grade === initial?.grade && style === initial.style ? grade : null;
+
+  const changeStyle = (next: ClimbStyle) => {
+    setStyle(next);
+    // 7b+ means nothing on the Fontainebleau scale: start again.
+    if (!fitsScale(grade, next)) setGrade('');
+  };
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -41,7 +55,14 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onClose
     }
     setBusy(true);
     try {
-      await onSubmit({ name, grade, style, crag, sector });
+      await onSubmit({
+        name,
+        grade,
+        style,
+        area: canonicalTag(area, knownAreas),
+        crag: canonicalTag(crag, knownCrags),
+        sector,
+      });
     } catch (err) {
       console.error(err);
       setError(t.errors.generic);
@@ -78,76 +99,61 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onClose
           {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
         </Field>
 
-        <fieldset>
-          <legend className={labelCls}>{t.form.style}</legend>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.form.style}>
-            {STYLES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={style === s}
-                onClick={() => setStyle(s)}
-                className={`min-h-11 rounded-xl border-2 px-2 text-[15px] font-semibold ${
-                  style === s ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
-                }`}
-              >
-                {t.style[s]}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <div className="grid grid-cols-[3fr_2fr] gap-3">
+          <fieldset>
+            <legend className={labelCls}>{t.form.style}</legend>
+            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t.form.style}>
+              {STYLES.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={style === s}
+                  onClick={() => changeStyle(s)}
+                  className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
+                    style === s ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
+                  }`}
+                >
+                  {t.style[s]}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
-        <Field label={t.form.grade}>
+          <Field label={t.form.grade}>
+            {/* Native select: iOS shows its wheel picker. */}
+            <span className="relative block">
+              <select className={`${inputCls} appearance-none pr-8 font-semibold`} value={grade} onChange={(e) => setGrade(e.target.value)}>
+                <option value="">{t.form.noGrade}</option>
+                {legacy && <option value={legacy}>{legacy}</option>}
+                {scale.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted" />
+            </span>
+          </Field>
+        </div>
+        <p className="-mt-3 text-xs text-muted">{style === 'boulder' ? t.form.scaleFont : t.form.scaleFrench}</p>
+
+        <TagField label={t.form.area} value={area} onChange={setArea} known={knownAreas} placeholder={t.form.areaPlaceholder} />
+        <TagField label={t.form.crag} value={crag} onChange={setCrag} known={knownCrags} placeholder={t.form.cragPlaceholder} />
+
+        <Field label={t.form.sector}>
           <input
             className={inputCls}
-            value={grade}
-            onChange={(e) => setGrade(e.target.value)}
-            placeholder={t.form.gradePlaceholder}
-            autoCapitalize="off"
+            value={sector}
+            onChange={(e) => setSector(e.target.value)}
+            placeholder={t.form.sectorPlaceholder}
             autoComplete="off"
-            enterKeyHint="next"
+            enterKeyHint="done"
           />
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t.form.crag}>
-            <input
-              className={inputCls}
-              value={crag}
-              onChange={(e) => setCrag(e.target.value)}
-              placeholder={t.form.cragPlaceholder}
-              list="known-crags"
-              autoComplete="off"
-              enterKeyHint="next"
-            />
-          </Field>
-          <Field label={t.form.sector}>
-            <input
-              className={inputCls}
-              value={sector}
-              onChange={(e) => setSector(e.target.value)}
-              placeholder={t.form.sectorPlaceholder}
-              list="known-sectors"
-              autoComplete="off"
-              enterKeyHint="done"
-            />
-          </Field>
-        </div>
-        <datalist id="known-crags">
-          {knownCrags.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-        <datalist id="known-sectors">
-          {knownSectors.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-
         {/* Hidden submit so the keyboard "Go" key submits the form. */}
         <button type="submit" hidden />
-
       </form>
     </BottomSheet>
   );

@@ -19,7 +19,8 @@ test('export a backup with its photo and import it back', async ({ page, browser
   await page.goto('/');
   await page.getByRole('button', { name: 'Nuovo progetto' }).click();
   await page.getByRole('dialog').getByLabel('Nome via / blocco').fill('Bimbaluna');
-  await page.getByRole('dialog').getByLabel('Grado').fill('7b+');
+  await page.getByRole('dialog').getByRole('radio', { name: 'Lead' }).click();
+  await page.getByRole('dialog').getByLabel('Grado').selectOption('7b+');
   await page.getByRole('dialog').getByRole('button', { name: 'Crea e apri' }).click();
   const canvas = page.getByTestId('canvas');
   await expect(canvas.locator('canvas').first()).toBeVisible();

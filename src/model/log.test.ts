@@ -117,7 +117,7 @@ describe('migration v2 → v3', () => {
     const v3 = wall();
     const { sessions: _s, ...rest } = JSON.parse(JSON.stringify(v3)) as Project;
     const v2 = { ...rest, schemaVersion: 2 };
-    expect(migrate(v2)).toMatchObject({ schemaVersion: 3, sessions: [] });
+    expect(migrate(v2, undefined, 3)).toMatchObject({ schemaVersion: 3, sessions: [] });
     expect(parseProject(v2)).toEqual(v3);
   });
 });

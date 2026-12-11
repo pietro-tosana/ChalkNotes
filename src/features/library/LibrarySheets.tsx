@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
 import { projects, type ImportMode } from '../../db/projects';
 import { t } from '../../i18n/it';
+import { areaOf, cragOf, distinctTags } from '../../model/overview';
 import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
@@ -32,11 +33,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
   const close = useLibraryUi((s) => s.closeSheet);
   const setNotice = useLibraryUi((s) => s.setNotice);
 
-  const { knownCrags, knownSectors } = useMemo(() => {
-    const uniq = (xs: (string | undefined)[]) =>
-      [...new Set(xs.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'it'));
-    return { knownCrags: uniq(list.map((p) => p.meta.crag)), knownSectors: uniq(list.map((p) => p.meta.sector)) };
-  }, [list]);
+  const knownAreas = useMemo(() => distinctTags(list, areaOf), [list]);
+  const knownCrags = useMemo(() => distinctTags(list, cragOf), [list]);
 
   const [conflict, setConflict] = useState<Conflict>(null);
 
@@ -191,8 +189,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
       <ProjectForm
         open={sheet.mode === 'create' || sheet.mode === 'edit'}
         initial={sheet.mode === 'edit' ? sheet.project.meta : undefined}
+        knownAreas={knownAreas}
         knownCrags={knownCrags}
-        knownSectors={knownSectors}
         onSubmit={onSubmit}
         onClose={close}
       />

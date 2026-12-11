@@ -53,7 +53,10 @@ tests/e2e/      Playwright specs (mobile viewport)
    (`src/model/log.ts`). A fall points at the hold (`fellAtNodeId`); its move number is
    derived from the node, `fellAtMove` is only the fallback if the node is deleted.
 8. Transient UI state (viewport, selection, armed tool) is not part of the document.
-9. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
+9. Grades are picked from the scale of the style (`src/model/grades.ts`: French for lead,
+   Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
+   are tags that group projects (filters, Explore); `meta.sector` is free text.
+10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
 
 ## UX rules (crag ergonomics)
 

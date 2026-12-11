@@ -22,9 +22,9 @@ export function SentChip() {
   );
 }
 
-/** "Lead · Arco · Massone" */
+/** "Lead · Arco · Massone" (style, area, crag) */
 export function metaLine(p: Project): string {
-  return [t.style[p.meta.style], p.meta.crag, p.meta.sector].filter(Boolean).join(' · ');
+  return [t.style[p.meta.style], p.meta.area, p.meta.crag].filter(Boolean).join(' · ');
 }
 
 export function Thumb({ url, className }: { url?: string; className: string }) {

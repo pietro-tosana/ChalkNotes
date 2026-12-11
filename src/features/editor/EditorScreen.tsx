@@ -106,7 +106,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
             <>
               <h1 className="truncate text-lg leading-tight font-semibold">{project.meta.name}</h1>
               <p className="truncate text-sm text-muted">
-                {[project.meta.grade, t.style[project.meta.style], project.meta.crag].filter(Boolean).join(' · ')}
+                {[project.meta.grade, t.style[project.meta.style], project.meta.crag ?? project.meta.area].filter(Boolean).join(' · ')}
               </p>
             </>
           )}

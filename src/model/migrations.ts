@@ -18,6 +18,9 @@ export const MIGRATIONS: Record<number, Step> = {
   },
   // v2 → v3: the attempt log. Existing projects start with no sessions.
   2: (doc) => ({ ...doc, schemaVersion: 3, sessions: [] }),
+  // v3 → v4: optional `meta.area` tag. Nothing to convert; the bump makes older apps refuse
+  // v4 files instead of silently dropping the area.
+  3: (doc) => ({ ...doc, schemaVersion: 4 }),
 };
 
 export class ProjectParseError extends Error {
