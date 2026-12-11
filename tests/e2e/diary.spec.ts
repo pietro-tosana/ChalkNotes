@@ -84,3 +84,38 @@ test('a boulder is sent with Top', async ({ page }) => {
   await page.getByRole('button', { name: 'Top!' }).click();
   await expect(page.getByTestId('diary-status')).toContainText('Tentativo 1: top!');
 });
+
+test('history shows the numbers and lets you fix or delete an attempt', async ({ page }) => {
+  const { tap } = await openWithMoves(page, 'Lead');
+  await page.getByRole('button', { name: 'Diario' }).click();
+  const fallOn = async (fx: number, fy: number, reason: string) => {
+    await page.getByRole('button', { name: 'Caduto' }).click();
+    await tap(fx, fy);
+    await page.getByRole('dialog').getByRole('radio', { name: reason }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Salva tentativo' }).click();
+  };
+  await fallOn(0.6, 0.5, 'Ghisa');
+  await fallOn(0.6, 0.5, 'Ghisa');
+  await fallOn(0.4, 0.3, 'Testa');
+
+  await page.getByRole('button', { name: 'Storico' }).click();
+  const sheet = page.getByRole('dialog');
+  const stats = sheet.getByTestId('log-stats');
+  await expect(stats).toContainText('Tentativi3in 1 sessione');
+  await expect(stats).toContainText('Punto più altomossa 3');
+  await expect(stats).toContainText('Mossa criticamossa 22 cadute');
+  await expect(stats).toContainText('In catenanon ancora');
+  await expect(stats).toContainText('Motivi: Ghisa 2 · Testa 1');
+
+  // Fix the reason of the third attempt, add a note, then delete the first one.
+  await sheet.getByRole('button', { name: /Tentativo 3/ }).click();
+  await sheet.getByRole('radio', { name: 'Presa mancata' }).click();
+  await sheet.getByLabel('Nota').fill('mano sx corta');
+  await expect(sheet.getByRole('button', { name: /Tentativo 3/ })).toContainText('caduto sulla mossa 3 · Presa mancata');
+  await sheet.getByRole('button', { name: /Tentativo 1/ }).click();
+  await sheet.getByRole('button', { name: 'Elimina tentativo' }).click();
+  await expect(stats).toContainText('Tentativi2');
+  await expect(stats).toContainText('Motivi: Presa mancata 1 · Ghisa 1');
+  await sheet.getByRole('button', { name: 'Chiudi' }).click();
+  await expect(page.getByTestId('diary-status')).toContainText('Oggi · 2 tentativi');
+});

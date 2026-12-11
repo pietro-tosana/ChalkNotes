@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, attemptCount, attemptMove, dayKey, deleteAttempt, sessionOfDay, updateAttempt } from './log';
+import { addAttempt, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, sessionOfDay, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -65,7 +65,9 @@ describe('attempt log', () => {
     p = addAttempt(p, fall(p, 'b', 2), nextDay, 't2');
     p = updateAttempt(p, 't1', { reason: 'pump', note: 'ghisa' });
     expect(p.sessions[0]!.attempts[0]).toMatchObject({ reason: 'pump', note: 'ghisa' });
-    p = updateAttempt(p, 't1', { reason: undefined, note: '' });
+    p = updateAttempt(p, 't1', { note: 'ghisa ' });
+    expect(p.sessions[0]!.attempts[0]!.note).toBe('ghisa ');
+    p = updateAttempt(p, 't1', { reason: undefined, note: '  ' });
     expect(p.sessions[0]!.attempts[0]!.reason).toBeUndefined();
     expect('note' in p.sessions[0]!.attempts[0]!).toBe(false);
     expect(updateAttempt(p, 'nope', { reason: 'pump' })).toBe(p);
@@ -83,6 +85,30 @@ describe('attempt log', () => {
     expect(attemptMove(activeBeta(copy), a)).toBe(2);
     expect(activeBeta(copy).nodes.some((n) => n.id === a.fellAtNodeId)).toBe(true);
     expect(a.id).not.toBe(p.sessions[0]!.attempts[0]!.id);
+  });
+});
+
+describe('log stats', () => {
+  it('counts attempts, high point, crux move and reasons', () => {
+    let p = wall();
+    expect(logStats(p)).toEqual({ attempts: 0, sessions: 0, sends: 0, reasons: [] });
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'pump' }, morning);
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip' }, morning);
+    p = addAttempt(p, { ...fall(p, 'c', 3), reason: 'pump' }, nextDay);
+    p = addAttempt(p, { result: 'fall', betaId: p.activeBetaId }, nextDay);
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, nextDay);
+    expect(logStats(p)).toEqual({
+      attempts: 5,
+      sessions: 2,
+      sends: 1,
+      firstSendDay: '2026-12-12',
+      highPoint: 3,
+      crux: { move: 2, falls: 2 },
+      reasons: [
+        { reason: 'pump', count: 2 },
+        { reason: 'foot-slip', count: 1 },
+      ],
+    });
   });
 });
 
