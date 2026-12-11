@@ -141,6 +141,9 @@ Oggi chi lavora un blocco duro, il crux di una via sportiva o una via lunga usa 
 ## 4. Zona Brainstorming (Backlog Idee, Integrazioni & Sviluppi Futuri)
 
 *Archivio di funzionalità avanzate esplorate in fase di ideazione, da valutare ed estrarre nelle iterazioni successive all'MVP.*
+- Estetica da rivedere, con bottoni più piccoli e colori e tema che ricordano un taqquino da climber.
+- possibili tab in basso per passare alle diverse modalità
+- tab e dashboard che scompaioni quando si disegna o visualizza
 
 
 
@@ -158,15 +161,6 @@ Oggi chi lavora un blocco duro, il crux di una via sportiva o una via lunga usa 
 
 - **Heatmap delle Cadute:** Visualizzazione grafica sul disegno di quali movimenti hanno causato più cadute nel corso delle settimane, evidenziando il vero collo di bottiglia fisico o tecnico.
 
-
-
-### Discipline Specifiche (Trad, Multi-pitch, Indoor)
-
-- **Modalità Vie Lunghe (Multi-pitch Concatenation):** Raggruppare più canvas in sequenza ("Tiro 1", "Tiro 2", "Tiro 3"...) con note dedicate alle soste, gestione attrito corde e logistica di calata.
-
-- **Layer Trad / Alpinismo:** Set di icone dedicato alle protezioni veloci con codice colore standardizzato (es. misure Camalot/Friend, Nut, fettucce) da posizionare sulle fessure della foto per non dover indovinare il materiale a vista durante il tentativo redpoint.
-
-- **Uso su Spray Wall Indoor:** Adattamento rapido per salvare blocchi personali tracciati sul pannello di allenamento in palestra, con tag sull'inclinazione del muro.
 
 
 
