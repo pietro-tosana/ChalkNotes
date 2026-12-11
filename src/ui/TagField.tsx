@@ -37,7 +37,7 @@ export function TagField({ label, value, onChange, known, placeholder }: Props) 
       </label>
       <input
         id={id}
-        className="block min-h-11 w-full rounded-xl border-2 border-line bg-ink px-3 text-chalk placeholder:text-muted/60 focus:border-accent focus:outline-none"
+        className="block min-h-11 w-full rounded-xl border-[1.5px] border-fg bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -57,8 +57,8 @@ export function TagField({ label, value, onChange, known, placeholder }: Props) 
                 className="flex min-h-11 items-center"
               >
                 <span
-                  className={`rounded-full border px-2.5 py-1 text-sm font-semibold ${
-                    on ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
+                  className={`rounded-[3px] border-[1.5px] px-2.5 py-1 font-label text-[13px] font-medium tracking-[0.06em] uppercase ${
+                    on ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg'
                   }`}
                 >
                   # {k}

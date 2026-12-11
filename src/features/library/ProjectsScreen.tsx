@@ -31,7 +31,7 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
         action={
           <IconButton
             label={t.library.add}
-            className="mb-0.5 bg-accent text-accent-ink! active:brightness-90"
+            className="mb-0.5 bg-accent text-on-accent! active:brightness-90"
             onClick={() => openSheet({ mode: 'add' })}
           >
             <PlusIcon />
@@ -91,7 +91,7 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
           </div>
         )}
 
-        <ul className="flex flex-col gap-2" aria-label={t.library.title}>
+        <ul className="flex flex-col" aria-label={t.library.title}>
           {shown.map((p) => (
             <ProjectCard key={p.id} project={p} thumbUrl={thumbs.get(p.id)} />
           ))}

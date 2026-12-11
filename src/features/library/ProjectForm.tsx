@@ -111,7 +111,7 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
                   aria-checked={style === s}
                   onClick={() => changeStyle(s)}
                   className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
-                    style === s ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
+                    style === s ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg'
                   }`}
                 >
                   {t.style[s]}
@@ -161,7 +161,7 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
 
 const labelCls = 'mb-1.5 block text-sm font-semibold text-muted';
 const inputCls =
-  'block min-h-11 w-full rounded-xl border-2 border-line bg-ink px-3 text-chalk placeholder:text-muted/60 focus:border-accent focus:outline-none';
+  'block min-h-11 w-full rounded-xl border-[1.5px] border-fg bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

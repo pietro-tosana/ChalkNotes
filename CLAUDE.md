@@ -18,8 +18,9 @@ agreed for the code. Read both before changing anything.
 
 React 19 + TypeScript (strict) + Vite + Tailwind v4 · Konva/react-konva for the canvas ·
 Zustand (+ zundo for undo) · Dexie (IndexedDB) · zod · vite-plugin-pwa · Vitest + Playwright.
-No router library: `src/app/router.ts` is a tiny hash router. No UI kit, no web fonts
-(the app must load offline from the precache with the system font stack).
+No router library: `src/app/router.ts` is a tiny hash router. No UI kit and no font CDN:
+the few fonts are bundled woff2 files in `src/assets/fonts/` (latin subsets, OFL), precached
+with the app so it still loads offline.
 
 ## Folder layout
 
@@ -73,7 +74,15 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Explore and Profile are local until M6: no backend, community and account are announced only.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
-  feet = thick-outlined square.
+  feet = thick-outlined square. A node with a hold type is drawn as its hold symbol
+  (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
+  shape moves to its move-number tag. A 'generic' node is the plain circle or square.
+- Look: a field notebook (`src/index.css`). Cream dotted page (`notebook`), blue-black ink (`fg`,
+  `accent` = solid ink buttons), one pencil red (`crayon`). Everything that must be read at the crag
+  (topo, numbers, grades, buttons, labels) is printed and crisp: `font-label` (Oswald) for labels and
+  figures, `font-type` (Courier Prime) for data. Only titles (`font-hand`, Kalam) and the climber's
+  own notes (`font-note`, Caveat, on `ruled` lines) are handwritten. Near-square corners, ink rules
+  instead of boxed cards.
 - No double-tap gestures (they delay tap-to-place).
 
 ## Canvas gesture rules

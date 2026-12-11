@@ -129,9 +129,11 @@ test('an unselected hold pans the wall; tap it first to drag it, then undo', asy
   await page.getByRole('button', { name: 'Markers' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Rest' }).click();
   await tap(0.7, 0.3);
-  await page.getByRole('button', { name: 'Rest' }).click(); // disarm, the new marker stays selected
-  await expect(inspector(page)).toContainText('Rest');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await page.getByRole('button', { name: 'Rest' }).click(); // disarm
   const pin = at(0.7, 0.3);
+  await page.mouse.click(pin.x, pin.y - 22);
+  await expect(inspector(page)).toContainText('Rest');
   await page.mouse.move(pin.x, pin.y - 22);
   await page.mouse.down();
   await page.mouse.move(pin.x - 40, pin.y + 40, { steps: 6 });

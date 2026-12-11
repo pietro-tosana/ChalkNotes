@@ -46,11 +46,11 @@ export function JournalScreen({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-2 pb-1 pl-1">
+      <header className="pt-safe notebook flex items-center gap-1 border-b-2 border-fg bg-page pr-2 pb-1 pl-1">
         <IconButton label={t.journal.back} onClick={() => navigate.back()}>
           <BackIcon />
         </IconButton>
-        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">
+        <h1 className="min-w-0 flex-1 truncate font-hand text-[22px] font-bold">
           {t.journal.title}
           {project && <span className="text-muted"> · {project.meta.name}</span>}
         </h1>
@@ -62,7 +62,7 @@ export function JournalScreen({ projectId }: { projectId: string }) {
       </header>
 
       {failed && (
-        <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-ink">
+        <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-page">
           {t.editor.saveError}
         </p>
       )}
@@ -82,7 +82,7 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
   const older = pages.filter((s) => s.day !== today);
 
   return (
-    <div className="flex flex-col gap-6 px-3 pt-3 pb-8">
+    <div className="flex flex-col gap-6 px-4 pt-3 pb-8">
       <Overview project={p} />
 
       <Button variant="primary" block onClick={() => navigate.editor(p.id, { log: true })}>
@@ -91,13 +91,13 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
       </Button>
 
       <section aria-label={t.journal.pages}>
-        <ol className="relative flex flex-col gap-6 border-l-2 border-line pl-4 ml-2">
+        <ol className="relative ml-2 flex flex-col gap-6 border-l-2 border-dashed border-fg/60 pl-4">
           <Page day={today} title={t.journal.today} project={p} session={todaySession} edit={edit} isToday />
           {older.map((s) => (
             <Page key={s.id} day={s.day} title={longDate(s.day)} project={p} session={s} edit={edit} />
           ))}
         </ol>
-        {older.length === 0 && !todaySession && <p className="mt-4 text-[13px] text-muted">{t.journal.empty}</p>}
+        {older.length === 0 && !todaySession && <p className="mt-4 font-type text-[13px] text-muted">{t.journal.empty}</p>}
       </section>
     </div>
   );
@@ -114,34 +114,32 @@ function Overview({ project: p }: { project: Project }) {
   const daysWithAttempts = p.sessions.filter((s) => s.attempts.length > 0).length;
 
   return (
-    <section aria-label={t.journal.overview} className="overflow-hidden rounded-2xl border border-line bg-panel">
-      <div className="flex gap-3 p-3">
+    <section aria-label={t.journal.overview}>
+      <div className="flex gap-4 pt-2">
         <button
           type="button"
           onClick={() => navigate.editor(p.id)}
           aria-label={t.journal.openWall}
-          className="h-36 w-27 shrink-0 overflow-hidden rounded-lg border border-line bg-panel-2"
+          className="taped h-36 w-27 shrink-0 -rotate-2 border-[1.5px] border-fg bg-paper"
         >
           {picture && <img src={picture} alt="" className="size-full object-cover" data-testid="journal-picture" />}
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-1.5">
-            <h2 className="truncate text-xl font-bold">{p.meta.name}</h2>
+            <h2 className="truncate font-hand text-[28px] leading-tight font-bold">{p.meta.name}</h2>
             <GradeChip grade={p.meta.grade} />
           </div>
-          <p className="text-[13px] text-muted">
+          <p className="font-type text-[14px] text-muted">
             {[t.style[p.meta.style], last > 0 && t.journal.moves(last)].filter(Boolean).join(' · ')}
           </p>
           {(p.meta.area || p.meta.crag) && (
-            <p className="flex min-w-0 items-center gap-1 text-[13px] text-chalk">
-              <PinIcon className="size-3.5 shrink-0 text-accent" />
+            <p className="flex min-w-0 items-center gap-1 font-type text-[14px] text-fg">
+              <PinIcon className="size-4 shrink-0 text-crayon" />
               <span className="truncate">{[p.meta.area, p.meta.crag, p.meta.sector].filter(Boolean).join(' · ')}</span>
             </p>
           )}
           <p
-            className={`mt-auto self-start rounded-full px-2.5 py-0.5 text-xs font-bold ${
-              sent ? 'bg-accent text-accent-ink' : 'border border-line text-chalk'
-            }`}
+            className={`stamp mt-auto self-start text-[12px] leading-5 ${sent ? 'text-limb-l' : 'text-crayon'}`}
             data-testid="journal-status"
           >
             {sent && stats.firstSendDay ? t.journal.sentOn(shortDate(stats.firstSendDay)) : t.journal.status.open}
@@ -149,29 +147,24 @@ function Overview({ project: p }: { project: Project }) {
         </div>
       </div>
 
-      <div className="border-t border-line px-3 py-2.5">
-        <div className="flex items-baseline justify-between gap-2 text-[13px]">
-          <span className="font-semibold text-muted">{t.journal.progress}</span>
-          <span className="font-semibold" data-testid="journal-progress">
+      <div className="mt-5">
+        <div className="flex items-baseline justify-between gap-2 border-b-2 border-fg pb-1">
+          <span className="font-label text-[13px] font-medium tracking-[0.16em] uppercase">{t.journal.progress}</span>
+          <span className="font-type text-[14px] font-bold" data-testid="journal-progress">
             {high ? (last ? t.journal.progressOf(high, last) : t.log.moveN(high)) : t.journal.noProgress}
           </span>
         </div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-panel-2" aria-hidden>
-          <div
-            className="h-full rounded-full bg-accent"
-            style={{ width: `${sent ? 100 : last && high ? Math.round((high / last) * 100) : 0}%` }}
-          />
-        </div>
+        <MoveLine last={last} high={sent ? last : high} />
       </div>
 
-      <div className="grid grid-cols-3 gap-2 border-t border-line p-3">
+      <div className="mt-3 grid grid-cols-3 border-y-[1.5px] border-fg py-1.5">
         <Stat label={t.log.attempts} value={stats.attempts} />
         <Stat label={t.journal.days} value={daysWithAttempts} />
         <Stat label={t.log.crux} value={stats.crux ? stats.crux.move : '—'} />
       </div>
       {stats.reasons.length > 0 && (
-        <p className="border-t border-line px-3 py-2 text-[13px]">
-          <span className="font-semibold text-muted">{t.log.reasonsLine}: </span>
+        <p className="pt-2 font-type text-[14px]">
+          <span className="font-bold">{t.log.reasonsLine}: </span>
           {stats.reasons.map((r) => `${t.log.reasons[r.reason]} ${r.count}`).join(' · ')}
         </p>
       )}
@@ -202,12 +195,12 @@ function Page({
   return (
     <li className="relative" data-testid={isToday ? 'journal-today' : 'journal-day'}>
       <span
-        className={`absolute top-1.5 -left-[23px] size-3 rounded-full border-2 border-ink ${sends ? 'bg-accent' : attempts.length ? 'bg-chalk' : 'bg-line'}`}
+        className={`absolute top-1.5 -left-[23px] size-3 rounded-full border-2 border-page ${sends ? 'bg-accent' : attempts.length ? 'bg-fg' : 'bg-line'}`}
         aria-hidden
       />
-      <h3 className="text-[15px] font-bold first-letter:uppercase">
+      <h3 className="font-hand text-[20px] leading-tight font-bold first-letter:uppercase">
         {title}
-        {attempts.length > 0 && <span className="font-semibold text-muted"> · {t.log.count(attempts.length)}</span>}
+        {attempts.length > 0 && <span className="font-type text-[14px] font-normal text-muted"> · {t.log.count(attempts.length)}</span>}
       </h3>
 
       {isToday || writing ? (
@@ -220,7 +213,7 @@ function Page({
         />
       ) : session?.note ? (
         <button type="button" onClick={() => setWriting(true)} className="mt-1 block w-full text-left">
-          <p className="font-serif text-[17px] leading-relaxed whitespace-pre-line text-chalk">{session.note}</p>
+          <p className="ruled px-1 font-note text-[24px] leading-[30px] whitespace-pre-line text-limb-l">{session.note}</p>
         </button>
       ) : (
         <button type="button" onClick={() => setWriting(true)} className="flex min-h-11 items-center gap-1.5 text-[13px] font-semibold text-muted">
@@ -281,7 +274,7 @@ function DayNote({
       value={text}
       autoFocus={autoFocus}
       placeholder={t.journal.todayPrompt}
-      className="mt-1.5 block w-full resize-none rounded-xl border border-line bg-panel p-3 font-serif text-[17px] leading-relaxed text-chalk [field-sizing:content] placeholder:font-sans placeholder:text-sm placeholder:text-muted focus:border-accent focus:outline-none"
+      className="ruled mt-1.5 block w-full resize-none border-0 bg-transparent px-1 font-note text-[24px] leading-[30px] text-limb-l [field-sizing:content] placeholder:font-type placeholder:text-sm placeholder:text-muted focus:outline-none"
       onChange={(e) => {
         setText(e.target.value);
         latest.current = e.target.value;
@@ -301,19 +294,19 @@ function AttemptRow({ project, attempt: a, n, edit }: { project: Project; attemp
   const [note, setNote] = useState(a.note ?? '');
   const fall = a.result === 'fall';
   return (
-    <li className={`rounded-xl border bg-panel ${open ? 'border-accent' : 'border-line'}`}>
+    <li className={`border-[1.5px] bg-panel ${open ? 'border-fg' : 'border-fg/40'}`}>
       <button
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className="flex min-h-11 w-full items-center gap-2.5 px-3 py-1.5 text-left"
       >
-        <span className={`size-2.5 shrink-0 rounded-full ${fall ? 'bg-danger' : 'bg-accent'}`} aria-hidden />
+        <span className={`size-2.5 shrink-0 ${fall ? 'rotate-45 bg-crayon' : 'rounded-full bg-limb-l'}`} aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-semibold text-muted">
+          <span className="block font-type text-xs text-muted">
             {t.log.attempt(n)} · {timeLabel(a.at)}
           </span>
-          <span className={`block text-[15px] font-semibold first-letter:uppercase ${fall ? 'text-chalk' : 'text-accent'}`}>
+          <span className={`block font-hand text-[17px] leading-tight font-bold first-letter:uppercase ${fall ? 'text-fg' : 'text-limb-l'}`}>
             {attemptText(project, a)}
           </span>
           {a.note && !open && <span className="block text-[13px] text-muted">{a.note}</span>}
@@ -331,7 +324,7 @@ function AttemptRow({ project, attempt: a, n, edit }: { project: Project; attemp
                   aria-checked={a.reason === r}
                   onClick={() => edit((p) => updateAttempt(p, a.id, { reason: a.reason === r ? undefined : r }))}
                   className={`min-h-11 rounded-xl border-2 px-1 text-sm font-semibold ${
-                    a.reason === r ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
+                    a.reason === r ? 'border-accent bg-accent text-on-accent' : 'border-fg bg-panel text-fg'
                   }`}
                 >
                   {t.log.reasons[r]}
@@ -346,7 +339,7 @@ function AttemptRow({ project, attempt: a, n, edit }: { project: Project; attemp
               maxLength={NOTE_MAX}
               value={note}
               placeholder={t.log.notePlaceholder}
-              className="rounded-xl border-2 border-line bg-ink p-2.5 text-chalk placeholder:text-muted"
+              className="rounded-xl border-[1.5px] border-fg bg-paper p-2.5 text-fg placeholder:text-muted"
               onChange={(e) => setNote(e.target.value)}
               onBlur={() => edit((p) => updateAttempt(p, a.id, { note }))}
             />
@@ -386,4 +379,40 @@ function useSnapshot(p: Project): string | undefined {
     // Only the drawing matters: notes and attempts do not change the picture.
   }, [drawing]);
   return url;
+}
+
+/**
+ * The route as a line of numbered stations, like a topo: the moves reached are filled ink
+ * and joined in pencil red, the rest is dashed. Long routes fall back to a plain bar.
+ */
+function MoveLine({ last, high }: { last: number; high: number | undefined }) {
+  const reached = high ?? 0;
+  if (last < 2) return null;
+  if (last > 12) {
+    return (
+      <div className="mt-2.5 h-2.5 border-[1.5px] border-fg bg-paper" aria-hidden>
+        <div className="h-full bg-crayon" style={{ width: `${Math.round((reached / last) * 100)}%` }} />
+      </div>
+    );
+  }
+  const pct = (i: number) => (i / (last - 1)) * 100;
+  return (
+    <div className="relative mx-3.5 mt-3 h-7" aria-hidden>
+      <div className="absolute inset-x-0 top-1/2 border-t-2 border-dashed border-fg" />
+      {reached > 1 && (
+        <div className="absolute top-1/2 left-0 -mt-[1.5px] border-t-4 border-crayon" style={{ width: `${pct(reached - 1)}%` }} />
+      )}
+      {Array.from({ length: last }, (_, i) => (
+        <span
+          key={i}
+          className={`absolute top-0 flex size-7 -translate-x-1/2 items-center justify-center rounded-full border-2 border-fg font-label text-[13px] font-semibold ${
+            i < reached ? 'bg-fg text-on-accent' : 'bg-paper text-fg'
+          }`}
+          style={{ left: `${pct(i)}%` }}
+        >
+          {i + 1}
+        </span>
+      ))}
+    </div>
+  );
 }

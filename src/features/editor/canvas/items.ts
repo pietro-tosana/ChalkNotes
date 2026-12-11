@@ -7,6 +7,8 @@ export const SIZE = {
   handR: 15,
   foot: 28,
   footStroke: 5,
+  /** A typed hold is drawn as its symbol, this wide. */
+  glyph: 50,
   ring: 23,
   /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
   hit: 48,
@@ -22,26 +24,32 @@ export const SIZE = {
  */
 export const NODE_WORLD_R = 25;
 export const MIN_NODE_FACTOR = 0.55;
-/** Below this factor the hold-type badges are hidden: their text would be unreadable. */
-export const BADGE_MIN_FACTOR = 0.85;
 
 export function nodeFactor(scale: number): number {
   return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
 }
 
 export const LIMB_COLOR: Record<Limb, string> = {
-  LH: '#2f7bff',
-  LF: '#2f7bff',
-  RH: '#ff7a00',
-  RF: '#ff7a00',
+  LH: '#1f5fbf',
+  LF: '#1f5fbf',
+  RH: '#e8731a',
+  RF: '#e8731a',
 };
 
+/** Marker tags, printed like topo labels: tactics on paper, the crux in pencil red, notes highlighted. */
 export const MARKER_COLOR: Record<Marker['kind'], string> = {
-  clip: '#3ddc84',
-  rest: '#3ddc84',
-  breath: '#7fd1ff',
-  fall: '#ff5a5f',
-  note: '#ffd23f',
+  clip: '#fdfaf2',
+  rest: '#fdfaf2',
+  breath: '#dbe8f7',
+  fall: '#c43d2b',
+  note: '#f1d27a',
+};
+export const MARKER_TEXT: Record<Marker['kind'], string> = {
+  clip: '#1f2a3c',
+  rest: '#1f2a3c',
+  breath: '#1f2a3c',
+  fall: '#ffffff',
+  note: '#1f2a3c',
 };
 
 export interface Hit {

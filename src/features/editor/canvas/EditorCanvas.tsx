@@ -409,7 +409,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-extendable={sides.join(' ')}
       data-playback={playIndex ?? undefined}
       data-diary={diary?.step}
-      className="relative h-full w-full touch-none overflow-hidden bg-ink select-none"
+      className="relative h-full w-full touch-none overflow-hidden select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

@@ -1,4 +1,4 @@
-import { Arrow, Circle, Group, Label, Layer, Rect, Tag, Text } from 'react-konva';
+import { Arrow, Circle, Group, Label, Layer, Path, Rect, Tag, Text } from 'react-konva';
 import { isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';
 import type { ItemPhase, PlaybackFrame } from '../../../model/playback';
@@ -6,7 +6,8 @@ import { limbPaths } from '../../../model/sequence';
 import type { Beta, BetaNode, ID, Limb, Marker } from '../../../model/types';
 import { t } from '../../../i18n';
 import type { Selection } from '../../../store/uiStore';
-import { BADGE_MIN_FACTOR, LIMB_COLOR, MARKER_COLOR, nodeFactor, SIZE, trimSegment } from './items';
+import { glyphOf, type GlyphPart } from '../../../ui/holdGlyphs';
+import { LIMB_COLOR, MARKER_COLOR, MARKER_TEXT, nodeFactor, SIZE, trimSegment } from './items';
 
 interface Props {
   beta: Beta;
@@ -18,8 +19,10 @@ interface Props {
   frame?: PlaybackFrame | null;
 }
 
-const INK = '#0b0d10';
-const GLOW = '#ffd23f';
+const INK = '#1f2a3c';
+const PAPER = '#fdfaf2';
+const GLOW = '#e8b93a';
+const NOTE_DOT = '#e8b93a';
 
 /** Playback opacity: the current step stands out, the played ones stay as context. */
 const PHASE_OPACITY: Record<ItemPhase, number> = { done: 0.4, active: 1, future: 0.12 };
@@ -49,7 +52,6 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame }: Prop
                     node={n}
                     aspectRatio={aspectRatio}
                     k={nk}
-                    badge={factor >= BADGE_MIN_FACTOR}
                     selected={selection?.id === n.id}
                     phase={phaseOf(frame, n.id)}
                   />
@@ -112,7 +114,7 @@ function Arrows({
               pointerLength={10 * k}
               pointerWidth={10 * k}
               dash={isFoot(limb) ? [8 * k, 6 * k] : undefined}
-              shadowColor={INK}
+              shadowColor={PAPER}
               shadowBlur={3 * k}
               shadowOpacity={0.8}
             />
@@ -123,19 +125,21 @@ function Arrows({
   );
 }
 
-/** Hands: filled circle. Feet: thick-outlined square. Color = side. */
+/**
+ * A node is drawn as its hold, in the color of the side (blue left, orange right), with the
+ * move number in a tag: round for a hand, square for a foot (limb coding = color + shape).
+ * A 'generic' hold keeps the plain shape: filled circle for hands, outlined square for feet.
+ */
 function Node({
   node,
   aspectRatio,
   k,
-  badge,
   selected,
   phase,
 }: {
   node: BetaNode;
   aspectRatio: number;
   k: number;
-  badge: boolean;
   selected: boolean;
   phase: ItemPhase | null;
 }) {
@@ -143,27 +147,52 @@ function Node({
   const color = LIMB_COLOR[node.limb];
   const foot = isFoot(node.limb);
   const label = String(node.move);
-  const fontSize = (label.length > 2 ? 11 : 14) * k;
-  const box = SIZE.foot * k;
+  const glyph = glyphOf(node.hold);
   return (
     <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
       {phase === 'active' && (
-        <Circle radius={(SIZE.ring + 6) * k} stroke={GLOW} strokeWidth={5 * k} fill="#ffd23f40" shadowColor={GLOW} shadowBlur={14 * k} />
+        <Circle radius={(SIZE.ring + 6) * k} stroke={GLOW} strokeWidth={5 * k} fill="#e8b93a40" shadowColor={GLOW} shadowBlur={14 * k} />
       )}
-      {selected && <Circle radius={SIZE.ring * k} stroke="#ffffff" strokeWidth={3 * k} fill="#ffffff33" />}
-      {foot ? (
-        <Rect
-          x={-box / 2}
-          y={-box / 2}
-          width={box}
-          height={box}
-          cornerRadius={3 * k}
-          fill={INK}
-          stroke={color}
-          strokeWidth={SIZE.footStroke * k}
-        />
+      {selected && <Circle radius={SIZE.ring * k} stroke={INK} strokeWidth={2.5 * k} dash={[5 * k, 3 * k]} fill="#fdfaf299" />}
+      {glyph ? (
+        <>
+          <Glyph parts={glyph} color={color} k={k} />
+          <NumberTag x={19 * k} y={-18 * k} k={k} foot={foot} color={color} label={label} size={22} />
+        </>
       ) : (
-        <Circle radius={SIZE.handR * k} fill={color} stroke={INK} strokeWidth={2 * k} />
+        <NumberTag x={0} y={0} k={k} foot={foot} color={color} label={label} size={SIZE.foot} />
+      )}
+      {node.note && <Circle x={(glyph ? -19 : 13) * k} y={(glyph ? -18 : -13) * k} radius={4.5 * k} fill={NOTE_DOT} stroke={INK} strokeWidth={1.5 * k} />}
+    </Group>
+  );
+}
+
+/** The move number: a filled circle for a hand, a thick-outlined square for a foot. */
+function NumberTag({
+  x,
+  y,
+  k,
+  foot,
+  color,
+  label,
+  size,
+}: {
+  x: number;
+  y: number;
+  k: number;
+  foot: boolean;
+  color: string;
+  label: string;
+  size: number;
+}) {
+  const box = size * k;
+  const fontSize = (label.length > 2 ? 10 : size > 24 ? 14 : 13) * k;
+  return (
+    <Group x={x} y={y}>
+      {foot ? (
+        <Rect x={-box / 2} y={-box / 2} width={box} height={box} cornerRadius={2 * k} fill={PAPER} stroke={color} strokeWidth={(size > 24 ? SIZE.footStroke : 3.2) * k} />
+      ) : (
+        <Circle radius={box / 2} fill={color} stroke={INK} strokeWidth={1.5 * k} />
       )}
       <Text
         text={label}
@@ -176,21 +205,38 @@ function Node({
         fontSize={fontSize}
         fontStyle="bold"
         fontFamily={FONT}
-        fill="#ffffff"
+        fill={foot ? INK : '#ffffff'}
       />
-      {node.note && <Circle x={13 * k} y={-13 * k} radius={4.5 * k} fill="#ffd23f" stroke={INK} strokeWidth={1.5 * k} />}
-      {badge && node.hold !== 'generic' && (
-        <Label x={(SIZE.handR + 5) * k} y={-9 * k}>
-          <Tag fill={INK} opacity={0.85} cornerRadius={4 * k} />
-          <Text
-            text={t.hold[node.hold]}
-            fontSize={11 * k}
-            fontFamily={FONT}
-            fontStyle="bold"
-            fill="#ffffff"
-            padding={3 * k}
+    </Group>
+  );
+}
+
+/** A hold symbol (24×24 units) centered on the node, with a paper halo so it reads on a photo. */
+function Glyph({ parts, color, k }: { parts: GlyphPart[]; color: string; k: number }) {
+  const s = (SIZE.glyph / 24) * k;
+  return (
+    <Group scaleX={s} scaleY={s} x={-12 * s} y={-12 * s}>
+      {parts.map((part, i) =>
+        part.kind === 'dot' ? null : (
+          <Path
+            key={`h${i}`}
+            data={part.d}
+            stroke={PAPER}
+            strokeWidth={(part.kind === 'stroke' ? part.width : 0) + 2.4}
+            lineCap="round"
+            lineJoin="round"
+            fill={part.kind === 'fill' && !part.soft ? PAPER : undefined}
           />
-        </Label>
+        ),
+      )}
+      {parts.map((part, i) =>
+        part.kind === 'stroke' ? (
+          <Path key={i} data={part.d} stroke={color} strokeWidth={part.width} lineCap="round" lineJoin="round" />
+        ) : part.kind === 'fill' ? (
+          <Path key={i} data={part.d} fill={color} opacity={part.soft ? 0.3 : 1} />
+        ) : (
+          <Circle key={i} x={part.cx} y={part.cy} radius={part.r} fill={PAPER} />
+        ),
       )}
     </Group>
   );
@@ -220,13 +266,13 @@ function Pin({
         pointerDirection="down"
         pointerWidth={10 * k}
         pointerHeight={8 * k}
-        cornerRadius={6 * k}
+        cornerRadius={2 * k}
         stroke={lit ? GLOW : selected ? '#ffffff' : INK}
         strokeWidth={(lit ? 5 : selected ? 3 : 1.5) * k}
         shadowColor={lit ? GLOW : undefined}
         shadowBlur={lit ? 14 * k : 0}
       />
-      <Text text={text} fontSize={13 * k} fontStyle="bold" fontFamily={FONT} fill={INK} padding={6 * k} />
+      <Text text={text.toUpperCase()} fontSize={12 * k} fontStyle="bold" letterSpacing={0.8 * k} fontFamily={FONT} fill={MARKER_TEXT[marker.kind]} padding={6 * k} />
     </Label>
   );
 }

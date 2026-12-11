@@ -231,12 +231,12 @@ function ActionRow({
       type="button"
       onClick={onClick}
       className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-left active:bg-panel-2 [&>svg]:size-[22px] [&>svg]:shrink-0 ${
-        danger ? 'text-danger' : 'text-chalk'
+        danger ? 'text-danger' : 'text-fg'
       }`}
     >
       {icon}
       <span className="min-w-0 flex-1 py-2">
-        <span className="block text-base font-semibold">{label}</span>
+        <span className="block font-label text-[13px] font-medium tracking-[0.16em] uppercase">{label}</span>
         {hint && <span className="block text-[13px] text-muted">{hint}</span>}
       </span>
     </button>
@@ -259,7 +259,7 @@ export function NoticeToast() {
         role={notice.kind === 'error' ? 'alert' : 'status'}
         data-testid="notice"
         className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border bg-panel-2 py-1 pr-1 pl-3 text-sm font-semibold shadow-xl ${
-          notice.kind === 'error' ? 'border-danger text-danger' : 'border-line text-chalk'
+          notice.kind === 'error' ? 'border-danger text-danger' : 'border-line text-fg'
         }`}
       >
         <p className="flex-1">{notice.text}</p>

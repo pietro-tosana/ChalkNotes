@@ -101,15 +101,15 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
 
   return (
     <div className="flex h-full flex-col">
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1 pl-1">
+      <header className="pt-safe flex items-center gap-1 border-b-2 border-fg bg-page pr-1 pb-1 pl-1">
         <IconButton label={t.editor.back} onClick={() => void leave()}>
           <BackIcon />
         </IconButton>
         <div className="min-w-0 flex-1">
           {project && (
             <>
-              <h1 className="truncate text-lg leading-tight font-semibold">{project.meta.name}</h1>
-              <p className="truncate text-sm text-muted">
+              <h1 className="truncate font-hand text-[22px] leading-tight font-bold">{project.meta.name}</h1>
+              <p className="truncate font-type text-[13px] text-muted">
                 {[project.meta.grade, t.style[project.meta.style], project.meta.crag ?? project.meta.area].filter(Boolean).join(' · ')}
               </p>
             </>
@@ -134,7 +134,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
       </header>
 
       {saveError && (
-        <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-ink">
+        <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-page">
           {t.editor.saveError}
         </p>
       )}
@@ -152,11 +152,11 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
                 title={t.playback.startHint}
                 disabled={!canPlay}
                 onClick={startPlayback}
-                className="rounded-full bg-accent text-accent-ink! shadow-lg active:brightness-90 disabled:opacity-40"
+                className="bg-accent text-on-accent! shadow-[3px_3px_0_rgb(31_42_60/0.25)] active:brightness-90 disabled:opacity-40"
               >
                 <PlayIcon />
               </IconButton>
-              <IconButton label={t.editor.fit} onClick={requestFit} className="rounded-full border border-line bg-panel/90 shadow-lg">
+              <IconButton label={t.editor.fit} onClick={requestFit} className="border-[1.5px] border-fg bg-panel/90">
                 <FitIcon />
               </IconButton>
             </div>
@@ -164,7 +164,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               <button
                 type="button"
                 onClick={() => hideBar(false)}
-                className="mb-safe absolute right-3 bottom-0 flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel/95 px-4 text-sm font-semibold shadow-xl"
+                className="mb-safe absolute right-3 bottom-0 flex min-h-11 items-center gap-2 border-[1.5px] border-fg bg-panel px-4 font-label text-[13px] font-medium tracking-[0.1em] uppercase shadow-[3px_3px_0_rgb(31_42_60/0.25)]"
               >
                 {tool?.type === 'node' ? <LimbIcon limb={tool.limb} size={18} /> : <PencilIcon className="size-[18px]" />}
                 {t.tools.show}

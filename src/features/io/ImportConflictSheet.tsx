@@ -45,17 +45,17 @@ export function ImportConflictSheet({ conflict, onReplace, onKeepBoth, onClose }
       {conflict && (
         <div className="flex flex-col gap-3 pt-1">
           <p className="text-base">{t.io.conflict(name)}</p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-xl border border-line bg-panel-2 p-3 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-[1.5px] border-fg bg-paper p-3 text-sm">
             <dt className="font-semibold">{t.io.inFile}</dt>
             <dd>{t.io.modified(dateTime(conflict.file.project.updatedAt))}</dd>
             <dt className="font-semibold">{t.io.onDevice}</dt>
             <dd>{t.io.modified(dateTime(conflict.existing.updatedAt))}</dd>
           </dl>
           <p className="text-sm text-muted">
-            <strong className="text-chalk">{t.io.keepBoth}:</strong> {t.io.keepBothHint(t.io.copyName(conflict.file.project.meta.name))}
+            <strong className="text-fg">{t.io.keepBoth}:</strong> {t.io.keepBothHint(t.io.copyName(conflict.file.project.meta.name))}
           </p>
           <p className="text-sm text-muted">
-            <strong className="text-chalk">{t.io.replace}:</strong> {t.io.replaceHint}
+            <strong className="text-fg">{t.io.replace}:</strong> {t.io.replaceHint}
           </p>
         </div>
       )}
