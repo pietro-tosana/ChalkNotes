@@ -67,6 +67,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Main screens: bottom tab bar Home · I miei progetti · Esplora · Profilo (hidden in the editor).
   Per-project actions (edit, share image, export backup, duplicate, delete) live in the ⋯ menu
   of the project card; importing a backup lives in the + of My projects and in Profile.
+- Editor: one slim bottom row (4 limbs, "Stessa mossa", tools switch); the tools row (Marker,
+  Layer, Sfondo, Nascondi) opens above it. The bar can be folded to a floating "Mostra strumenti"
+  button (preference in `uiState`); a selection always shows it. Play and Adatta float on the wall.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,

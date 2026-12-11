@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { openTools } from './helpers';
 
 const photo = fileURLToPath(new URL('../../public/pwa-192.png', import.meta.url));
 
@@ -19,6 +20,7 @@ test('blueprint pattern, undo/redo and persistence', async ({ page }) => {
   await expect(canvas).toHaveAttribute('data-mode', 'blueprint');
   await expect(canvas).toHaveAttribute('data-pattern', 'grid');
 
+  await openTools(page);
   await page.getByRole('button', { name: 'Sfondo' }).click();
   await page.getByRole('radio', { name: 'Punti' }).click();
   await expect(canvas).toHaveAttribute('data-pattern', 'dots');
@@ -37,6 +39,7 @@ test('blueprint pattern, undo/redo and persistence', async ({ page }) => {
 
 test('import a photo, adjust it, switch back to blueprint', async ({ page }) => {
   const canvas = await openNewProject(page);
+  await openTools(page);
   await page.getByRole('button', { name: 'Sfondo' }).click();
   await page.getByTestId('photo-input').setInputFiles(photo);
   await expect(canvas).toHaveAttribute('data-mode', 'photo');
@@ -87,6 +90,7 @@ test('a one-finger drag pans the canvas', async ({ page }) => {
 
 test('editor buttons are at least 44px', async ({ page }) => {
   await openNewProject(page);
+  await openTools(page);
   await page.getByRole('button', { name: 'Sfondo' }).click();
   const sizes = await page.getByRole('button').evaluateAll((els) =>
     els
@@ -161,6 +165,7 @@ test('pull a sheet edge like a rubber band to add a sheet, and undo it', async (
 
 test('a photo sheet has no edges to pull', async ({ page }) => {
   const canvas = await openNewProject(page);
+  await openTools(page);
   await page.getByRole('button', { name: 'Sfondo' }).click();
   await page.getByTestId('photo-input').setInputFiles(photo);
   await expect(canvas).toHaveAttribute('data-mode', 'photo');
@@ -172,4 +177,24 @@ test('the style choice has no multi-pitch', async ({ page }) => {
   await page.getByRole('button', { name: 'Nuovo progetto' }).click();
   const styles = page.getByRole('dialog').getByRole('radiogroup', { name: 'Stile' }).getByRole('radio');
   await expect(styles).toHaveText(['Boulder', 'Lead']);
+});
+
+test('the bottom bar folds away, comes back, and remembers it', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  const limbs = page.getByRole('group', { name: 'Arto da piazzare' });
+  await expect(limbs).toBeVisible();
+  const before = (await canvas.boundingBox())!.height;
+
+  await openTools(page);
+  await page.getByRole('button', { name: 'Nascondi' }).click();
+  await expect(limbs).toHaveCount(0);
+  await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(before);
+  // Play and Adatta float over the wall.
+  await expect(page.getByRole('button', { name: 'Adatta' })).toBeVisible();
+
+  await page.reload();
+  await expect(canvas.locator('canvas').first()).toBeVisible();
+  await expect(limbs).toHaveCount(0);
+  await page.getByRole('button', { name: 'Mostra strumenti' }).click();
+  await expect(limbs).toBeVisible();
 });

@@ -54,3 +54,6 @@
 @utility pb-safe-tab {
   padding-bottom: max(env(safe-area-inset-bottom), 0.25rem);
 }
+@utility mb-safe {
+  margin-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}

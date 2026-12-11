@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openTools } from './helpers';
 
 async function openNewProject(page: Page) {
   await page.goto('/');
@@ -40,7 +41,7 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await page.getByRole('button', { name: 'Deseleziona' }).click();
   await page.getByRole('button', { name: 'Stessa mossa' }).click();
   await page.getByRole('button', { name: 'Piede SX' }).click();
-  await tap(0.35, 0.9);
+  await tap(0.35, 0.8);
   await expect(inspector(page)).toContainText('Piede SX · mossa 2');
   await page.getByRole('button', { name: 'Deseleziona' }).click();
   await expect(page.getByRole('button', { name: 'Stessa mossa' })).toHaveAttribute('aria-pressed', 'false');
@@ -113,6 +114,7 @@ test('drag a placed hold straight away, without selecting it first, and undo it'
 
   // A marker (a pin: its head sits 22 px above the point) can be grabbed the same way.
   await page.getByRole('button', { name: 'Deseleziona' }).click();
+  await openTools(page);
   await page.getByRole('button', { name: 'Marker' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Riposo' }).click();
   await tap(0.7, 0.3);
@@ -141,6 +143,7 @@ test('drag a placed hold straight away, without selecting it first, and undo it'
 
 test('markers and layers', async ({ page }) => {
   const { canvas, tap } = await openNewProject(page);
+  await openTools(page);
   await page.getByRole('button', { name: 'Marker' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clip' }).click();
   await pressed(page.getByRole('button', { name: 'Clip' }));
@@ -152,6 +155,7 @@ test('markers and layers', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Marker' })).toBeVisible();
 
   // Hide the tactics layer: the marker can no longer be selected, and clips are disabled.
+  await openTools(page);
   await page.getByRole('button', { name: 'Layer' }).click();
   const tactics = page.getByRole('dialog').getByRole('region', { name: 'Tattica' });
   await tactics.getByRole('switch', { name: 'Visibile' }).click();
@@ -162,6 +166,7 @@ test('markers and layers', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mano SX' })).toBeDisabled();
   await tap(0.5, 0.3 - 0.03);
   await expect(inspector(page)).toHaveCount(0);
+  await openTools(page);
   await page.getByRole('button', { name: 'Marker' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Clip' })).toBeDisabled();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Caduta' })).toBeEnabled();
