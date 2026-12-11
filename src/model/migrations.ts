@@ -16,6 +16,8 @@ export const MIGRATIONS: Record<number, Step> = {
     const style = meta?.style === 'multipitch' ? 'lead' : meta?.style;
     return { ...doc, schemaVersion: 2, ...(meta ? { meta: { ...meta, style } } : {}) };
   },
+  // v2 → v3: the attempt log. Existing projects start with no sessions.
+  2: (doc) => ({ ...doc, schemaVersion: 3, sessions: [] }),
 };
 
 export class ProjectParseError extends Error {

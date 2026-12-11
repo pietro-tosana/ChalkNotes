@@ -96,3 +96,8 @@ export const ReplayIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 12a8 8 0 108-8H8M11 1L8 4l3 3" />
   </svg>
 );
+export const BookIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6" />
+  </svg>
+);

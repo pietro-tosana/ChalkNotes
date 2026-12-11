@@ -80,7 +80,19 @@ posto, e in basso arto, presa e nota del passo corrente.
 - I layer nascosti restano fuori dal playback (es. nascondi *Tattica* per ripassare solo le
   mosse). Lo schermo resta acceso mentre la sequenza scorre.
 
-## D. Backup dei progetti (consigliato su iPhone)
+## D. Diario dei tentativi
+
+Nell'editor l'icona **libro** in alto apre il diario. In basso vedi i tentativi di oggi e
+due pulsanti grandi:
+
+- **Caduto**: tocca sulla parete la presa dove sei caduto (oppure **Senza presa** e scegli
+  la mossa), poi il motivo (piede scivolato, presa mancata, ghisa…) e una nota facoltativa.
+- **Top!** (boulder) o **Catena!** (lead): un tocco e il tentativo è salvato.
+
+Ogni giorno è una sessione nuova. **Annulla** in alto toglie l'ultimo tentativo. I tentativi
+sono nel progetto, quindi anche nel backup JSON. **✕** torna all'editor.
+
+## E. Backup dei progetti (consigliato su iPhone)
 
 iOS può cancellare i dati dei siti, quindi tieni un backup dei progetti importanti:
 

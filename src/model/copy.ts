@@ -9,6 +9,7 @@ import type { Project } from './types';
  */
 export function cloneWithNewIds(project: Project, name = project.meta.name): Project {
   const betaIds = new Map<string, string>();
+  const nodeIds = new Map<string, string>();
   const betas = project.betas.map((b) => {
     const id = newId();
     betaIds.set(b.id, id);
@@ -16,7 +17,11 @@ export function cloneWithNewIds(project: Project, name = project.meta.name): Pro
       ...b,
       id,
       layers: b.layers.map((l) => ({ ...l })),
-      nodes: b.nodes.map((n) => ({ ...n, id: newId(), pos: { ...n.pos } })),
+      nodes: b.nodes.map((n) => {
+        const nid = newId();
+        nodeIds.set(n.id, nid);
+        return { ...n, id: nid, pos: { ...n.pos } };
+      }),
       markers: b.markers.map((m) => ({ ...m, id: newId(), pos: { ...m.pos } })),
     };
   });
@@ -27,5 +32,15 @@ export function cloneWithNewIds(project: Project, name = project.meta.name): Pro
     background: structuredClone(project.background),
     betas,
     activeBetaId: betaIds.get(project.activeBetaId) ?? betas[0]!.id,
+    // Attempts keep pointing at the copied beta and holds.
+    sessions: project.sessions.map((s) => ({
+      ...s,
+      id: newId(),
+      attempts: s.attempts.map((a) => {
+        const node = a.fellAtNodeId && nodeIds.get(a.fellAtNodeId);
+        const { fellAtNodeId: _old, ...rest } = a;
+        return { ...rest, id: newId(), betaId: betaIds.get(a.betaId) ?? a.betaId, ...(node ? { fellAtNodeId: node } : {}) };
+      }),
+    })),
   };
 }

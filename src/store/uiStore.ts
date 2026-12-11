@@ -8,6 +8,12 @@ import type { ID, Limb } from '../model/types';
 export type Tool = { type: 'node'; limb: Limb } | { type: 'marker'; kind: MarkerKind };
 export type Selection = { type: 'node' | 'marker'; id: ID };
 
+/**
+ * Attempt-log mode: the editor becomes a quick logger. 'pick' waits for a tap on
+ * the hold the climber fell from; 'details' shows the fall sheet (reason, note).
+ */
+export type Diary = { step: 'idle' } | { step: 'pick' } | { step: 'details'; nodeId?: ID };
+
 /** Playback mode: the editor shows the sequence step by step and edits are off. */
 export interface Playback {
   /** Index into playbackSteps(beta). */
@@ -27,6 +33,7 @@ interface UiState {
   /** One-shot: the next node shares the last move number (hand and foot together). */
   sameMove: boolean;
   playback: Playback | null;
+  diary: Diary | null;
   /** Kept when playback stops, for the next one. */
   speed: PlaybackSpeed;
   setViewport: (v: Viewport | null) => void;
@@ -40,6 +47,8 @@ interface UiState {
   stopPlayback: () => void;
   setPlayback: (p: Playback) => void;
   setSpeed: (s: PlaybackSpeed) => void;
+  /** Enters the attempt log (leaves playback, clears tool and selection), or leaves it with null. */
+  setDiary: (d: Diary | null) => void;
   reset: () => void;
 }
 
@@ -54,6 +63,7 @@ export const useUi = create<UiState>()((set) => ({
   selection: null,
   sameMove: false,
   playback: null,
+  diary: null,
   speed: 'normal',
   setViewport: (viewport) => set({ viewport }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
@@ -61,10 +71,17 @@ export const useUi = create<UiState>()((set) => ({
   setTool: (tool) => set({ tool }),
   select: (selection) => set({ selection }),
   setSameMove: (sameMove) => set({ sameMove }),
-  startPlayback: () => set({ playback: { index: 0, playing: true }, tool: null, selection: null, sameMove: false }),
+  startPlayback: () =>
+    set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null, sameMove: false }),
   stopPlayback: () => set({ playback: null }),
   setPlayback: (playback) => set({ playback }),
   setSpeed: (speed) => set({ speed }),
+  setDiary: (diary) =>
+    set((s) =>
+      diary && !s.diary
+        ? { diary, playback: null, tool: null, selection: null, sameMove: false }
+        : { diary, selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null },
+    ),
   reset: () =>
-    set({ viewport: null, saveError: false, tool: null, selection: null, sameMove: false, playback: null }),
+    set({ viewport: null, saveError: false, tool: null, selection: null, sameMove: false, playback: null, diary: null }),
 }));

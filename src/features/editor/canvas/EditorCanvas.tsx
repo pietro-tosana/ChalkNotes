@@ -45,6 +45,11 @@ const extendableSides = (p: Project) => SIDES.filter((side) => canExtend(p, side
 const FOLLOW_MARGIN = 40;
 const FOLLOW_MS = 350;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+/** Playback and the attempt log show the wall without editing it. */
+const readOnly = () => {
+  const ui = useUi.getState();
+  return ui.playback !== null || ui.diary !== null;
+};
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /**
@@ -64,7 +69,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
-  const sides = playback ? [] : extendableSides(project);
+  const diary = useUi((s) => s.diary);
+  const sides = playback || diary ? [] : extendableSides(project);
   const steps = useMemo(() => playbackSteps(beta), [beta]);
   const playIndex = playback?.index ?? null;
   const frame = useMemo(
@@ -243,7 +249,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const dragTargetAt = (p: Point): string | undefined => {
     const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !doc || useUi.getState().playback) return undefined;
+    if (!v || !doc || readOnly()) return undefined;
     const b = activeBeta(doc);
     const hit = hitTest(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale);
     return hit && isEditable(b, hit.layer) ? hit.id : undefined;
@@ -253,7 +259,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const edgesUnder = (p: Point): Side[] | undefined => {
     const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !doc || useUi.getState().playback) return undefined;
+    if (!v || !doc || readOnly()) return undefined;
     const found = edgesAt(p, v, boxSize(doc.background.aspectRatio), extendableSides(doc));
     return found.length ? found : undefined;
   };
@@ -292,6 +298,11 @@ export function EditorCanvas({ project }: { project: Project }) {
     const b = activeBeta(doc);
     const ratio = doc.background.aspectRatio;
     const hit = hitTest(b, ratio, world, scale);
+    if (ui.diary) {
+      // Attempt log: only the hold of a fall can be picked, nothing is edited.
+      if (ui.diary.step === 'pick' && hit?.type === 'node') ui.setDiary({ step: 'details', nodeId: hit.id });
+      return;
+    }
     if (ui.playback) {
       // Playback edits nothing: a tap on a played item jumps to its step and pauses there.
       const index = hit ? stepIndexOf(playbackSteps(b), hit.id) : -1;
@@ -393,6 +404,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-markers={beta.markers.length}
       data-extendable={sides.join(' ')}
       data-playback={playIndex ?? undefined}
+      data-diary={diary?.step}
       className="relative h-full w-full touch-none overflow-hidden bg-ink select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
