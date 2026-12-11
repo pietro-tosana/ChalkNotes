@@ -104,7 +104,7 @@ function AttemptRow({
   const fall = a.result === 'fall';
   return (
     <li className={`rounded-xl border-2 bg-panel-2 ${open ? 'border-accent' : 'border-line'}`}>
-      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 w-full flex-col px-3 py-2 text-left">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-11 w-full flex-col px-3 py-2 text-left">
         <span className="text-sm font-semibold text-muted">
           {t.log.attempt(n)} · {timeLabel(a.at)}
         </span>
@@ -122,7 +122,7 @@ function AttemptRow({
                   role="radio"
                   aria-checked={a.reason === r}
                   onClick={() => edit((p) => updateAttempt(p, a.id, { reason: a.reason === r ? undefined : r }))}
-                  className={`min-h-12 rounded-xl border-2 px-1 text-base font-semibold ${
+                  className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
                     a.reason === r ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel text-chalk'
                   }`}
                 >

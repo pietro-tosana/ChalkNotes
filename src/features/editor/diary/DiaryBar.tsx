@@ -32,7 +32,7 @@ export function DiaryBar({ project }: { project: Project }) {
 
   return (
     <nav className="pb-safe flex flex-col gap-2 border-t border-line bg-panel px-2 pt-2" aria-label={t.log.label}>
-      <div className="min-h-14 px-2" aria-live="polite" data-testid="diary-status">
+      <div className="min-h-12 px-2" aria-live="polite" data-testid="diary-status">
         {picking ? (
           <p className="py-3 text-lg font-bold text-accent">{t.log.pickHint}</p>
         ) : (
@@ -49,10 +49,10 @@ export function DiaryBar({ project }: { project: Project }) {
 
       {picking ? (
         <div className="grid grid-cols-2 gap-1.5">
-          <Button onClick={() => setDiary({ step: 'idle' })} className="min-h-14">
+          <Button onClick={() => setDiary({ step: 'idle' })} className="min-h-12">
             {t.log.cancel}
           </Button>
-          <Button onClick={() => setDiary({ step: 'details' })} className="min-h-14">
+          <Button onClick={() => setDiary({ step: 'details' })} className="min-h-12">
             {t.log.noHold}
           </Button>
         </div>
@@ -64,10 +64,10 @@ export function DiaryBar({ project }: { project: Project }) {
           <IconButton label={t.log.history} onClick={() => setHistory(true)} className="border-2 border-line bg-panel-2">
             <ListIcon />
           </IconButton>
-          <Button variant="danger" onClick={() => setDiary({ step: 'pick' })} className="min-h-14 flex-1 text-lg">
+          <Button variant="danger" onClick={() => setDiary({ step: 'pick' })} className="min-h-12 flex-1 text-base">
             {t.log.fall}
           </Button>
-          <Button variant="primary" onClick={send} className="min-h-14 flex-1 text-lg">
+          <Button variant="primary" onClick={send} className="min-h-12 flex-1 text-base">
             {t.log.send[project.meta.style]}
           </Button>
         </div>

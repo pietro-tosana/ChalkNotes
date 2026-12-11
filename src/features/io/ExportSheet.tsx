@@ -17,13 +17,17 @@ interface Props {
   project: Project;
   /** Writes pending edits, so the file is exactly what is stored. */
   flush: () => Promise<void>;
+  /** Only one of the two files (from a project's ⋯ menu). Default: both. */
+  only?: 'png' | 'json';
 }
 
 /**
  * Export sheet. The file is built as soon as the sheet opens, so that the share
  * button can call navigator.share synchronously inside the tap (iOS requires it).
  */
-export function ExportSheet({ open, onClose, project, flush }: Props) {
+export function ExportSheet({ open, onClose, project, flush, only }: Props) {
+  const wantPng = only !== 'json';
+  const wantJson = only !== 'png';
   const [json, setJson] = useState<Prepared>({ status: 'preparing' });
   const [png, setPng] = useState<Prepared>({ status: 'preparing' });
   const [error, setError] = useState(false);
@@ -42,13 +46,16 @@ export function ExportSheet({ open, onClose, project, flush }: Props) {
         const bundle = await projects.bundle(project.id);
         if (!bundle) throw new Error(`Project ${project.id} not found`);
         stored = bundle.project;
-        const file = await toChalkNotesFile(bundle, now);
-        const out = new File([serializeFile(file)], exportFileName(stored, now), { type: FILE_MIME });
-        if (!cancelled) setJson({ status: 'ready', file: out });
+        if (wantJson) {
+          const file = await toChalkNotesFile(bundle, now);
+          const out = new File([serializeFile(file)], exportFileName(stored, now), { type: FILE_MIME });
+          if (!cancelled) setJson({ status: 'ready', file: out });
+        }
       } catch (err) {
         console.error('Export failed', err);
         if (!cancelled) setJson({ status: 'error' });
       }
+      if (!wantPng) return;
       try {
         const source = stored ?? project;
         const blob = await renderSnapshot(source, PNG_OPTIONS);
@@ -73,10 +80,10 @@ export function ExportSheet({ open, onClose, project, flush }: Props) {
   };
 
   return (
-    <BottomSheet open={open} title={t.io.exportTitle} onClose={onClose}>
+    <BottomSheet open={open} title={only === 'png' ? t.actions.share : only === 'json' ? t.actions.export : t.io.exportTitle} onClose={onClose}>
       <div className="flex flex-col gap-4 pt-1">
-        <ExportSection title={t.io.image} hint={t.io.imageHint} prepared={png} testId="png" onShare={share} />
-        <ExportSection title={t.io.backup} hint={t.io.backupHint} prepared={json} testId="json" onShare={share} />
+        {wantPng && <ExportSection title={t.io.image} hint={t.io.imageHint} prepared={png} testId="png" onShare={share} />}
+        {wantJson && <ExportSection title={t.io.backup} hint={t.io.backupHint} prepared={json} testId="json" onShare={share} />}
         {error && (
           <p role="alert" className="text-base font-semibold text-danger">
             {t.errors.generic}
@@ -106,7 +113,7 @@ function ExportSection({
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="text-sm text-muted">{hint}</p>
       {prepared.status === 'preparing' && (
-        <p role="status" className="min-h-12 content-center text-base">
+        <p role="status" className="min-h-11 content-center text-base">
           {t.io.preparing}
         </p>
       )}

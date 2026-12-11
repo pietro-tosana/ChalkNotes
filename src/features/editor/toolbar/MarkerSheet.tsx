@@ -23,7 +23,7 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
             type="button"
             disabled={!isEditable(beta, layerOfMarker(kind))}
             onClick={() => pick(kind)}
-            className="min-h-12 rounded-xl border-2 border-line px-2 text-base font-semibold text-ink disabled:opacity-40"
+            className="min-h-11 rounded-xl border-2 border-line px-2 text-base font-semibold text-ink disabled:opacity-40"
             style={{ background: MARKER_COLOR[kind] }}
           >
             {t.marker[kind]}

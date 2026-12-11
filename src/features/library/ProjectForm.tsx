@@ -3,7 +3,6 @@ import { t } from '../../i18n/it';
 import type { ClimbStyle, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
-import { TrashIcon } from '../../ui/icons';
 
 const STYLES: ClimbStyle[] = ['boulder', 'lead'];
 
@@ -15,7 +14,6 @@ interface Props {
   knownCrags: string[];
   knownSectors: string[];
   onSubmit: (meta: ProjectMeta) => Promise<void>;
-  onDelete?: () => Promise<void>;
   onClose: () => void;
 }
 
@@ -25,7 +23,7 @@ export function ProjectForm(props: Props) {
   return <ProjectFormSheet {...props} />;
 }
 
-function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelete, onClose }: Props) {
+function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onClose }: Props) {
   const editing = initial !== undefined;
   const [name, setName] = useState(initial?.name ?? '');
   const [grade, setGrade] = useState(initial?.grade ?? '');
@@ -34,7 +32,6 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
   const [sector, setSector] = useState(initial?.sector ?? '');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -50,15 +47,6 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
       setError(t.errors.generic);
       setBusy(false);
     }
-  };
-
-  const remove = async () => {
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      return;
-    }
-    setBusy(true);
-    await onDelete?.();
   };
 
   return (
@@ -100,7 +88,7 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
                 role="radio"
                 aria-checked={style === s}
                 onClick={() => setStyle(s)}
-                className={`min-h-12 rounded-xl border-2 px-2 text-base font-semibold ${
+                className={`min-h-11 rounded-xl border-2 px-2 text-[15px] font-semibold ${
                   style === s ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
                 }`}
               >
@@ -160,12 +148,6 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
         {/* Hidden submit so the keyboard "Go" key submits the form. */}
         <button type="submit" hidden />
 
-        {editing && onDelete && (
-          <Button variant={confirmDelete ? 'danger' : 'ghost'} block disabled={busy} onClick={() => void remove()} className="mt-2">
-            <TrashIcon />
-            {confirmDelete ? t.form.confirmDelete : t.form.delete}
-          </Button>
-        )}
       </form>
     </BottomSheet>
   );
@@ -173,7 +155,7 @@ function ProjectFormSheet({ initial, knownCrags, knownSectors, onSubmit, onDelet
 
 const labelCls = 'mb-1.5 block text-sm font-semibold text-muted';
 const inputCls =
-  'block min-h-12 w-full rounded-xl border-2 border-line bg-ink px-3 text-chalk placeholder:text-muted/60 focus:border-accent focus:outline-none';
+  'block min-h-11 w-full rounded-xl border-2 border-line bg-ink px-3 text-chalk placeholder:text-muted/60 focus:border-accent focus:outline-none';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

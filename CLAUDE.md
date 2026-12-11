@@ -24,11 +24,12 @@ No router library: `src/app/router.ts` is a tiny hash router. No UI kit, no web 
 ## Folder layout
 
 ```
-src/app/        shell, hash router, PWA registration
+src/app/        shell (tab bar), hash router, PWA registration
 src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
-src/features/   library/, editor/{canvas,gestures,toolbar,playback,diary}, io/
+src/features/   home/, library/ (My projects + project sheets), explore/, profile/,
+                editor/{canvas,gestures,toolbar,playback,diary}, io/
 src/ui/         small shared components
 src/i18n/       UI strings (Italian only for the MVP, all strings live in it.ts)
 tests/e2e/      Playwright specs (mobile viewport)
@@ -56,9 +57,14 @@ tests/e2e/      Playwright specs (mobile viewport)
 
 ## UX rules (crag ergonomics)
 
-- Mobile-first, one hand. Every interactive target is **≥ 48×48 px** (`min-h-12 min-w-12`).
+- Mobile-first, one hand. Controls are compact, but every interactive target is **≥ 44×44 px**
+  (`min-h-11 min-w-11`, Apple's minimum): smaller visuals get a padded touch area.
 - Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
-- No nested menus: at most one bottom sheet deep.
+- No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Modifica).
+- Main screens: bottom tab bar Home · I miei progetti · Esplora · Profilo (hidden in the editor).
+  Per-project actions (edit, share image, export backup, duplicate, delete) live in the ⋯ menu
+  of the project card; importing a backup lives in the + of My projects and in Profile.
+- Explore and Profile are local until M6: no backend, community and account are announced only.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square.

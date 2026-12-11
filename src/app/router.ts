@@ -3,15 +3,30 @@ import { useSyncExternalStore } from 'react';
 /**
  * Minimal hash router: works from any static host and inside the installed PWA
  * without server rewrites.
- *   #/           → library
- *   #/p/<id>     → editor
+ *   #/            → Home tab
+ *   #/progetti    → My projects tab
+ *   #/esplora     → Explore tab
+ *   #/profilo     → Profile tab
+ *   #/p/<id>      → editor
  */
-export type Route = { name: 'library' } | { name: 'editor'; projectId: string };
+export type TabName = 'home' | 'projects' | 'explore' | 'profile';
+export type Route = { name: 'tab'; tab: TabName } | { name: 'editor'; projectId: string };
+
+export const TABS: readonly TabName[] = ['home', 'projects', 'explore', 'profile'];
+
+const TAB_PATHS: Record<TabName, string> = {
+  home: '#/',
+  projects: '#/progetti',
+  explore: '#/esplora',
+  profile: '#/profilo',
+};
 
 export function parseHash(hash: string): Route {
   const m = /^#\/p\/([^/?#]+)/.exec(hash);
   if (m?.[1]) return { name: 'editor', projectId: decodeURIComponent(m[1]) };
-  return { name: 'library' };
+  const path = hash.replace(/[?].*$/, '').replace(/\/$/, '');
+  const tab = TABS.find((t) => TAB_PATHS[t].replace(/\/$/, '') === path);
+  return { name: 'tab', tab: tab ?? 'home' };
 }
 
 const subscribe = (cb: () => void) => {
@@ -24,10 +39,34 @@ export function useRoute(): Route {
   return parseHash(hash);
 }
 
+/** Tab to go back to from the editor (kept for the browser session only). */
+const LAST_TAB_KEY = 'chalknotes:lastTab';
+
+function lastTab(): TabName {
+  try {
+    const v = sessionStorage.getItem(LAST_TAB_KEY);
+    return TABS.includes(v as TabName) ? (v as TabName) : 'home';
+  } catch {
+    return 'home';
+  }
+}
+
+/** Called by the tab shell: the editor's back button returns to this tab. */
+export function rememberTab(tab: TabName) {
+  try {
+    sessionStorage.setItem(LAST_TAB_KEY, tab);
+  } catch {
+    // Private mode: going back lands on Home, that is fine.
+  }
+}
+
 export const navigate = {
-  library: () => {
-    window.location.hash = '#/';
+  tab: (tab: TabName) => {
+    rememberTab(tab);
+    window.location.hash = TAB_PATHS[tab];
   },
+  /** Back from the editor: the tab the project was opened from. */
+  back: () => navigate.tab(lastTab()),
   editor: (projectId: string) => {
     window.location.hash = `#/p/${encodeURIComponent(projectId)}`;
   },

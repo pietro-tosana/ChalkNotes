@@ -5,7 +5,7 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Radio group drawn as big segmented buttons (≥ 48 px), same look as the project form. */
+/** Radio group drawn as segmented buttons (≥ 44 px), same look as the project form. */
 export function Segmented<T extends string>({ label, value, options, onChange }: Props<T>) {
   return (
     <div
@@ -21,7 +21,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-12 rounded-xl border-2 px-2 text-base font-semibold ${
+          className={`min-h-11 rounded-xl border-2 px-2 text-[15px] font-semibold ${
             value === o.value ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-panel-2 text-chalk'
           }`}
         >

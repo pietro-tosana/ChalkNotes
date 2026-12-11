@@ -106,7 +106,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           aria-label={playing ? t.playback.pause : atEnd && total > 1 ? t.playback.replay : t.playback.play}
           disabled={!total}
           onClick={toggle}
-          className="inline-flex min-h-14 flex-1 items-center justify-center rounded-xl bg-accent text-accent-ink active:brightness-90 disabled:opacity-40"
+          className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-accent text-accent-ink active:brightness-90 disabled:opacity-40"
         >
           {playing ? <PauseIcon /> : atEnd && total > 1 ? <ReplayIcon /> : <PlayIcon />}
         </button>
@@ -122,7 +122,7 @@ export function PlaybackBar({ project }: { project: Project }) {
           type="button"
           aria-label={`${t.playback.speed}: ${t.playback.speeds[speed]}`}
           onClick={nextSpeed}
-          className="min-h-12 min-w-20 rounded-xl border-2 border-line bg-panel-2 px-2 text-sm font-semibold"
+          className="min-h-11 min-w-20 rounded-xl border-2 border-line bg-panel-2 px-2 text-sm font-semibold"
         >
           {t.playback.speeds[speed]}
         </button>
