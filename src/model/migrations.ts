@@ -21,6 +21,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v3 → v4: optional `meta.area` tag. Nothing to convert; the bump makes older apps refuse
   // v4 files instead of silently dropping the area.
   3: (doc) => ({ ...doc, schemaVersion: 4 }),
+  // v4 → v5: new hold types (jug, two- and three-finger pockets). Nothing to convert; the bump
+  // makes older apps refuse v5 files instead of failing on an unknown hold type.
+  4: (doc) => ({ ...doc, schemaVersion: 5 }),
 };
 
 export class ProjectParseError extends Error {

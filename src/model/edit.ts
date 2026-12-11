@@ -21,8 +21,19 @@ import type {
  * when nothing changes, so the undo history and the autosave skip no-ops).
  */
 
-export const HAND_HOLDS: readonly HoldType[] = ['generic', 'crimp', 'sloper', 'pinch', 'pocket', 'sidepull', 'undercling'];
-export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'crimp', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
+export const HAND_HOLDS: readonly HoldType[] = [
+  'generic',
+  'jug',
+  'crimp',
+  'sloper',
+  'pinch',
+  'pocket',
+  'two-finger-pocket',
+  'three-finger-pocket',
+  'sidepull',
+  'undercling',
+];
+export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'jug', 'crimp', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
 export const NOTE_MAX = 140;
 
 export const isFoot = (limb: Limb) => limb === 'LF' || limb === 'RF';
