@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useStore } from 'zustand';
-import { navigate } from '../../app/router';
 import { images } from '../../db/images';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n/it';
-import { startAutosave, type Autosave } from '../../store/autosave';
+import { startAutosave } from '../../store/autosave';
+import { editorSession, flushPending, leave, openJournal } from './session';
 import { redo, undo, useDocument } from '../../store/documentStore';
 import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
@@ -26,19 +26,7 @@ import { PlaybackBar } from './playback/PlaybackBar';
 
 type LoadState = 'loading' | 'ready' | 'missing';
 
-let autosave: Autosave | null = null;
-
-async function flushPending() {
-  await autosave?.flush();
-}
-
-/** Writes any pending change before leaving the editor. */
-async function leave() {
-  await autosave?.flush();
-  navigate.back();
-}
-
-export function EditorScreen({ projectId }: { projectId: string }) {
+export function EditorScreen({ projectId, log = false }: { projectId: string; log?: boolean }) {
   const [state, setState] = useState<LoadState>('loading');
   const [sheet, setSheet] = useState<SheetName | 'export' | null>(null);
   const project = useDocument((s) => s.project);
@@ -47,7 +35,6 @@ export function EditorScreen({ projectId }: { projectId: string }) {
   const saveError = useUi((s) => s.saveError);
   const playing = useUi((s) => s.playback !== null);
   const logging = useUi((s) => s.diary !== null);
-  const setDiary = useUi((s) => s.setDiary);
   const barHidden = useUi((s) => s.barHidden);
   const selected = useUi((s) => s.selection !== null);
   const tool = useUi((s) => s.tool);
@@ -77,12 +64,13 @@ export function EditorScreen({ projectId }: { projectId: string }) {
         },
       },
     );
-    autosave = saver;
+    editorSession.autosave = saver;
     void projects.get(projectId).then(
       (p) => {
         if (cancelled) return;
         if (!p) return setState('missing');
         useDocument.getState().load(p);
+        if (log) useUi.getState().setDiary({ step: 'idle' });
         setState('ready');
       },
       (err: unknown) => {
@@ -103,7 +91,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onPageHide);
       saver.stop();
-      if (autosave === saver) autosave = null;
+      if (editorSession.autosave === saver) editorSession.autosave = null;
       // Last write, then drop photos this session replaced.
       void saver.flush().then(() => images.collectGarbage());
       useDocument.getState().unload();
@@ -135,12 +123,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
             <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
               <RedoIcon />
             </IconButton>
-            <IconButton
-              label={t.log.open}
-              aria-pressed={logging}
-              onClick={() => setDiary(logging ? null : { step: 'idle' })}
-              className={logging ? 'bg-accent text-accent-ink!' : ''}
-            >
+            <IconButton label={t.log.open} onClick={() => void openJournal(project.id)}>
               <BookIcon />
             </IconButton>
             <IconButton label={t.io.export} onClick={() => setSheet('export')}>

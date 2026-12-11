@@ -6,8 +6,8 @@ import { attemptCount, logStats } from '../../model/log';
 import { monthKey, projectStatus, recentSessions, totals } from '../../model/overview';
 import type { ID, Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
-import { Button } from '../../ui/Button';
-import { ChevronRightIcon, PlusIcon } from '../../ui/icons';
+import { Button, IconButton } from '../../ui/Button';
+import { BookIcon, ChevronRightIcon, PlusIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { attemptText, dayLabel } from '../editor/diary/summary';
@@ -67,7 +67,7 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
                     <li key={session.id} className="border-b border-line last:border-b-0">
                       <button
                         type="button"
-                        onClick={() => navigate.editor(project.id)}
+                        onClick={() => navigate.journal(project.id)}
                         className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left active:bg-panel-2"
                       >
                         <span className="w-16 shrink-0 text-[13px] font-semibold text-muted first-letter:uppercase">
@@ -76,7 +76,7 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-semibold">{project.meta.name}</span>
                           <span className="block truncate text-[13px] text-muted">
-                            {last && t.home.session(session.attempts.length, attemptText(project, last))}
+                            {last ? t.home.session(session.attempts.length, attemptText(project, last)) : session.note}
                           </span>
                         </span>
                         <ChevronRightIcon className="size-4 shrink-0 text-muted" />
@@ -116,7 +116,12 @@ function ContinueCard({ project: p, thumbUrl }: { project: Project; thumbUrl?: s
           {line && <span className="truncate text-[13px] font-semibold text-chalk">{line}</span>}
         </span>
       </button>
-      <MoreButton project={p} />
+      <div className="flex flex-col">
+        <MoreButton project={p} />
+        <IconButton label={`${t.journal.title} ${p.meta.name}`} className="text-muted" onClick={() => navigate.journal(p.id)}>
+          <BookIcon />
+        </IconButton>
+      </div>
     </div>
   );
 }

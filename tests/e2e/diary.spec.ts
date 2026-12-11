@@ -25,11 +25,18 @@ async function openWithMoves(page: Page, style: 'Boulder' | 'Lead') {
   return { canvas, tap };
 }
 
+/** Editor → diary page → back on the wall in logging mode. */
+async function startLogging(page: Page) {
+  await page.getByRole('button', { name: 'Diario' }).click();
+  await page.getByRole('button', { name: 'Registra tentativi' }).click();
+  await expect(page.getByTestId('diary-status')).toBeVisible();
+}
+
 test('log a fall on a hold and a send, then undo one', async ({ page }) => {
   const { canvas, tap } = await openWithMoves(page, 'Lead');
   const status = page.getByTestId('diary-status');
 
-  await page.getByRole('button', { name: 'Diario' }).click();
+  await startLogging(page);
   await expect(status).toContainText('Oggi · nessun tentativo');
   await expect(page.getByRole('button', { name: 'Mano SX' })).toHaveCount(0);
 
@@ -71,7 +78,6 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
   // It is saved: still there after a reload.
   await page.waitForTimeout(800);
   await page.reload();
-  await page.getByRole('button', { name: 'Diario' }).click();
   await expect(status).toContainText('Oggi · 2 tentativi');
 
   await page.getByRole('button', { name: 'Esci dal diario' }).click();
@@ -80,14 +86,14 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
 
 test('a boulder is sent with Top', async ({ page }) => {
   await openWithMoves(page, 'Boulder');
-  await page.getByRole('button', { name: 'Diario' }).click();
+  await startLogging(page);
   await page.getByRole('button', { name: 'Top!' }).click();
   await expect(page.getByTestId('diary-status')).toContainText('Tentativo 1: top!');
 });
 
-test('history shows the numbers and lets you fix or delete an attempt', async ({ page }) => {
+test('the diary page: overview, day note, fix or delete an attempt', async ({ page }) => {
   const { tap } = await openWithMoves(page, 'Lead');
-  await page.getByRole('button', { name: 'Diario' }).click();
+  await startLogging(page);
   const fallOn = async (fx: number, fy: number, reason: string) => {
     await page.getByRole('button', { name: 'Caduto' }).click();
     await tap(fx, fy);
@@ -98,24 +104,41 @@ test('history shows the numbers and lets you fix or delete an attempt', async ({
   await fallOn(0.6, 0.5, 'Ghisa');
   await fallOn(0.4, 0.3, 'Testa');
 
-  await page.getByRole('button', { name: 'Storico' }).click();
-  const sheet = page.getByRole('dialog');
-  const stats = sheet.getByTestId('log-stats');
-  await expect(stats).toContainText('Tentativi3in 1 sessione');
-  await expect(stats).toContainText('Punto più altomossa 3');
-  await expect(stats).toContainText('Mossa criticamossa 22 cadute');
-  await expect(stats).toContainText('In catenanon ancora');
-  await expect(stats).toContainText('Motivi: Ghisa 2 · Testa 1');
+  await page.getByRole('button', { name: 'Apri il diario' }).click();
+  await expect(page).toHaveURL(/\/diario$/);
+  const overview = page.getByRole('region', { name: 'Panoramica' });
+  await expect(overview).toContainText('Diario');
+  await expect(page.getByTestId('journal-progress')).toHaveText('mossa 3 di 3');
+  await expect(page.getByTestId('journal-status')).toHaveText('In progetto');
+  await expect(overview).toContainText('3Tentativi');
+  await expect(overview).toContainText('2Mossa critica');
+  await expect(overview).toContainText('Motivi: Ghisa 2 · Testa 1');
+  await expect(page.getByTestId('journal-picture')).toBeVisible();
 
-  // Fix the reason of the third attempt, add a note, then delete the first one.
-  await sheet.getByRole('button', { name: /Tentativo 3/ }).click();
-  await sheet.getByRole('radio', { name: 'Presa mancata' }).click();
-  await sheet.getByLabel('Nota').fill('mano sx corta');
-  await expect(sheet.getByRole('button', { name: /Tentativo 3/ })).toContainText('caduto sulla mossa 3 · Presa mancata');
-  await sheet.getByRole('button', { name: /Tentativo 1/ }).click();
-  await sheet.getByRole('button', { name: 'Elimina tentativo' }).click();
-  await expect(stats).toContainText('Tentativi2');
-  await expect(stats).toContainText('Motivi: Presa mancata 1 · Ghisa 1');
-  await sheet.getByRole('button', { name: 'Chiudi' }).click();
-  await expect(page.getByTestId('diary-status')).toContainText('Oggi · 2 tentativi');
+  // The page of today: a note, and the attempts to fix.
+  const today = page.getByTestId('journal-today');
+  await today.getByLabel('Nota della giornata').fill('Roccia fresca, piedi buoni.');
+  await today.getByRole('button', { name: /Tentativo 3/ }).click();
+  await today.getByRole('radio', { name: 'Presa mancata' }).click();
+  await expect(today.getByRole('button', { name: /Tentativo 3/ })).toContainText('caduto sulla mossa 3 · Presa mancata');
+  await today.getByLabel('Nota', { exact: true }).fill('mano sx corta');
+  await today.getByRole('button', { name: /Tentativo 3/ }).click(); // close it: the note is saved on blur
+  await today.getByRole('button', { name: /Tentativo 1/ }).click();
+  await today.getByRole('button', { name: 'Elimina tentativo' }).click();
+  await expect(overview).toContainText('2Tentativi');
+  await expect(overview).toContainText('Motivi: Presa mancata 1 · Ghisa 1');
+
+  // Saved: back on the wall and again on the diary.
+  await page.getByRole('button', { name: 'Parete', exact: true }).click();
+  await expect(page.getByTestId('canvas').locator('canvas').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Diario' }).click();
+  await expect(today.getByLabel('Nota della giornata')).toHaveValue('Roccia fresca, piedi buoni.');
+  await expect(today).toContainText('mano sx corta');
+  await expect(today).toContainText('2 tentativi');
+
+  // A send closes the project.
+  await page.getByRole('button', { name: 'Registra tentativi' }).click();
+  await page.getByRole('button', { name: 'Catena!' }).click();
+  await page.getByRole('button', { name: 'Apri il diario' }).click();
+  await expect(page.getByTestId('journal-status')).toContainText('Chiuso il');
 });

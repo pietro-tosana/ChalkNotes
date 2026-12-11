@@ -80,21 +80,26 @@ posto, e in basso arto, presa e nota del passo corrente.
 - I layer nascosti restano fuori dal playback (es. nascondi *Tattica* per ripassare solo le
   mosse). Lo schermo resta acceso mentre la sequenza scorre.
 
-## D. Diario dei tentativi
+## D. Diario del progetto
 
-Nell'editor l'icona **libro** in alto apre il diario. In basso vedi i tentativi di oggi e
-due pulsanti grandi:
+Nell'editor l'icona **libro** in alto apre il **diario**: in cima la panoramica della via
+(immagine del beta, grado, area e falesia, stato "In progetto" o "Chiuso il …", punto più alto
+"mossa 12 di 18", tentativi, giornate, mossa critica, motivi delle cadute). Lo trovi anche dal
+**⋯** di un progetto e dalla Home.
+
+Sotto ci sono le giornate, dalla più recente. In **Oggi** scrivi la nota della giornata
+(condizioni, sensazioni, cosa provare): si salva da sola. Tocca la nota di un altro giorno per
+modificarla, e un tentativo per cambiarne motivo o nota, o per eliminarlo.
+
+**Registra tentativi** riporta alla parete in modalità registrazione, con due pulsanti:
 
 - **Caduto**: tocca sulla parete la presa dove sei caduto (oppure **Senza presa** e scegli
   la mossa), poi il motivo (piede scivolato, presa mancata, ghisa…) e una nota facoltativa.
 - **Top!** (boulder) o **Catena!** (lead): un tocco e il tentativo è salvato.
 
-L'icona **elenco** accanto a ✕ apre lo **storico**: tentativi totali, data della catena (o
-del top), punto più alto, mossa dove cadi più spesso e motivi; sotto, le sessioni per data.
-Tocca un tentativo per cambiare motivo o nota, o per eliminarlo.
-
-Ogni giorno è una sessione nuova. **Annulla** in alto toglie l'ultimo tentativo. I tentativi
-sono nel progetto, quindi anche nel backup JSON. **✕** torna all'editor.
+Ogni giorno è una sessione nuova. **Annulla** in alto toglie l'ultimo tentativo. L'icona
+**libro** in basso torna al diario, **✕** torna all'editor. Tutto è nel progetto, quindi anche
+nel backup JSON.
 
 ## E. Backup dei progetti (consigliato su iPhone)
 

@@ -7,7 +7,7 @@ import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { CloseIcon, CopyIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { BookIcon, CloseIcon, CopyIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { ExportSheet } from '../io/ExportSheet';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
 import { FILE_MIME, parseChalkNotesFile, ProjectFileError, type ParsedFile } from '../io/projectFile';
@@ -132,6 +132,14 @@ export function LibrarySheets({ list }: { list: Project[] }) {
       {sheet.mode === 'menu' && (
         <BottomSheet open title={sheet.project.meta.name} onClose={close}>
           <div className="flex flex-col gap-1">
+            <ActionRow
+              icon={<BookIcon />}
+              label={t.actions.journal}
+              onClick={() => {
+                close();
+                navigate.journal(sheet.project.id);
+              }}
+            />
             <ActionRow icon={<PencilIcon />} label={t.actions.edit} onClick={() => openSheet({ mode: 'edit', project: sheet.project })} />
             <ActionRow
               icon={<ImageIcon />}

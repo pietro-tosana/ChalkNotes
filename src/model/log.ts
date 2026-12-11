@@ -94,12 +94,36 @@ export function updateAttempt(p: Project, id: ID, patch: AttemptPatch): Project 
   return changed ? { ...p, sessions } : p;
 }
 
-/** Removes an attempt; a session left empty goes too. */
+/** A diary page can be long; attempt and hold notes stay short (NOTE_MAX). */
+export const DAY_NOTE_MAX = 2000;
+
+/**
+ * Writes the diary note of a day: the session of that day gets it, and is started
+ * (with no attempts) if there is none yet. Clearing the note of a day without
+ * attempts removes that day.
+ */
+export function setDayNote(p: Project, day: string, note: string, now = new Date(), id: ID = newId()): Project {
+  const text = note.slice(0, DAY_NOTE_MAX);
+  const clean = text.trim() ? text : undefined;
+  const existing = sessionOfDay(p, day);
+  if (!existing) {
+    if (!clean) return p;
+    const session: Session = { id, day, startedAt: now.toISOString(), note: clean, attempts: [] };
+    return { ...p, sessions: [...p.sessions, session].sort((a, b) => a.day.localeCompare(b.day)) };
+  }
+  if (existing.note === clean) return p;
+  if (!clean && existing.attempts.length === 0) return { ...p, sessions: p.sessions.filter((s) => s !== existing) };
+  const { note: _old, ...rest } = existing;
+  const updated: Session = clean ? { ...rest, note: clean } : rest;
+  return { ...p, sessions: p.sessions.map((s) => (s === existing ? updated : s)) };
+}
+
+/** Removes an attempt; a session left with no attempts and no note goes too. */
 export function deleteAttempt(p: Project, id: ID): Project {
   if (!p.sessions.some((s) => s.attempts.some((a) => a.id === id))) return p;
   const sessions = p.sessions
     .map((s) => ({ ...s, attempts: s.attempts.filter((a) => a.id !== id) }))
-    .filter((s) => s.attempts.length > 0);
+    .filter((s) => s.attempts.length > 0 || s.note);
   return { ...p, sessions };
 }
 
