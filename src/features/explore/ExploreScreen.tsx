@@ -5,10 +5,11 @@ import type { Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { ChevronRightIcon, CompassIcon, PinIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
+import { ProjectMap } from './ProjectMap';
 
 /**
- * Explore. Without a backend (M6) it shows the user's own projects by place
- * (area → crag tags); the community beta search is announced, not built.
+ * Explore. Without a backend (M6) it shows the user's own projects on a stylised map (projects
+ * linked to a crag) and by place (area → crag tags); the community beta search is announced.
  */
 export function ExploreScreen({ list }: { list: Project[] }) {
   const setFilter = useLibraryUi((s) => s.setFilter);
@@ -24,6 +25,11 @@ export function ExploreScreen({ list }: { list: Project[] }) {
     <>
       <ScreenHeader title={t.explore.title} />
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
+        <section>
+          <SectionTitle>{t.explore.mapTitle}</SectionTitle>
+          <ProjectMap list={list} onOpen={(pin) => open({ area: null, crag: pin.crag })} />
+        </section>
+
         <section>
           <SectionTitle>{t.explore.places}</SectionTitle>
           {!tagged ? (

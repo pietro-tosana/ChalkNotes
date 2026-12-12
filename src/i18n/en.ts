@@ -80,6 +80,12 @@ export const en = {
     communityTitle: 'Community beta',
     communityText: 'Soon you will be able to look up other climbers’ beta for the same line, and share yours. Coming after cloud sync.',
     soon: 'Coming soon',
+    mapTitle: 'Map',
+    mapEmpty: 'Link your projects to a crag to see them here.',
+    mapPin: (crag: string, n: number) => `${crag}: ${n === 1 ? '1 project' : `${n} projects`}`,
+    mapMine: 'Your projects',
+    mapFriends: 'Friends (with accounts, coming soon)',
+    mapUnplaced: (n: number) => (n === 1 ? '1 project has no position yet: link it under Edit details › Where.' : `${n} projects have no position yet: link them under Edit details › Where.`),
   },
   settings: {
     darkMode: 'Dark mode',

@@ -10,7 +10,16 @@ import type { CatalogPlace, LatLon } from './types';
  * nearby. Query builders and the parser are pure, the fetch is in catalog.ts.
  */
 
-export const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+/**
+ * Public Overpass servers, tried in order. They are shared volunteer servers meant for light use
+ * (a few dozen queries a day per app): fine for a personal notebook, not as the backend of a
+ * public app. [M6] our catalog is built from OSM extracts on our own server instead.
+ */
+export const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
 
 const PLACES = '^(area|crag|boulder)$';
 const ROUTES = '^(route_bottom|route)$';
@@ -32,12 +41,20 @@ export function nameRegex(query: string): string {
     .replace(/[^\p{L}\p{N} ]/gu, '.');
 }
 
-export function nameQuery(query: string): string {
+/**
+ * Crags and areas by name, worldwide (a small set: tens of thousands of elements). Routes are many
+ * more, so they are searched by name only around a known position; elsewhere they are reached by
+ * opening their crag.
+ */
+export function nameQuery(query: string, near?: LatLon, routesRadiusM = 30_000): string {
   const re = nameRegex(query);
+  const routes = near
+    ? `nwr["climbing"~"${ROUTES}"]["name"~"${re}",i](around:${Math.round(routesRadiusM)},${near.lat.toFixed(5)},${near.lon.toFixed(5)})->.routes;`
+    : '()->.routes;';
   return (
     HEADER +
     `nwr["climbing"~"${PLACES}"]["name"~"${re}",i]->.places;` +
-    `nwr["climbing"~"${ROUTES}"]["name"~"${re}",i]->.routes;` +
+    routes +
     `.places out center 30;.routes out center 30;(.places;.routes;)->.hits;` +
     parentsOf('hits')
   );

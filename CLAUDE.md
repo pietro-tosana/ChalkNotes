@@ -87,11 +87,16 @@ tests/e2e/      Playwright specs (mobile viewport)
   Background and Hide. The bar can be folded to a floating "Show tools"
   button (preference in `uiState`); a selection always shows it. Play and Fit float on the wall.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
+  Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
+  offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
+  crag's projects. Friends' pins are announced in the legend until M6.
 - The project form starts with "Where": find a crag/route by name or near the phone. The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
-  one request at a time; a source that fails leaves the other's results. Offline, the climber
-  types the fields as before.
+  one request at a time; a source that fails leaves the other's results, and the alert shows the
+  technical reason on a second line. Crags are searched by name worldwide, routes by name only
+  around a known position (otherwise by opening their crag). Offline, the climber types the fields.
+  The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square. A node with a hold type is drawn as its hold symbol

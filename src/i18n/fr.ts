@@ -77,6 +77,12 @@ export const fr: Strings = {
     communityTitle: 'Méthodes de la communauté',
     communityText: 'Bientôt tu pourras chercher les méthodes des autres grimpeurs pour la même ligne, et partager les tiennes. Ça arrive après la synchro dans le cloud.',
     soon: 'Bientôt',
+    mapTitle: 'Carte',
+    mapEmpty: 'Relie tes projets à un site pour les voir ici.',
+    mapPin: (crag: string, n: number) => `${crag} : ${n === 1 ? '1 projet' : `${n} projets`}`,
+    mapMine: 'Tes projets',
+    mapFriends: 'Amis (avec les comptes, bientôt)',
+    mapUnplaced: (n: number) => (n === 1 ? '1 projet n\'a pas encore de position : relie-le dans Modifier les détails › Où.' : `${n} projets n'ont pas encore de position : relie-les dans Modifier les détails › Où.`),
   },
   settings: {
     darkMode: 'Mode sombre',

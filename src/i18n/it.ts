@@ -77,6 +77,12 @@ export const it: Strings = {
     communityTitle: 'Beta della community',
     communityText: 'Presto potrai cercare i beta degli altri scalatori per la stessa via, e condividere i tuoi. Arriva dopo la sincronizzazione nel cloud.',
     soon: 'In arrivo',
+    mapTitle: 'Mappa',
+    mapEmpty: 'Collega i progetti a una falesia per vederli qui.',
+    mapPin: (crag: string, n: number) => `${crag}: ${n === 1 ? '1 progetto' : `${n} progetti`}`,
+    mapMine: 'I tuoi progetti',
+    mapFriends: 'Amici (con gli account, in arrivo)',
+    mapUnplaced: (n: number) => (n === 1 ? '1 progetto non ha ancora una posizione: collegalo da Modifica dettagli › Dove.' : `${n} progetti non hanno ancora una posizione: collegali da Modifica dettagli › Dove.`),
   },
   settings: {
     darkMode: 'Tema scuro',
