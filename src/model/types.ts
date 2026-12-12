@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 6 as const;
+export const SCHEMA_VERSION = 7 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -44,7 +44,45 @@ export interface ProjectMeta {
   crag?: string;
   /** Free text, not a tag. */
   sector?: string;
-  // [F3] externalRefs?: { openBetaId?: string; theCragId?: string; eightANuUrl?: string }
+  /**
+   * v7. Where the route is in a crag catalog, picked from a search when the project is created or
+   * edited. The text fields above stay the ones shown and filtered on; this is the stable link.
+   */
+  location?: ProjectLocation;
+  // [F3] eightANuUrl?: string
+}
+
+/**
+ * Crag catalogs a record can come from. 'osm': OpenStreetMap climbing data (ODbL), id like
+ * "node/123", "way/45", "relation/678". 'openbeta': OpenBeta (CC0), id = its uuid.
+ * [M6] 'chalknotes': our shared catalog (imported records and user additions). Its records keep
+ * the OSM/OpenBeta ids they were imported from, so the refs stored today map onto it.
+ */
+export type CatalogSource = 'osm' | 'openbeta';
+
+/** 'area': a region or a crag with sectors. 'crag': a crag, sector, wall or boulder. 'route': a route or boulder problem. */
+export type PlaceKind = 'area' | 'crag' | 'route';
+
+/** A pointer to one record of a crag catalog, with the name it had when it was picked. */
+export interface CatalogRef {
+  source: CatalogSource;
+  id: string;
+  kind: PlaceKind;
+  name: string;
+}
+
+export interface ProjectLocation {
+  /**
+   * The picked record first, then its parents, nearest first: route → sector → crag → area.
+   * The first entry is not a route when the route itself was missing from the catalog (its name is
+   * then only `meta.name`). Empty when nothing was found and only the position was saved.
+   */
+  refs: CatalogRef[];
+  /** WGS84 degrees, of the crag or route: never the climber's home. */
+  lat?: number;
+  lon?: number;
+  /** 'catalog': the coordinates of the picked record. 'device': the phone's position, saved at the crag. */
+  coordsFrom?: 'catalog' | 'device';
 }
 
 export interface Project {

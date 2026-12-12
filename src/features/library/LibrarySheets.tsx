@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
 import { projects, type ImportMode } from '../../db/projects';
 import { t } from '../../i18n';
+import { recentPlaces } from '../../catalog/catalog';
 import { areaOf, cragOf, distinctTags } from '../../model/overview';
 import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
@@ -35,6 +36,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
 
   const knownAreas = useMemo(() => distinctTags(list, areaOf), [list]);
   const knownCrags = useMemo(() => distinctTags(list, cragOf), [list]);
+  const recent = useMemo(() => recentPlaces(list), [list]);
 
   const [conflict, setConflict] = useState<Conflict>(null);
 
@@ -199,6 +201,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         initial={sheet.mode === 'edit' ? sheet.project.meta : undefined}
         knownAreas={knownAreas}
         knownCrags={knownCrags}
+        recentPlaces={recent}
         onSubmit={onSubmit}
         onClose={close}
       />

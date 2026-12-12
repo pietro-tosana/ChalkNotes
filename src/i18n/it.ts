@@ -1,5 +1,5 @@
 import type { PlaybackSpeed } from '../model/playback';
-import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
 
 /** Italian UI strings (same shape as en.ts). */
@@ -138,6 +138,43 @@ export const it: Strings = {
     delete: 'Elimina progetto',
     confirmDelete: 'Tocca di nuovo per eliminare',
     nameRequired: 'Il nome è obbligatorio.',
+  },
+  place: {
+    where: 'Dove',
+    find: 'Cerca falesia o via',
+    nearMe: 'Vicino a me',
+    finderTitle: 'Trova la via',
+    backToForm: 'Torna al modulo',
+    search: 'Falesia, settore o via',
+    searchPlaceholder: 'es. Massone, Bimbaluna',
+    searchGo: 'Cerca',
+    minChars: (n: number) => `Scrivi almeno ${n} lettere.`,
+    searching: 'Ricerca in corso…',
+    locating: 'Cerco la tua posizione…',
+    noResults: 'Nessun risultato con questo nome.',
+    noneNear: 'Nessuna falesia mappata entro 15 km.',
+    noChildren: 'Qui non ci sono ancora settori o vie mappati.',
+    recent: 'Le tue falesie',
+    nearby: 'Falesie vicino a te',
+    results: 'Risultati',
+    kind: { area: 'Area', crag: 'Falesia / settore', route: 'Via' } satisfies Record<PlaceKind, string>,
+    boulder: 'Blocco',
+    problem: 'Blocco',
+    routes: (n: number) => (n === 1 ? '1 via' : `${n} vie`),
+    open: (name: string) => `Apri ${name}`,
+    up: 'Torna su di un livello',
+    pickThis: 'Usa questo posto',
+    missing: 'La via non c\'è? Scegli la falesia o il settore e scrivi il nome della via nel modulo.',
+    savePosition: 'Non c\'è: salva la mia posizione',
+    positionOnly: 'Posizione della falesia salvata',
+    from: (source: string) => `Da ${source}`,
+    change: 'Cambia',
+    unlink: 'Scollega',
+    failed: (sources: string) => `${sources} non risponde: riprova tra poco.`,
+    offline: 'Nessuna connessione: scrivi il posto nei campi qui sotto.',
+    geoDenied: 'La posizione è disattivata per questa app: attivala nelle impostazioni, o cerca per nome.',
+    geoFailed: 'Non riesco a trovare la tua posizione.',
+    attribution: 'Dati © contributori di OpenStreetMap (ODbL) e OpenBeta (CC0).',
   },
   style: {
     boulder: 'Boulder',

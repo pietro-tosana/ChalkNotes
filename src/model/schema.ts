@@ -20,6 +20,21 @@ export const projectMetaSchema = z.object({
   area: optText,
   crag: optText,
   sector: optText,
+  location: z
+    .object({
+      refs: z.array(
+        z.object({
+          source: z.enum(['osm', 'openbeta']),
+          id,
+          kind: z.enum(['area', 'crag', 'route']),
+          name: z.string(),
+        }),
+      ),
+      lat: z.number().min(-90).max(90).optional(),
+      lon: z.number().min(-180).max(180).optional(),
+      coordsFrom: z.enum(['catalog', 'device']).optional(),
+    })
+    .optional(),
 });
 
 const backgroundSchema = z.object({

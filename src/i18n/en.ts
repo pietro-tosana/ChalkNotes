@@ -1,6 +1,6 @@
 import type { LimbColorName } from '../store/prefs';
 import type { PlaybackSpeed } from '../model/playback';
-import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 
 /**
  * English UI strings: the default locale and the reference shape (`Strings`).
@@ -141,6 +141,43 @@ export const en = {
     delete: 'Delete project',
     confirmDelete: 'Tap again to delete',
     nameRequired: 'A name is required.',
+  },
+  place: {
+    where: 'Where',
+    find: 'Find crag or route',
+    nearMe: 'Near me',
+    finderTitle: 'Find the route',
+    backToForm: 'Back to the form',
+    search: 'Crag, sector or route',
+    searchPlaceholder: 'e.g. Massone, Bimbaluna',
+    searchGo: 'Search',
+    minChars: (n: number) => `Type at least ${n} letters.`,
+    searching: 'Searching…',
+    locating: 'Finding your position…',
+    noResults: 'Nothing found with this name.',
+    noneNear: 'No crags mapped within 15 km.',
+    noChildren: 'No sectors or routes mapped here yet.',
+    recent: 'Your crags',
+    nearby: 'Crags near you',
+    results: 'Results',
+    kind: { area: 'Area', crag: 'Crag / sector', route: 'Route' } satisfies Record<PlaceKind, string>,
+    boulder: 'Boulder',
+    problem: 'Problem',
+    routes: (n: number) => (n === 1 ? '1 route' : `${n} routes`),
+    open: (name: string) => `Open ${name}`,
+    up: 'Up one level',
+    pickThis: 'Use this place',
+    missing: 'Route not listed? Use the crag or sector, then type the route name in the form.',
+    savePosition: 'Not listed: save my position',
+    positionOnly: 'Crag position saved',
+    from: (source: string) => `From ${source}`,
+    change: 'Change',
+    unlink: 'Remove link',
+    failed: (sources: string) => `${sources} did not answer: try again in a moment.`,
+    offline: 'No connection: type the place in the fields below.',
+    geoDenied: 'Location is off for this app: allow it in the settings, or search by name.',
+    geoFailed: 'Could not find your position.',
+    attribution: 'Data © OpenStreetMap contributors (ODbL) and OpenBeta (CC0).',
   },
   style: {
     boulder: 'Boulder',

@@ -8,7 +8,8 @@ agreed for the code. Read both before changing anything.
 - Phase 1 (personal MVP) is done. **Phase 2 is in progress, one milestone at a time:**
   M4 playback ("mental rehearsal") → M5 session & attempt tracker → M6 cloud sync and accounts.
   Build only the milestone agreed with the owner. Still no forum, no morphology filters,
-  no 8a.nu / OpenBeta / TheCrag integration, and no backend until M6 is planned.
+  no 8a.nu / TheCrag integration, and no backend until M6 is planned. The crag lookup (Phase 3
+  step 1-2) is in: the app reads OpenStreetMap (Overpass) and OpenBeta directly, read-only.
 - Later features (forks, body positions, multi-pitch) are prepared **only in the data
   model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
   Do not build UI for them.
@@ -31,6 +32,7 @@ src/db/         Dexie database and repositories (the only code that touches Inde
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
                 editor/{canvas,gestures,toolbar,playback,diary}, io/
+src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, catalog.ts)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
@@ -61,6 +63,13 @@ tests/e2e/      Playwright specs (mobile viewport)
 11. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
     ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
     in grid cells from the bottom, so extending the sheet keeps them), never stored.
+12. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
+    parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
+    the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
+    position because nothing was listed). The text fields (name, area, crag, sector) stay what is
+    shown and filtered on; a pick only fills them (`pickFields`). [M6] the shared catalog keeps
+    the OSM/OpenBeta ids of what it imports, so these refs map onto it; a project whose first ref
+    is not a route becomes a user-added route under that crag.
 
 ## UX rules (crag ergonomics)
 
@@ -78,6 +87,11 @@ tests/e2e/      Playwright specs (mobile viewport)
   Background and Hide. The bar can be folded to a floating "Show tools"
   button (preference in `uiState`); a selection always shows it. Play and Fit float on the wall.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
+- The project form starts with "Where": find a crag/route by name or near the phone. The finder
+  replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
+  and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
+  one request at a time; a source that fails leaves the other's results. Offline, the climber
+  types the fields as before.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square. A node with a hold type is drawn as its hold symbol

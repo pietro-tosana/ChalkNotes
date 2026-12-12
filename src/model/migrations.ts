@@ -35,6 +35,9 @@ export const MIGRATIONS: Record<number, Step> = {
       ...(bg && blueprint ? { background: { ...bg, blueprint: { ...blueprint, sides: true } } } : {}),
     };
   },
+  // v6 → v7: optional `meta.location`, the link to a crag catalog (OSM, OpenBeta). Nothing to
+  // convert; the bump makes older apps refuse v7 files instead of silently dropping the link.
+  6: (doc) => ({ ...doc, schemaVersion: 7 }),
 };
 
 export class ProjectParseError extends Error {

@@ -173,3 +173,33 @@ describe('migration v4 → v5', () => {
     }
   });
 });
+
+describe('migration v6 → v7', () => {
+  it('only bumps the version and keeps a catalog location through a round trip', () => {
+    const v7 = newProject({ name: 'Bimbaluna', style: 'lead', grade: '7b+', crag: 'Massone' });
+    const v6 = { ...JSON.parse(JSON.stringify(v7)), schemaVersion: 6 };
+    expect(parseProject(v6)).toEqual(v7);
+
+    const linked = newProject({
+      name: 'Bimbaluna',
+      style: 'lead',
+      crag: 'Massone',
+      location: {
+        refs: [
+          { source: 'osm', id: 'node/1', kind: 'route', name: 'Bimbaluna' },
+          { source: 'osm', id: 'relation/2', kind: 'crag', name: 'Massone' },
+        ],
+        lat: 45.93,
+        lon: 10.88,
+        coordsFrom: 'catalog',
+      },
+    });
+    expect(parseProject(JSON.parse(JSON.stringify(linked))).meta.location).toEqual(linked.meta.location);
+    // An empty location (nothing picked, no position) is not stored.
+    expect(newProject({ name: 'X', style: 'lead', location: { refs: [] } }).meta.location).toBeUndefined();
+    // Out-of-range coordinates are refused.
+    const bad = JSON.parse(JSON.stringify(linked));
+    bad.meta.location.lat = 123;
+    expect(() => parseProject(bad)).toThrow();
+  });
+});

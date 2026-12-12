@@ -1,0 +1,306 @@
+import type { CatalogRef, CatalogSource, Project, ProjectLocation } from '../model/types';
+import { AREA_CHILDREN, CRAGS_NEAR, nearVariables, OPENBETA_ENDPOINT, parseChildren, parseNear, parseSearch, SEARCH_AREAS } from './openbeta';
+import { aroundQuery, childrenQuery, nameQuery, nameRegex, nearQuery, OVERPASS_ENDPOINTS, parseOverpass, type OsmElement } from './osm';
+import { CatalogError, refOf, type CatalogPlace, type LatLon } from './types';
+
+/**
+ * Search crags, sectors and routes in the open catalogs (OpenStreetMap, OpenBeta) and turn a
+ * picked result into project fields. Straight from the app to the public APIs, no backend:
+ * [M6] the same calls move behind our shared catalog, and `meta.location` refs map onto it.
+ */
+
+export const NEAR_RADIUS_M = 15_000;
+const TIMEOUT_MS = 30_000;
+
+export interface SearchResult {
+  places: CatalogPlace[];
+  /** Sources that did not answer: the others' results are still shown. */
+  failed: CatalogSource[];
+}
+
+/* ─────────────────────────── Network ─────────────────────────── */
+
+function withTimeout(signal?: AbortSignal): { signal: AbortSignal; done: () => void } {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const onAbort = () => ctrl.abort();
+  signal?.addEventListener('abort', onAbort);
+  return {
+    signal: ctrl.signal,
+    done: () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    },
+  };
+}
+
+/** Overpass, trying the next public server when one is busy (429/504) or unreachable. */
+async function overpass(query: string, signal?: AbortSignal): Promise<OsmElement[]> {
+  let last = 'unreachable';
+  for (const url of OVERPASS_ENDPOINTS) {
+    if (signal?.aborted) break;
+    const t = withTimeout(signal);
+    try {
+      // A form body keeps it a "simple" CORS request (no preflight).
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'data=' + encodeURIComponent(query),
+        signal: t.signal,
+      });
+      if (!res.ok) {
+        last = `HTTP ${res.status}`;
+        continue;
+      }
+      const json = (await res.json()) as { elements?: OsmElement[] };
+      return json.elements ?? [];
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      last = String(err);
+    } finally {
+      t.done();
+    }
+  }
+  throw new CatalogError('osm', `Overpass: ${last}`);
+}
+
+async function openbeta<T>(query: string, variables: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
+  const t = withTimeout(signal);
+  try {
+    const res = await fetch(OPENBETA_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, variables }),
+      signal: t.signal,
+    });
+    if (!res.ok) throw new CatalogError('openbeta', `OpenBeta: HTTP ${res.status}`);
+    const json = (await res.json()) as { data?: T; errors?: { message: string }[] };
+    if (!json.data) throw new CatalogError('openbeta', `OpenBeta: ${json.errors?.[0]?.message ?? 'no data'}`);
+    return json.data;
+  } catch (err) {
+    if (signal?.aborted || err instanceof CatalogError) throw err;
+    throw new CatalogError('openbeta', `OpenBeta: ${String(err)}`);
+  } finally {
+    t.done();
+  }
+}
+
+async function both(
+  osm: () => Promise<CatalogPlace[]>,
+  ob: () => Promise<CatalogPlace[]>,
+  signal?: AbortSignal,
+): Promise<SearchResult> {
+  const [a, b] = await Promise.allSettled([osm(), ob()]);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const failed: CatalogSource[] = [];
+  if (a.status === 'rejected') failed.push('osm');
+  if (b.status === 'rejected') failed.push('openbeta');
+  for (const r of [a, b]) if (r.status === 'rejected') console.warn('Catalog search failed', r.reason);
+  return {
+    places: dedupe([...(a.status === 'fulfilled' ? a.value : []), ...(b.status === 'fulfilled' ? b.value : [])]),
+    failed,
+  };
+}
+
+/* ─────────────────────────── Searches ─────────────────────────── */
+
+export const MIN_QUERY = 3;
+
+/** Crags, sectors and routes whose name contains the text. Places come before routes. */
+export async function searchByName(query: string, near?: LatLon, signal?: AbortSignal): Promise<SearchResult> {
+  const re = new RegExp(nameRegex(query), 'iu');
+  const result = await both(
+    async () => parseOverpass(await overpass(nameQuery(query), signal), (el) => re.test(el.tags?.name ?? '')),
+    async () => parseSearch(await openbeta(SEARCH_AREAS, { q: query.trim() }, signal)),
+    signal,
+  );
+  return { ...result, places: rankByName(result.places, query, near) };
+}
+
+/** Crags and areas within NEAR_RADIUS_M, nearest first. */
+export async function searchNear(pos: LatLon, signal?: AbortSignal): Promise<SearchResult> {
+  const result = await both(
+    async () => parseOverpass(await overpass(nearQuery(pos, NEAR_RADIUS_M), signal)),
+    async () => parseNear(await openbeta(CRAGS_NEAR, nearVariables(pos, NEAR_RADIUS_M), signal)),
+    signal,
+  );
+  return { ...result, places: byDistance(result.places, pos) };
+}
+
+/** What is inside a place: sectors first, then routes. */
+export async function childrenOf(place: CatalogPlace, signal?: AbortSignal): Promise<CatalogPlace[]> {
+  const chain = [refOf(place), ...place.parents];
+  let kids: CatalogPlace[];
+  if (place.source === 'osm') {
+    const notSelf = (el: OsmElement) => `${el.type}/${el.id}` !== place.id;
+    const q = childrenQuery(place);
+    kids = q ? parseOverpass(await overpass(q, signal), notSelf, chain) : [];
+    // A crag relation with no members: fall back to what is mapped around it.
+    if (!kids.length && place.id.startsWith('relation/') && place.lat !== undefined && place.lon !== undefined) {
+      kids = parseOverpass(await overpass(aroundQuery({ lat: place.lat, lon: place.lon }), signal), notSelf, chain);
+    }
+  } else {
+    kids = parseChildren(await openbeta(AREA_CHILDREN, { uuid: place.id }, signal), place);
+  }
+  const order = { area: 0, crag: 0, route: 1 } as const;
+  return kids.sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+/* ─────────────────────────── Ranking ─────────────────────────── */
+
+const fold = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+
+/** Great-circle distance in metres. */
+export function distanceM(a: LatLon, b: LatLon): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat);
+  const dLon = r(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+}
+
+const posOf = (p: CatalogPlace): LatLon | null => (p.lat !== undefined && p.lon !== undefined ? { lat: p.lat, lon: p.lon } : null);
+
+/** The same crag in both catalogs (same kind and name, within 2 km): keep the first (OSM). */
+export function dedupe(places: CatalogPlace[]): CatalogPlace[] {
+  const out: CatalogPlace[] = [];
+  for (const p of places) {
+    const pp = posOf(p);
+    const twin = out.find((q) => {
+      if (q.source === p.source || q.kind !== p.kind || fold(q.name) !== fold(p.name)) return false;
+      const qp = posOf(q);
+      return !pp || !qp || distanceM(pp, qp) < 2000;
+    });
+    if (!twin) out.push(p);
+  }
+  return out;
+}
+
+export function rankByName(places: CatalogPlace[], query: string, near?: LatLon): CatalogPlace[] {
+  const q = fold(query);
+  const score = (p: CatalogPlace) => {
+    const n = fold(p.name);
+    return (n === q ? 0 : n.startsWith(q) ? 1 : 2) + (p.kind === 'route' ? 3 : 0);
+  };
+  const dist = (p: CatalogPlace) => {
+    const pp = posOf(p);
+    return near && pp ? distanceM(near, pp) : Infinity;
+  };
+  return [...places].sort((a, b) => score(a) - score(b) || dist(a) - dist(b) || a.name.localeCompare(b.name));
+}
+
+export function byDistance(places: CatalogPlace[], pos: LatLon): CatalogPlace[] {
+  const d = (p: CatalogPlace) => {
+    const pp = posOf(p);
+    return pp ? distanceM(pos, pp) : Infinity;
+  };
+  return [...places].sort((a, b) => d(a) - d(b));
+}
+
+/* ─────────────────────────── Picking ─────────────────────────── */
+
+export interface PickedFields {
+  /** Only when a route was picked. */
+  name?: string;
+  grade?: string;
+  boulder?: boolean;
+  area?: string;
+  crag?: string;
+  sector?: string;
+  location: ProjectLocation;
+}
+
+/**
+ * Fills the project fields from a pick. Catalogs nest differently, so this is a best guess the
+ * climber can correct in the form: the places above the route, nearest first, become sector,
+ * crag and area when there are three, crag and area when there are two (sector and crag when
+ * both are OSM crags). OpenBeta's top level under the country is a region, dropped when deep enough.
+ */
+export function pickFields(place: CatalogPlace): PickedFields {
+  let chain: CatalogRef[] = place.kind === 'route' ? [...place.parents] : [refOf(place), ...place.parents];
+  if (place.source === 'openbeta' && chain.length >= 3) chain = chain.slice(0, -1);
+  const [c0, c1, c2] = chain;
+  const fields: PickedFields = {
+    location: {
+      refs: [refOf(place), ...place.parents],
+      ...(place.lat !== undefined && place.lon !== undefined
+        ? { lat: round(place.lat), lon: round(place.lon), coordsFrom: 'catalog' as const }
+        : {}),
+    },
+  };
+  if (place.kind === 'route') {
+    fields.name = place.name;
+    if (place.grade) fields.grade = place.grade;
+  }
+  if (place.boulder) fields.boulder = true;
+  if (c2) Object.assign(fields, { sector: c0!.name, crag: c1!.name, area: c2.name });
+  else if (c1 && c0!.kind === 'crag' && c1.kind === 'crag') Object.assign(fields, { sector: c0!.name, crag: c1.name });
+  else if (c1) Object.assign(fields, { crag: c0!.name, area: c1.name });
+  else if (c0) fields.crag = c0.name;
+  return fields;
+}
+
+/** ~1 m: more would only be noise. */
+const round = (deg: number) => Math.round(deg * 1e5) / 1e5;
+
+/** The position of the phone, saved by hand when the crag is in no catalog. */
+export const deviceLocation = ({ lat, lon }: LatLon): ProjectLocation => ({
+  refs: [],
+  lat: round(lat),
+  lon: round(lon),
+  coordsFrom: 'device',
+});
+
+/**
+ * Crags already linked on the climber's projects, newest first: offered before any search and
+ * usable offline. A route pick gives its crag (the next project is usually another route there).
+ */
+export function recentPlaces(list: Project[], max = 6): CatalogPlace[] {
+  const out: CatalogPlace[] = [];
+  const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  for (const p of sorted) {
+    const loc = p.meta.location;
+    if (!loc) continue;
+    const i = loc.refs.findIndex((r) => r.kind !== 'route');
+    if (i < 0) continue;
+    const ref = loc.refs[i]!;
+    if (out.some((o) => o.source === ref.source && o.id === ref.id)) continue;
+    out.push({
+      ...ref,
+      parents: loc.refs.slice(i + 1),
+      ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
+    });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** "Bimbaluna · Settore A · Massone": the picked record and its parents, for the linked card. */
+export const locationLabel = (loc: ProjectLocation) => loc.refs.map((r) => r.name).join(' · ');
+
+export const SOURCE_NAME: Record<CatalogSource, string> = { osm: 'OpenStreetMap', openbeta: 'OpenBeta' };
+
+/** The phone's position, for "Near me". Rejects with the GeolocationPositionError. */
+export function currentPosition(): Promise<LatLon> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('No geolocation'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      reject,
+      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
+    );
+  });
+}
+
+/** "350 m", "4.2 km". */
+export function formatDistance(m: number): string {
+  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(m < 10_000 ? 1 : 0)} km`;
+}
