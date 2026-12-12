@@ -124,9 +124,27 @@ Oggi chi lavora un blocco duro, il crux di una via sportiva o una via lunga usa 
 
 
 
+### Prima dell'apertura a utenti e community (rifiniture funzionali)
+
+*Tutte le modifiche di funzionalità si chiudono qui, prima di aprire account e parte community.*
+
+- ✅ **Lati della via sul blueprint:** bordi di roccia tratteggiati ai lati del foglio, una linea di base e qualche fessura, uguali su parete, miniature ed export. Sono uno schizzo (non per forza la parete reale) e si possono spegnere da Sfondo.
+- ✅ **Lingua come impostazione:** in Profilo › Impostazioni la lingua si sceglie da un menu a tendina.
+- **Note audio sul progetto:** registrare un breve vocale (es. a fine tentativo, con le mani piene di magnesite) e riascoltarlo dal diario o dalla parete. L'audio resta un Blob locale come le foto (mai dentro il documento JSON) e l'export lo include.
+- **Sfondi blueprint per tipo di roccia:** scegliere la roccia della falesia e avere un foglio con colori e texture che ricordano l'ambiente: granito (grigio chiaro e cristalli, tipo Val di Mello o Yosemite), gneiss (bande scure, tipo Valle dell'Orco), calcare grigio (Finale, Arco), calcare rosso/giallo (strapiombi tipo Ceüse, Siurana, Kalymnos), area blocchi (arenaria e sabbia, tipo Fontainebleau). Il tipo di roccia potrà arrivare in automatico dal database condiviso delle falesie (vedi Fase 3).
+
+
+
 ### Fase 3: Il "Beta Forum" & Integrazione Database Falesie
 
 - **Integrazione Open Database:** Collegamento alle API/dataset open-source di **OpenBeta** o **TheCrag** per associare i progetti a vie e blocchi reali già censiti nel mondo.
+
+- **Database condiviso di settori e vie (piano):** quando si crea un progetto si cerca la falesia, il settore o la via in un catalogo comune, così tutti gli utenti puntano allo stesso record. È la base per raggruppare i beta della stessa via in Esplora e per una mappa dei progetti.
+  - *Fonti dati.* **OpenBeta**: API GraphQL aperta (`api.openbeta.io`), dati in pubblico dominio (CC0), molto ricca negli USA ma ancora scarsa in Europa. **OpenStreetMap / OpenClimbing.org**: falesie, settori e vie mappati in OSM (tag `climbing=*`), buona copertura in Europa e in Italia, licenza ODbL (attribuzione e condivisione dei dati derivati). **TheCrag**: API solo su accordo, oggi chiusa alle app non commerciali, licenza CC BY-NC-SA e niente cache sul server, quindi non utilizzabile per ora. **8a.nu**: nessuna API pubblica, resta il link alla pagina della via e l'import CSV della ticklist.
+  - *Architettura.* Un catalogo nostro nel backend della M6 (tabelle area › falesia › settore › via, con coordinate, tipo di roccia, grado, e per ogni record la fonte e l'id esterno). Si popola importando OpenBeta e OSM per regione; gli utenti aggiungono settori e vie mancanti, che diventano subito visibili a tutti e passano da un controllo dei doppioni.
+  - *Nell'app.* Il modulo del progetto ha una ricerca "Falesia o via" con suggerimenti dal catalogo; scegliendo un risultato il progetto salva un riferimento stabile (`meta.routeRef`, nuova versione dello schema) e compila area, falesia e settore. Offline resta il testo libero di oggi, con una cache delle falesie usate di recente.
+  - *Esplora e mappa.* Esplora raggruppa i progetti per via del catalogo, non più per testo. La mappa (MapLibre + tile OSM) mostra le falesie con progetti, solo per chi sceglie di renderli pubblici, con la posizione della falesia e mai quella personale.
+  - *Passi.* 1) Prototipo di sola ricerca su OpenBeta e OSM per misurare la copertura sulle nostre falesie (Arco, Finale, Massone…). 2) `meta.routeRef` nello schema con migrazione. 3) Catalogo nel backend insieme alla M6. 4) Esplora per via e mappa. 5) Contributi degli utenti e moderazione.
 
 - **Ponte con 8a.nu:** Importazione della propria ticklist/progetti tramite CSV esportato da 8a.nu e possibilità di linkare l'URL pubblico 8a.nu della via come chiave di raggruppamento dei beta della community.
 

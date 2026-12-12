@@ -24,6 +24,17 @@ export const MIGRATIONS: Record<number, Step> = {
   // v4 → v5: new hold types (jug, two- and three-finger pockets). Nothing to convert; the bump
   // makes older apps refuse v5 files instead of failing on an unknown hold type.
   4: (doc) => ({ ...doc, schemaVersion: 5 }),
+  // v5 → v6: `background.blueprint.sides`, the drawn sides of the route. On for every project,
+  // existing ones included.
+  5: (doc) => {
+    const bg = doc.background as Raw | undefined;
+    const blueprint = bg?.blueprint as Raw | undefined;
+    return {
+      ...doc,
+      schemaVersion: 6,
+      ...(bg && blueprint ? { background: { ...bg, blueprint: { ...blueprint, sides: true } } } : {}),
+    };
+  },
 };
 
 export class ProjectParseError extends Error {

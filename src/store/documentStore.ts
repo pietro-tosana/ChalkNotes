@@ -20,6 +20,8 @@ interface DocumentState {
   unload: () => void;
   setBackgroundMode: (mode: BackgroundMode) => void;
   setBlueprintPattern: (pattern: BlueprintPattern) => void;
+  /** Shows or hides the drawn sides of the route on the blueprint. */
+  setBlueprintSides: (sides: boolean) => void;
   /** Sets a new photo and shows it. The box takes the photo ratio while the project is empty. */
   setPhoto: (photo: Omit<PhotoSource, 'adjust'> & { adjust?: PhotoAdjustments }) => void;
   setPhotoAdjust: (patch: Partial<PhotoAdjustments>) => void;
@@ -68,6 +70,12 @@ export const useDocument = create<DocumentState>()(
             p.background.blueprint.pattern === pattern
               ? p
               : { ...p, background: { ...p.background, blueprint: { ...p.background.blueprint, pattern } } },
+          ),
+        setBlueprintSides: (sides) =>
+          update((p) =>
+            p.background.blueprint.sides === sides
+              ? p
+              : { ...p, background: { ...p.background, blueprint: { ...p.background.blueprint, sides } } },
           ),
         setPhoto: ({ adjust, ...photo }) =>
           update((p) => {

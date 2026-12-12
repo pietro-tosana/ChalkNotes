@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 5 as const;
+export const SCHEMA_VERSION = 6 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -103,6 +103,11 @@ export interface BlueprintStyle {
   pattern: BlueprintPattern;
   /** Fraction of the background width (0.05 = 20 columns). */
   cellSize: number;
+  /**
+   * (v6) Draw the sides of the route: two rock edges with hatching and the ground line.
+   * Decorative only, they do not claim to match the real wall; the shape comes from the project id.
+   */
+  sides: boolean;
 }
 
 /* ─────────────────────────── Beta and layers ─────────────────────────── */

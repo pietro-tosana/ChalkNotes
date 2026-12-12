@@ -40,6 +40,7 @@ const backgroundSchema = z.object({
   blueprint: z.object({
     pattern: z.enum(['grid', 'dots', 'blank']),
     cellSize: z.number().positive().max(1),
+    sides: z.boolean(),
   }),
 });
 

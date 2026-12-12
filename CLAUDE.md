@@ -58,6 +58,9 @@ tests/e2e/      Playwright specs (mobile viewport)
    Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
    are tags that group projects (filters, Explore); `meta.sector` is free text.
 10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
+11. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
+    ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
+    in grid cells from the bottom, so extending the sheet keeps them), never stored.
 
 ## UX rules (crag ergonomics)
 
@@ -145,5 +148,6 @@ Before every commit: `npm run typecheck && npm test && npm run build`. Run
 - Read `t.x` at render or call time, never copy a string into a module-level constant: `t` is
   a live binding that `setLocale` swaps (the app remounts on a language change).
 - Dates use `dateLocale()`. The language is a device preference in localStorage
-  (`chalknotes:locale`), chosen in Profile, never part of a project or of the export.
+  (`chalknotes:locale`), chosen in Profile › Settings from a native select, never part of a project
+  or of the export.
 - E2E tests run in English (the default).
