@@ -44,12 +44,13 @@
 
 /*
  * Dark mode (Profile › Settings, `data-theme` on <html>): warm charcoal instead of linen, the same
- * green and rust lifted so they read on it. The wall itself stays a light sheet of paper.
+ * green and rust lifted so they read on it. The wall becomes a night blueprint (`canvasPalette`).
  */
 @layer base {
   :root[data-theme='dark'] {
     color-scheme: dark;
     --color-page: #1c1a17;
+    --color-paper: #201e1a; /* behind text fields and previews */
     --color-panel: #26231f;
     --color-panel-2: #34302a;
     --color-line: #403b33;

@@ -207,7 +207,7 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   await expect(page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
   const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());
-  expect(limbL).toBe('#e8731a');
+  expect(limbL).toBe('#f08c3e'); // orange, lifted for the dark theme
 
   // Community and account are announced, not usable yet.
   await expect(page.getByRole('switch', { name: 'Private profile' })).toBeDisabled();

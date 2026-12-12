@@ -21,6 +21,17 @@ export const LIMB_HEX: Record<LimbColorName, string> = {
   pink: '#d63f86',
 };
 
+/** The same colours lifted for the dark sheet and the dark UI, so they keep their contrast. */
+export const LIMB_HEX_DARK: Record<LimbColorName, string> = {
+  blue: '#5b93ec',
+  orange: '#f08c3e',
+  green: '#45b574',
+  purple: '#a77ee3',
+  red: '#ea5f55',
+  teal: '#2db5b5',
+  pink: '#ec6ea9',
+};
+
 export interface Prefs {
   theme: Theme;
   /** Draw the per-limb arrows between one move and the next. */
@@ -88,7 +99,7 @@ export function setPrefs(patch: Partial<Prefs>): void {
 
 /** The colour of a side, for the canvas (Konva needs real colours, not CSS variables). */
 export function sideColor(side: 'left' | 'right'): string {
-  return LIMB_HEX[current[side]];
+  return (current.theme === 'dark' ? LIMB_HEX_DARK : LIMB_HEX)[current[side]];
 }
 
 /** Puts the theme and the hand colours on <html>: CSS reads them through variables. */
@@ -96,8 +107,8 @@ export function applyPrefs(): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = current.theme;
-  root.style.setProperty('--color-limb-l', LIMB_HEX[current.left]);
-  root.style.setProperty('--color-limb-r', LIMB_HEX[current.right]);
+  root.style.setProperty('--color-limb-l', sideColor('left'));
+  root.style.setProperty('--color-limb-r', sideColor('right'));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', current.theme === 'dark' ? '#1c1a17' : '#f4ecd9');
 }
 
