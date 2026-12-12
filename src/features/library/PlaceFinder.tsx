@@ -1,0 +1,294 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  childrenOf,
+  currentPosition,
+  distanceM,
+  formatDistance,
+  MIN_QUERY,
+  searchByName,
+  searchNear,
+  SOURCE_NAME,
+  type SearchResult,
+} from '../../catalog/catalog';
+import type { CatalogPlace, LatLon } from '../../catalog/types';
+import { t } from '../../i18n';
+import type { CatalogSource } from '../../model/types';
+import { Button, IconButton } from '../../ui/Button';
+import { BackIcon, ChevronRightIcon, PinIcon, SearchIcon } from '../../ui/icons';
+
+interface Props {
+  /** Crags already linked on the climber's projects, shown before any search (also offline). */
+  recent: CatalogPlace[];
+  /** 'near' looks around the phone's position right away. */
+  start: 'search' | 'near';
+  onPick: (place: CatalogPlace) => void;
+  onSavePosition: (pos: LatLon) => void;
+}
+
+type List = { kind: 'recent' | 'results' | 'nearby'; places: CatalogPlace[] };
+
+/**
+ * Crag › sector › route lookup inside the project sheet: search by name or around the phone,
+ * open a crag to see its sectors and routes, pick the most precise record found.
+ */
+export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
+  const [query, setQuery] = useState('');
+  const [list, setList] = useState<List>({ kind: 'recent', places: recent });
+  const [stack, setStack] = useState<CatalogPlace[]>([]);
+  const [kids, setKids] = useState<CatalogPlace[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pos, setPos] = useState<LatLon | null>(null);
+  const op = useRef<AbortController | null>(null);
+  const kidsCache = useRef(new Map<string, CatalogPlace[]>());
+
+  /** One request at a time: a new one cancels the previous. */
+  const begin = (text: string) => {
+    op.current?.abort();
+    const ctrl = new AbortController();
+    op.current = ctrl;
+    setBusy(text);
+    setMessage(null);
+    return ctrl;
+  };
+  const end = (ctrl: AbortController) => {
+    if (op.current === ctrl) {
+      op.current = null;
+      setBusy(null);
+    }
+  };
+  useEffect(() => () => op.current?.abort(), []);
+
+  const report = (res: SearchResult) => {
+    if (res.failed.length === 2) setMessage(navigator.onLine ? t.place.failed(names(res.failed)) : t.place.offline);
+    else if (res.failed.length) setMessage(t.place.failed(names(res.failed)));
+  };
+
+  const search = async (e?: FormEvent) => {
+    e?.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    if (query.trim().length < MIN_QUERY) {
+      setMessage(t.place.minChars(MIN_QUERY));
+      return;
+    }
+    const ctrl = begin(t.place.searching);
+    try {
+      const res = await searchByName(query, pos ?? undefined, ctrl.signal);
+      setStack([]);
+      setKids(null);
+      setList({ kind: 'results', places: res.places });
+      report(res);
+    } catch (err) {
+      if (!ctrl.signal.aborted) {
+        console.error(err);
+        setMessage(t.errors.generic);
+      }
+    } finally {
+      end(ctrl);
+    }
+  };
+
+  const near = async () => {
+    const ctrl = begin(t.place.locating);
+    let here: LatLon;
+    try {
+      here = await currentPosition();
+    } catch (err) {
+      if (op.current === ctrl) setMessage((err as GeolocationPositionError).code === 1 ? t.place.geoDenied : t.place.geoFailed);
+      end(ctrl);
+      return;
+    }
+    if (ctrl.signal.aborted) return;
+    setPos(here);
+    setBusy(t.place.searching);
+    try {
+      const res = await searchNear(here, ctrl.signal);
+      setStack([]);
+      setKids(null);
+      setList({ kind: 'nearby', places: res.places });
+      report(res);
+    } catch (err) {
+      if (!ctrl.signal.aborted) {
+        console.error(err);
+        setMessage(t.errors.generic);
+      }
+    } finally {
+      end(ctrl);
+    }
+  };
+
+  const startNear = start === 'near';
+  useEffect(() => {
+    if (startNear) void near();
+    // Only on open.
+  }, []);
+
+  const load = async (place: CatalogPlace) => {
+    const cached = kidsCache.current.get(place.id);
+    if (cached) {
+      setKids(cached);
+      return;
+    }
+    setKids(null);
+    const ctrl = begin(t.place.searching);
+    try {
+      const found = await childrenOf(place, ctrl.signal);
+      kidsCache.current.set(place.id, found);
+      if (op.current === ctrl) setKids(found);
+    } catch (err) {
+      if (!ctrl.signal.aborted) {
+        console.warn(err);
+        setMessage(navigator.onLine ? t.place.failed(SOURCE_NAME[place.source]) : t.place.offline);
+        setKids([]);
+      }
+    } finally {
+      end(ctrl);
+    }
+  };
+
+  const open = (place: CatalogPlace) => {
+    setStack((s) => [...s, place]);
+    void load(place);
+  };
+
+  const up = () => {
+    op.current?.abort();
+    setBusy(null);
+    setMessage(null);
+    const next = stack.slice(0, -1);
+    setStack(next);
+    const top = next[next.length - 1];
+    if (top) void load(top);
+    else setKids(null);
+  };
+
+  const top = stack[stack.length - 1];
+  const shown = top ? (kids ?? []) : list.places;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form onSubmit={(e) => void search(e)} className="flex flex-col gap-2" role="search">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-semibold text-muted">{t.place.search}</span>
+          <span className="flex gap-2">
+            <input
+              className="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.place.searchPlaceholder}
+              type="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoFocus={!startNear}
+            />
+            <Button variant="primary" type="submit" aria-label={t.place.searchGo}>
+              <SearchIcon />
+            </Button>
+          </span>
+        </label>
+        <Button onClick={() => void near()} className="self-start">
+          <PinIcon />
+          {t.place.nearMe}
+        </Button>
+      </form>
+
+      {top && (
+        <div className="card flex flex-col gap-2 p-2">
+          <div className="flex items-center gap-1">
+            <IconButton label={t.place.up} onClick={up}>
+              <BackIcon />
+            </IconButton>
+            <div className="min-w-0">
+              <p className="truncate font-serif text-[19px] font-semibold">{top.name}</p>
+              <p className="truncate text-xs text-muted">{[...top.parents].reverse().map((p) => p.name).join(' › ') || t.place.kind[top.kind]}</p>
+            </div>
+          </div>
+          <Button variant="primary" block onClick={() => onPick(top)}>
+            {t.place.pickThis}
+          </Button>
+        </div>
+      )}
+
+      {busy && (
+        <p className="text-sm font-semibold text-muted" role="status">
+          {busy}
+        </p>
+      )}
+      {message && (
+        <p className="rounded-xl bg-rust-soft px-3 py-2 text-sm font-semibold text-fg" role="alert">
+          {message}
+        </p>
+      )}
+
+      {!busy && (top || list.places.length > 0 || list.kind !== 'recent') && (
+        <section>
+          {!top && <h3 className="mb-1 text-sm font-semibold text-muted">{t.place[list.kind]}</h3>}
+          {shown.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-line" aria-label={top ? top.name : t.place[list.kind]}>
+              {shown.map((p) => (
+                <li key={`${p.source}:${p.id}`}>
+                  <PlaceRow place={p} from={pos} showPath={!top} onPick={onPick} onOpen={open} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            kids !== null || !top ? (
+              <p className="py-2 text-sm text-muted">
+                {top ? t.place.noChildren : list.kind === 'nearby' ? t.place.noneNear : t.place.noResults}
+              </p>
+            ) : null
+          )}
+        </section>
+      )}
+
+      {!busy && (top || list.kind !== 'recent') && <p className="text-sm text-muted">{t.place.missing}</p>}
+      {!busy && !top && list.kind === 'nearby' && pos && (
+        <Button onClick={() => onSavePosition(pos)}>
+          <PinIcon />
+          {t.place.savePosition}
+        </Button>
+      )}
+
+      <p className="pt-1 text-xs text-muted">{t.place.attribution}</p>
+    </div>
+  );
+}
+
+const names = (sources: CatalogSource[]) => sources.map((s) => SOURCE_NAME[s]).join(', ');
+
+function PlaceRow({
+  place,
+  from,
+  showPath,
+  onPick,
+  onOpen,
+}: {
+  place: CatalogPlace;
+  from: LatLon | null;
+  showPath: boolean;
+  onPick: (p: CatalogPlace) => void;
+  onOpen: (p: CatalogPlace) => void;
+}) {
+  const route = place.kind === 'route';
+  const kind = route ? (place.boulder ? t.place.problem : t.place.kind.route) : place.boulder ? t.place.boulder : t.place.kind[place.kind];
+  const dist = from && place.lat !== undefined && place.lon !== undefined ? formatDistance(distanceM(from, { lat: place.lat, lon: place.lon })) : null;
+  const path = showPath ? place.parents.slice(0, 2).map((p) => p.name).join(' › ') : '';
+  const details = [kind, path, place.routes ? t.place.routes(place.routes) : '', dist, SOURCE_NAME[place.source]].filter(Boolean).join(' · ');
+  return (
+    <button
+      type="button"
+      onClick={() => (route ? onPick(place) : onOpen(place))}
+      aria-label={route ? undefined : t.place.open(place.name)}
+      className="flex min-h-12 w-full items-center gap-2 py-1.5 text-left active:bg-panel-2"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="truncate text-[16px] font-semibold">{place.name}</span>
+          {place.grade && <span className="shrink-0 text-sm font-semibold text-rust">{place.grade}</span>}
+        </span>
+        <span className="block truncate text-xs text-muted">{details}</span>
+      </span>
+      {!route && <ChevronRightIcon className="size-5 shrink-0 text-muted" />}
+    </button>
+  );
+}

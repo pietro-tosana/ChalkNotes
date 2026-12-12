@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/* The catalogs are mocked: the tests never call the real Overpass and OpenBeta servers. */
+
+const ARCO = { type: 'relation', id: 1, center: { lat: 45.92, lon: 10.88 }, tags: { climbing: 'area', name: 'Arco' }, members: [{ type: 'relation', ref: 2 }] };
+const MASSONE = {
+  type: 'relation',
+  id: 2,
+  center: { lat: 45.93, lon: 10.89 },
+  tags: { climbing: 'area', name: 'Massone' },
+  members: [{ type: 'relation', ref: 3 }],
+};
+const SECTOR = {
+  type: 'relation',
+  id: 3,
+  center: { lat: 45.931, lon: 10.891 },
+  tags: { climbing: 'crag', name: 'Settore A' },
+  members: [
+    { type: 'node', ref: 10 },
+    { type: 'node', ref: 11 },
+  ],
+};
+const ROUTE = { type: 'node', id: 10, lat: 45.9311, lon: 10.8912, tags: { climbing: 'route_bottom', name: 'Bimbaluna', 'climbing:grade:french': '7b+' } };
+const OTHER = { type: 'node', id: 11, lat: 45.9312, lon: 10.8913, tags: { climbing: 'route_bottom', name: 'Spigolo', 'climbing:grade:french': '6a' } };
+
+async function mockCatalogs(page: Page) {
+  await page.route(/overpass/, async (route) => {
+    const q = decodeURIComponent((route.request().postData() ?? '').replace(/^data=/, ''));
+    let elements: unknown[] = [];
+    if (q.includes('"name"~"massone"')) elements = [MASSONE, ARCO];
+    else if (q.includes('around:15000')) elements = [MASSONE, SECTOR, ARCO];
+    else if (q.includes('rel(2)')) elements = [SECTOR];
+    else if (q.includes('rel(3)')) elements = [ROUTE, OTHER];
+    await route.fulfill({ json: { elements } });
+  });
+  // OpenBeta is down: the OSM results must still show.
+  await page.route(/openbeta/, (route) => route.fulfill({ status: 503, body: 'down' }));
+}
+
+test('find a route by name, crag › sector › route, and keep the link', async ({ page }) => {
+  await mockCatalogs(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Find crag or route' }).click();
+
+  await dialog.getByLabel('Crag, sector or route').fill('massone');
+  await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('OpenBeta did not answer');
+  const results = dialog.getByRole('list', { name: 'Results' });
+  await expect(results.getByRole('listitem')).toHaveCount(1);
+
+  await results.getByRole('button', { name: 'Open Massone' }).click();
+  await dialog.getByRole('button', { name: 'Open Settore A' }).click();
+  await dialog.getByRole('button', { name: /Bimbaluna/ }).click();
+
+  // Back on the form, filled.
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('Bimbaluna');
+  await expect(dialog.getByRole('radio', { name: 'Lead' })).toHaveAttribute('aria-checked', 'true');
+  await expect(dialog.getByLabel('Grade')).toHaveValue('7b+');
+  await expect(dialog.getByLabel('Area', { exact: true })).toHaveValue('Arco');
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Massone');
+  await expect(dialog.getByLabel('Sector (optional)')).toHaveValue('Settore A');
+  await expect(dialog.getByTestId('place-link')).toContainText('Bimbaluna · Settore A · Massone · Arco');
+  await expect(dialog.getByTestId('place-link')).toContainText('From OpenStreetMap');
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
+
+  // The link is stored: editing shows it, and the crag is offered for the next project.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
+  await page.getByRole('button', { name: 'More actions for Bimbaluna' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit details' }).click();
+  await expect(page.getByRole('dialog').getByTestId('place-link')).toContainText('Bimbaluna · Settore A');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await dialog.getByRole('button', { name: 'Find crag or route' }).click();
+  const recent = dialog.getByRole('list', { name: 'Your crags' });
+  await recent.getByRole('button', { name: 'Open Settore A' }).click();
+  await dialog.getByRole('button', { name: /Spigolo/ }).click();
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('Spigolo');
+  await expect(dialog.getByLabel('Grade')).toHaveValue('6a');
+});
+
+test('near me: pick a crag and type the missing route by hand', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 45.93, longitude: 10.89 });
+  await mockCatalogs(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Near me' }).click();
+
+  const nearby = dialog.getByRole('list', { name: 'Crags near you' });
+  await expect(nearby.getByRole('listitem')).toHaveCount(3);
+  await expect(nearby.getByRole('listitem').first()).toContainText('Massone');
+  await nearby.getByRole('button', { name: 'Open Massone' }).click();
+  await dialog.getByRole('button', { name: 'Use this place' }).click();
+
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('');
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Massone');
+  await expect(dialog.getByLabel('Area', { exact: true })).toHaveValue('Arco');
+  await dialog.getByLabel('Route / boulder name').fill('Nuova via');
+  await expect(dialog.getByTestId('place-link')).toContainText('Massone · Arco');
+
+  // Removing the link keeps the typed fields.
+  await dialog.getByRole('button', { name: 'Remove link' }).click();
+  await expect(dialog.getByTestId('place-link')).toHaveCount(0);
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Massone');
+
+  // Nothing in the catalog: save the phone position instead.
+  await dialog.getByRole('button', { name: 'Near me' }).click();
+  await dialog.getByRole('button', { name: 'Not listed: save my position' }).click();
+  await expect(dialog.getByTestId('place-link')).toContainText('Crag position saved');
+  await expect(dialog.getByTestId('place-link')).toContainText('45.9300, 10.8900');
+});

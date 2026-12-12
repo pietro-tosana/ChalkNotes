@@ -1,5 +1,5 @@
 import type { PlaybackSpeed } from '../model/playback';
-import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
 
 /** Spanish UI strings (same shape as en.ts). */
@@ -138,6 +138,43 @@ export const es: Strings = {
     delete: 'Eliminar proyecto',
     confirmDelete: 'Toca otra vez para eliminar',
     nameRequired: 'El nombre es obligatorio.',
+  },
+  place: {
+    where: 'Dónde',
+    find: 'Buscar escuela o vía',
+    nearMe: 'Cerca de mí',
+    finderTitle: 'Encontrar la vía',
+    backToForm: 'Volver al formulario',
+    search: 'Escuela, sector o vía',
+    searchPlaceholder: 'p. ej. Massone, Bimbaluna',
+    searchGo: 'Buscar',
+    minChars: (n: number) => `Escribe al menos ${n} letras.`,
+    searching: 'Buscando…',
+    locating: 'Buscando tu posición…',
+    noResults: 'No hay resultados con este nombre.',
+    noneNear: 'No hay escuelas mapeadas a menos de 15 km.',
+    noChildren: 'Aquí aún no hay sectores ni vías mapeados.',
+    recent: 'Tus escuelas',
+    nearby: 'Escuelas cerca de ti',
+    results: 'Resultados',
+    kind: { area: 'Zona', crag: 'Escuela / sector', route: 'Vía' } satisfies Record<PlaceKind, string>,
+    boulder: 'Bloque',
+    problem: 'Bloque',
+    routes: (n: number) => (n === 1 ? '1 vía' : `${n} vías`),
+    open: (name: string) => `Abrir ${name}`,
+    up: 'Subir un nivel',
+    pickThis: 'Usar este lugar',
+    missing: '¿No está la vía? Elige la escuela o el sector y escribe el nombre de la vía en el formulario.',
+    savePosition: 'No está: guardar mi posición',
+    positionOnly: 'Posición de la escuela guardada',
+    from: (source: string) => `De ${source}`,
+    change: 'Cambiar',
+    unlink: 'Quitar vínculo',
+    failed: (sources: string) => `${sources} no responde: inténtalo de nuevo en un momento.`,
+    offline: 'Sin conexión: escribe el lugar en los campos de abajo.',
+    geoDenied: 'La ubicación está desactivada para esta app: actívala en los ajustes, o busca por nombre.',
+    geoFailed: 'No se pudo encontrar tu posición.',
+    attribution: 'Datos © colaboradores de OpenStreetMap (ODbL) y OpenBeta (CC0).',
   },
   style: {
     boulder: 'Bloque',

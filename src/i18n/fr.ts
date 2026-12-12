@@ -1,5 +1,5 @@
 import type { PlaybackSpeed } from '../model/playback';
-import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
+import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
 
 /** French UI strings (same shape as en.ts). */
@@ -138,6 +138,43 @@ export const fr: Strings = {
     delete: 'Supprimer le projet',
     confirmDelete: 'Touche encore pour supprimer',
     nameRequired: 'Le nom est obligatoire.',
+  },
+  place: {
+    where: 'Où',
+    find: 'Chercher site ou voie',
+    nearMe: 'Autour de moi',
+    finderTitle: 'Trouver la voie',
+    backToForm: 'Retour au formulaire',
+    search: 'Site, secteur ou voie',
+    searchPlaceholder: 'ex. Massone, Bimbaluna',
+    searchGo: 'Chercher',
+    minChars: (n: number) => `Tape au moins ${n} lettres.`,
+    searching: 'Recherche…',
+    locating: 'Recherche de ta position…',
+    noResults: 'Rien trouvé avec ce nom.',
+    noneNear: 'Aucun site cartographié à moins de 15 km.',
+    noChildren: 'Aucun secteur ni voie cartographié ici pour l\'instant.',
+    recent: 'Tes sites',
+    nearby: 'Sites autour de toi',
+    results: 'Résultats',
+    kind: { area: 'Zone', crag: 'Site / secteur', route: 'Voie' } satisfies Record<PlaceKind, string>,
+    boulder: 'Bloc',
+    problem: 'Bloc',
+    routes: (n: number) => (n === 1 ? '1 voie' : `${n} voies`),
+    open: (name: string) => `Ouvrir ${name}`,
+    up: 'Remonter d\'un niveau',
+    pickThis: 'Utiliser ce lieu',
+    missing: 'Voie absente ? Choisis le site ou le secteur, puis tape le nom de la voie dans le formulaire.',
+    savePosition: 'Absent : enregistrer ma position',
+    positionOnly: 'Position du site enregistrée',
+    from: (source: string) => `Depuis ${source}`,
+    change: 'Changer',
+    unlink: 'Retirer le lien',
+    failed: (sources: string) => `${sources} ne répond pas : réessaie dans un instant.`,
+    offline: 'Pas de connexion : écris le lieu dans les champs ci-dessous.',
+    geoDenied: 'La localisation est désactivée pour cette app : autorise-la dans les réglages, ou cherche par nom.',
+    geoFailed: 'Impossible de trouver ta position.',
+    attribution: 'Données © contributeurs OpenStreetMap (ODbL) et OpenBeta (CC0).',
   },
   style: {
     boulder: 'Bloc',

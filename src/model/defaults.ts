@@ -76,5 +76,6 @@ export function normalizeMeta(meta: ProjectMeta): ProjectMeta {
   if (area) out.area = area;
   if (crag) out.crag = crag;
   if (sector) out.sector = sector;
+  if (meta.location && (meta.location.refs.length > 0 || meta.location.lat !== undefined)) out.location = meta.location;
   return out;
 }

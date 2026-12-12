@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
+import { deviceLocation, locationLabel, pickFields, SOURCE_NAME } from '../../catalog/catalog';
+import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import { fitsScale, gradesFor } from '../../model/grades';
-import type { ClimbStyle, ProjectMeta } from '../../model/types';
+import type { ClimbStyle, ProjectLocation, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
-import { Button } from '../../ui/Button';
-import { ChevronDownIcon } from '../../ui/icons';
+import { Button, IconButton } from '../../ui/Button';
+import { ChevronDownIcon, CloseIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { canonicalTag, TagField } from '../../ui/TagField';
+import { PlaceFinder } from './PlaceFinder';
 
 const STYLES: ClimbStyle[] = ['boulder', 'lead'];
 
@@ -16,6 +19,8 @@ interface Props {
   /** Tags already used, offered as chips (typing on a phone at the crag is slow). */
   knownAreas: string[];
   knownCrags: string[];
+  /** Crags already linked on other projects, offered first by the finder. */
+  recentPlaces: CatalogPlace[];
   onSubmit: (meta: ProjectMeta) => Promise<void>;
   onClose: () => void;
 }
@@ -26,7 +31,7 @@ export function ProjectForm(props: Props) {
   return <ProjectFormSheet {...props} />;
 }
 
-function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }: Props) {
+function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSubmit, onClose }: Props) {
   const editing = initial !== undefined;
   const [name, setName] = useState(initial?.name ?? '');
   const [grade, setGrade] = useState(initial?.grade ?? '');
@@ -34,6 +39,9 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
   const [area, setArea] = useState(initial?.area ?? '');
   const [crag, setCrag] = useState(initial?.crag ?? '');
   const [sector, setSector] = useState(initial?.sector ?? '');
+  const [location, setLocation] = useState<ProjectLocation | undefined>(initial?.location);
+  /** The crag finder replaces the form inside the same sheet (never a sheet on a sheet). */
+  const [finder, setFinder] = useState<'search' | 'near' | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -45,6 +53,33 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
     setStyle(next);
     // 7b+ means nothing on the Fontainebleau scale: start again.
     if (!fitsScale(grade, next)) setGrade('');
+  };
+
+  /** A pick fills the fields; they all stay editable (catalogs nest crags and sectors differently). */
+  const pick = (place: CatalogPlace) => {
+    const f = pickFields(place);
+    setLocation(f.location);
+    if (f.name) {
+      setName(f.name);
+      setError(undefined);
+    }
+    let nextStyle = style;
+    if (place.kind === 'route') {
+      nextStyle = f.boulder ? 'boulder' : f.grade && inScale(f.grade, 'lead') ? 'lead' : style;
+      setStyle(nextStyle);
+    }
+    const g = f.grade && inScale(f.grade, nextStyle);
+    if (g) setGrade(g);
+    else if (!fitsScale(grade, nextStyle)) setGrade('');
+    if (f.area) setArea(f.area);
+    if (f.crag) setCrag(f.crag);
+    setSector(f.sector ?? '');
+    setFinder(null);
+  };
+
+  const savePosition = (pos: LatLon) => {
+    setLocation(deviceLocation(pos));
+    setFinder(null);
   };
 
   const submit = async (e?: FormEvent) => {
@@ -62,6 +97,7 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
         area: canonicalTag(area, knownAreas),
         crag: canonicalTag(crag, knownCrags),
         sector,
+        location,
       });
     } catch (err) {
       console.error(err);
@@ -69,6 +105,23 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
       setBusy(false);
     }
   };
+
+  if (finder) {
+    return (
+      <BottomSheet
+        open
+        title={t.place.finderTitle}
+        onClose={onClose}
+        footer={
+          <Button block onClick={() => setFinder(null)}>
+            {t.place.backToForm}
+          </Button>
+        }
+      >
+        <PlaceFinder recent={recentPlaces} start={finder} onPick={pick} onSavePosition={savePosition} />
+      </BottomSheet>
+    );
+  }
 
   return (
     <BottomSheet
@@ -82,6 +135,8 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
       }
     >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
+        <WhereField location={location} onFind={setFinder} onUnlink={() => setLocation(undefined)} />
+
         <Field label={t.form.name}>
           <input
             className={inputCls}
@@ -156,6 +211,60 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, onSubmit, onClose }
         <button type="submit" hidden />
       </form>
     </BottomSheet>
+  );
+}
+
+/** A grade from a catalog, written as the app's scale writes it ("6c" → "6C" for Font), or null. */
+function inScale(grade: string, style: ClimbStyle): string | null {
+  const g = grade.trim().toLowerCase();
+  return gradesFor(style).find((x) => x.toLowerCase() === g) ?? null;
+}
+
+function WhereField({
+  location,
+  onFind,
+  onUnlink,
+}: {
+  location?: ProjectLocation;
+  onFind: (mode: 'search' | 'near') => void;
+  onUnlink: () => void;
+}) {
+  if (!location) {
+    return (
+      <div role="group" aria-label={t.place.where}>
+        <span className={labelCls}>{t.place.where}</span>
+        <div className="grid grid-cols-[3fr_2fr] gap-1.5">
+          <Button onClick={() => onFind('search')}>
+            <SearchIcon />
+            {t.place.find}
+          </Button>
+          <Button onClick={() => onFind('near')}>
+            <PinIcon />
+            {t.place.nearMe}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  const linked = location.refs.length > 0;
+  return (
+    <div role="group" aria-label={t.place.where}>
+      <span className={labelCls}>{t.place.where}</span>
+      <div className="card flex items-start gap-1 py-1 pr-1 pl-3" data-testid="place-link">
+        <PinIcon className="mt-3 size-5 shrink-0 text-accent" />
+        <button type="button" onClick={() => onFind('search')} className="min-h-11 min-w-0 flex-1 px-1 py-2 text-left">
+          <span className="block text-[15px] leading-snug font-semibold">{linked ? locationLabel(location) : t.place.positionOnly}</span>
+          <span className="block text-xs text-muted">
+            {linked
+              ? `${t.place.from(SOURCE_NAME[location.refs[0]!.source])} · ${t.place.change}`
+              : `${location.lat?.toFixed(4)}, ${location.lon?.toFixed(4)} · ${t.place.change}`}
+          </span>
+        </button>
+        <IconButton label={t.place.unlink} onClick={onUnlink}>
+          <CloseIcon />
+        </IconButton>
+      </div>
+    </div>
   );
 }
 
