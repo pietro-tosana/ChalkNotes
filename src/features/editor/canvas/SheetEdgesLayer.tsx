@@ -3,7 +3,7 @@ import { Group, Layer, Rect, Text } from 'react-konva';
 import type { Side } from '../../../model/extend';
 import type { Rect as WorldRect, Size } from '../../../model/geometry';
 import { t } from '../../../i18n';
-import { BLUEPRINT_COLORS } from './BackgroundLayer';
+import { blueprintColors, type BlueprintColors } from './BackgroundLayer';
 import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -34,6 +34,8 @@ interface Props {
   box: Size;
   scale: number;
   sides: readonly Side[];
+  /** Night sheet (dark mode). */
+  dark?: boolean;
   ref?: Ref<SheetEdgesHandle>;
 }
 
@@ -42,30 +44,31 @@ interface Props {
  * ghost of the new strip while a finger pulls an edge. Only this small layer
  * re-renders during the pull.
  */
-export function SheetEdgesLayer({ box, scale, sides, ref }: Props) {
+export function SheetEdgesLayer({ box, scale, sides, dark, ref }: Props) {
+  const colors = blueprintColors(dark);
   const [stretch, setStretch] = useState<Stretch | null>(null);
   useImperativeHandle(ref, () => ({ show: setStretch, hide: () => setStretch(null) }), []);
   const k = 1 / scale;
 
   return (
     <Layer listening={false}>
-      {!stretch && sides.map((side) => <Grip key={side} side={side} box={box} k={k} />)}
-      {stretch && <Ghost stretch={stretch} box={box} k={k} />}
+      {!stretch && sides.map((side) => <Grip key={side} side={side} box={box} k={k} colors={colors} />)}
+      {stretch && <Ghost stretch={stretch} box={box} k={k} colors={colors} />}
     </Layer>
   );
 }
 
-function Grip({ side, box, k }: { side: Side; box: Size; k: number }) {
+function Grip({ side, box, k, colors }: { side: Side; box: Size; k: number; colors: BlueprintColors }) {
   const vertical = side === 'top' || side === 'bottom';
   const w = (vertical ? GRIP.long : GRIP.short) * k;
   const h = (vertical ? GRIP.short : GRIP.long) * k;
   const gap = GRIP.gap * k;
   const x = vertical ? box.width / 2 - w / 2 : side === 'left' ? -gap - w : box.width + gap;
   const y = vertical ? (side === 'top' ? -gap - h : box.height + gap) : box.height / 2 - h / 2;
-  return <Rect x={x} y={y} width={w} height={h} cornerRadius={3 * k} fill={BLUEPRINT_COLORS.frame} opacity={0.8} />;
+  return <Rect x={x} y={y} width={w} height={h} cornerRadius={3 * k} fill={colors.frame} opacity={0.8} />;
 }
 
-function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) {
+function Ghost({ stretch, box, k, colors }: { stretch: Stretch; box: Size; k: number; colors: BlueprintColors }) {
   const { side, pull, strip, visible } = stretch;
   const len = rubberBand(pull, strip / k) * k;
   const armed = pull >= PULL_TO_ADD;
@@ -86,12 +89,12 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
 
   return (
     <Group>
-      <Rect {...target} stroke={BLUEPRINT_COLORS.frame} strokeWidth={1.5} strokeScaleEnabled={false} dash={[6 * k, 6 * k]} opacity={0.6} />
+      <Rect {...target} stroke={colors.frame} strokeWidth={1.5} strokeScaleEnabled={false} dash={[6 * k, 6 * k]} opacity={0.6} />
       <Rect
         {...ghost}
-        fill={BLUEPRINT_COLORS.paper}
+        fill={colors.paper}
         opacity={armed ? 0.95 : 0.75}
-        stroke={armed ? ACCENT : BLUEPRINT_COLORS.frame}
+        stroke={armed ? ACCENT : colors.frame}
         strokeWidth={2}
         strokeScaleEnabled={false}
       />

@@ -51,6 +51,9 @@ describe('OSM queries', () => {
     const q = nameQuery('massone');
     expect(q).toContain('["name"~"massone",i]');
     expect(q).toContain('rel(bn.hits)');
+    // Routes by name only around a known position: a worldwide route search is too heavy.
+    expect(q).toContain('()->.routes;');
+    expect(nameQuery('bimba', { lat: 45.9, lon: 10.9 })).toContain('(around:30000,45.90000,10.90000)->.routes;');
   });
 
   it('asks for members of relations and for the surroundings of nodes', () => {
@@ -231,8 +234,10 @@ describe('network', () => {
       }),
     );
     const res = await searchByName('bimba');
-    expect(calls.filter((u) => u.includes('overpass')).length).toBe(2);
+    // overpass-api.de busy, private.coffee unreachable, kumi answers.
+    expect(calls.filter((u) => u.includes('overpass')).length).toBe(3);
     expect(res.failed).toEqual(['openbeta']);
+    expect(res.reasons).toEqual({ openbeta: 'Failed to fetch' });
     // Parents whose name does not match are not results.
     expect(res.places.map((p) => p.name)).toEqual(['Bimbaluna']);
   });
@@ -245,7 +250,21 @@ describe('network', () => {
       }),
     );
     const res = await searchNear({ lat: 45.93, lon: 10.89 });
-    expect(res).toEqual({ places: [], failed: ['osm', 'openbeta'] });
+    expect(res).toEqual({ places: [], failed: ['osm', 'openbeta'], reasons: { osm: 'Failed to fetch', openbeta: 'Failed to fetch' } });
+  });
+
+  it('treats an Overpass timeout remark as a failure and tells why', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('overpass')
+          ? json({ elements: [], remark: 'runtime error: Query timed out in "query" at line 1 after 26 seconds.' })
+          : json({ data: { areas: [] } }),
+      ),
+    );
+    const res = await searchByName('massone');
+    expect(res.failed).toEqual(['osm']);
+    expect(res.reasons.osm).toMatch(/^runtime error: Query timed out/);
   });
 
   it('opens an OpenBeta area through GraphQL', async () => {

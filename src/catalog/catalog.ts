@@ -16,6 +16,8 @@ export interface SearchResult {
   places: CatalogPlace[];
   /** Sources that did not answer: the others' results are still shown. */
   failed: CatalogSource[];
+  /** Why each failed source failed ("HTTP 429", "timeout"…), shown small so it can be reported. */
+  reasons: Partial<Record<CatalogSource, string>>;
 }
 
 /* ─────────────────────────── Network ─────────────────────────── */
@@ -52,17 +54,24 @@ async function overpass(query: string, signal?: AbortSignal): Promise<OsmElement
         last = `HTTP ${res.status}`;
         continue;
       }
-      const json = (await res.json()) as { elements?: OsmElement[] };
+      const json = (await res.json()) as { elements?: OsmElement[]; remark?: string };
+      // A query that runs out of time or memory still answers 200, with a remark and partial data.
+      if (json.remark && /error/i.test(json.remark)) {
+        last = json.remark.slice(0, 80);
+        continue;
+      }
       return json.elements ?? [];
     } catch (err) {
       if (signal?.aborted) throw err;
-      last = String(err);
+      last = t.signal.aborted ? 'timeout' : errorText(err);
     } finally {
       t.done();
     }
   }
-  throw new CatalogError('osm', `Overpass: ${last}`);
+  throw new CatalogError('osm', last);
 }
+
+const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 80);
 
 async function openbeta<T>(query: string, variables: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const t = withTimeout(signal);
@@ -73,13 +82,13 @@ async function openbeta<T>(query: string, variables: Record<string, unknown>, si
       body: JSON.stringify({ query, variables }),
       signal: t.signal,
     });
-    if (!res.ok) throw new CatalogError('openbeta', `OpenBeta: HTTP ${res.status}`);
+    if (!res.ok) throw new CatalogError('openbeta', `HTTP ${res.status}`);
     const json = (await res.json()) as { data?: T; errors?: { message: string }[] };
-    if (!json.data) throw new CatalogError('openbeta', `OpenBeta: ${json.errors?.[0]?.message ?? 'no data'}`);
+    if (!json.data) throw new CatalogError('openbeta', (json.errors?.[0]?.message ?? 'no data').slice(0, 80));
     return json.data;
   } catch (err) {
     if (signal?.aborted || err instanceof CatalogError) throw err;
-    throw new CatalogError('openbeta', `OpenBeta: ${String(err)}`);
+    throw new CatalogError('openbeta', t.signal.aborted ? 'timeout' : errorText(err));
   } finally {
     t.done();
   }
@@ -93,12 +102,18 @@ async function both(
   const [a, b] = await Promise.allSettled([osm(), ob()]);
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
   const failed: CatalogSource[] = [];
-  if (a.status === 'rejected') failed.push('osm');
-  if (b.status === 'rejected') failed.push('openbeta');
-  for (const r of [a, b]) if (r.status === 'rejected') console.warn('Catalog search failed', r.reason);
+  const reasons: SearchResult['reasons'] = {};
+  (['osm', 'openbeta'] as const).forEach((source, i) => {
+    const r = [a, b][i]!;
+    if (r.status === 'fulfilled') return;
+    failed.push(source);
+    reasons[source] = r.reason instanceof Error ? r.reason.message : String(r.reason);
+    console.warn(`Catalog search failed (${source})`, r.reason);
+  });
   return {
     places: dedupe([...(a.status === 'fulfilled' ? a.value : []), ...(b.status === 'fulfilled' ? b.value : [])]),
     failed,
+    reasons,
   };
 }
 
@@ -110,7 +125,7 @@ export const MIN_QUERY = 3;
 export async function searchByName(query: string, near?: LatLon, signal?: AbortSignal): Promise<SearchResult> {
   const re = new RegExp(nameRegex(query), 'iu');
   const result = await both(
-    async () => parseOverpass(await overpass(nameQuery(query), signal), (el) => re.test(el.tags?.name ?? '')),
+    async () => parseOverpass(await overpass(nameQuery(query, near), signal), (el) => re.test(el.tags?.name ?? '')),
     async () => parseSearch(await openbeta(SEARCH_AREAS, { q: query.trim() }, signal)),
     signal,
   );

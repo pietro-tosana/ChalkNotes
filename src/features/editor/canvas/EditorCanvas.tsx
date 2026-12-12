@@ -32,6 +32,7 @@ import type { NPoint, Project } from '../../../model/types';
 import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } from '../gestures/gestureMachine';
+import { usePrefs } from '../../../store/prefs';
 import { BackgroundLayer } from './BackgroundLayer';
 import { hitTest, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
@@ -62,6 +63,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const stageRef = useRef<Konva.Stage>(null);
   const [size, setSize] = useState<Size | null>(null);
   const viewport = useUi((s) => s.viewport);
+  const dark = usePrefs().theme === 'dark';
   const setViewport = useUi((s) => s.setViewport);
   const fitRequest = useUi((s) => s.fitRequest);
   const selection = useUi((s) => s.selection);
@@ -429,7 +431,7 @@ export function EditorCanvas({ project }: { project: Project }) {
           scaleY={viewport.scale}
           listening={false}
         >
-          <BackgroundLayer background={background} seed={project.id} />
+          <BackgroundLayer background={background} seed={project.id} dark={dark} />
           <ItemsLayers
             beta={beta}
             aspectRatio={background.aspectRatio}
@@ -437,7 +439,7 @@ export function EditorCanvas({ project }: { project: Project }) {
             selection={selection}
             frame={frame}
           />
-          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
+          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} dark={dark} />
         </Stage>
       )}
     </div>

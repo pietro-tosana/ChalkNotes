@@ -59,9 +59,15 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
   };
   useEffect(() => () => op.current?.abort(), []);
 
+  /** The technical reason goes on a second line, small: it is what to send when something breaks. */
   const report = (res: SearchResult) => {
-    if (res.failed.length === 2) setMessage(navigator.onLine ? t.place.failed(names(res.failed)) : t.place.offline);
-    else if (res.failed.length) setMessage(t.place.failed(names(res.failed)));
+    if (!res.failed.length) return;
+    if (res.failed.length === 2 && !navigator.onLine) {
+      setMessage(t.place.offline);
+      return;
+    }
+    const why = res.failed.map((s) => `${SOURCE_NAME[s]}: ${res.reasons[s] ?? '?'}`).join(' · ');
+    setMessage(`${t.place.failed(names(res.failed))}\n${why}`);
   };
 
   const search = async (e?: FormEvent) => {
@@ -138,7 +144,11 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
     } catch (err) {
       if (!ctrl.signal.aborted) {
         console.warn(err);
-        setMessage(navigator.onLine ? t.place.failed(SOURCE_NAME[place.source]) : t.place.offline);
+        setMessage(
+          navigator.onLine
+            ? `${t.place.failed(SOURCE_NAME[place.source])}\n${SOURCE_NAME[place.source]}: ${err instanceof Error ? err.message : String(err)}`
+            : t.place.offline,
+        );
         setKids([]);
       }
     } finally {
@@ -216,7 +226,11 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
       )}
       {message && (
         <p className="rounded-xl bg-rust-soft px-3 py-2 text-sm font-semibold text-fg" role="alert">
-          {message}
+          {message.split('\n').map((line, i) => (
+            <span key={i} className={i ? 'mt-0.5 block text-xs font-normal break-words text-muted' : 'block'}>
+              {line}
+            </span>
+          ))}
         </p>
       )}
 
