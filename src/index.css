@@ -44,14 +44,12 @@
 
 /*
  * Dark mode (Profile › Settings, `data-theme` on <html>): warm charcoal instead of linen, the same
- * green and rust lifted so they read on it. The wall becomes a slate night sheet (BLUEPRINT_DARK);
- * thumbnails and shared images stay light.
+ * green and rust lifted so they read on it. The wall itself stays a light sheet of paper.
  */
 @layer base {
   :root[data-theme='dark'] {
     color-scheme: dark;
     --color-page: #1c1a17;
-    --color-paper: #201e1a; /* inputs and inset boxes: a step darker than the cards */
     --color-panel: #26231f;
     --color-panel-2: #34302a;
     --color-line: #403b33;

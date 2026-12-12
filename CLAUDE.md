@@ -108,8 +108,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, falling zigzag, pencil).
   The toolbar and the Markers sheet use the same glyphs.
 - Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
-  in `index.css`; in the editor the blueprint becomes a slate night sheet, `BLUEPRINT_DARK`, while
-  thumbnails and shared images stay light), language, arrows between moves, hand colours.
+  in `index.css`; the wall stays a light sheet), language, arrows between moves, hand colours.
   Community/private profile and account rows are announced only until M6. These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
   changing colours or arrows clears the library previews so they are redrawn.

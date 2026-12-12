@@ -16,24 +16,7 @@ export const BLUEPRINT_COLORS = {
   /** The sides of the route: rock outline and the hatching of the rock beyond it. */
   rock: '#2b2620',
   hatch: '#b8ae9c',
-};
-
-export type BlueprintColors = typeof BLUEPRINT_COLORS;
-
-/**
- * Dark mode: the same sheet at night, a slate blueprint with pale ruling and chalk-white ink.
- * Only the editor follows the theme: thumbnails and shared images stay a light sheet.
- */
-export const BLUEPRINT_DARK: BlueprintColors = {
-  paper: '#1f2630',
-  minor: '#2d3746',
-  major: '#45556b',
-  frame: '#c9d3e0',
-  rock: '#d8d0c0',
-  hatch: '#4f5968',
-};
-
-export const blueprintColors = (dark?: boolean): BlueprintColors => (dark ? BLUEPRINT_DARK : BLUEPRINT_COLORS);
+} as const;
 
 /**
  * Static background: never listens to events, so it costs nothing on hit tests.
@@ -43,38 +26,34 @@ export function BackgroundLayer({
   background,
   seed,
   onReady,
-  dark,
 }: {
   background: Background;
-  /** Night sheet (editor in dark mode). */
-  dark?: boolean;
   /** Shapes the sides of the route (the project id): each route keeps its own profile. */
   seed: string;
   onReady?: () => void;
 }) {
   const box = boxSize(background.aspectRatio);
-  const colors = blueprintColors(dark);
   const showPhoto = background.mode === 'photo' && background.photo;
   useEffect(() => {
     if (!showPhoto) onReady?.();
   }, [showPhoto, onReady]);
   return (
     <Layer listening={false}>
-      <Rect width={box.width} height={box.height} fill={showPhoto ? '#000' : colors.paper} />
+      <Rect width={box.width} height={box.height} fill={showPhoto ? '#000' : BLUEPRINT_COLORS.paper} />
       {showPhoto ? (
         <Photo background={background} photo={background.photo!} onReady={onReady} />
       ) : (
         <>
-          <Blueprint width={box.width} height={box.height} style={background.blueprint} colors={colors} />
+          <Blueprint width={box.width} height={box.height} style={background.blueprint} />
           {background.blueprint.sides && (
-            <Sides width={box.width} height={box.height} cell={box.width * background.blueprint.cellSize} seed={seed} colors={colors} />
+            <Sides width={box.width} height={box.height} cell={box.width * background.blueprint.cellSize} seed={seed} />
           )}
         </>
       )}
       <Rect
         width={box.width}
         height={box.height}
-        stroke={showPhoto ? '#1f2a3c' : colors.frame}
+        stroke={showPhoto ? '#1f2a3c' : BLUEPRINT_COLORS.frame}
         strokeWidth={1.5}
         strokeScaleEnabled={false}
       />
@@ -82,7 +61,7 @@ export function BackgroundLayer({
   );
 }
 
-function Blueprint({ width, height, style, colors }: { width: number; height: number; style: BlueprintStyle; colors: BlueprintColors }) {
+function Blueprint({ width, height, style }: { width: number; height: number; style: BlueprintStyle }) {
   const cell = width * style.cellSize;
   if (style.pattern === 'blank' || cell <= 0) return null;
 
@@ -90,7 +69,7 @@ function Blueprint({ width, height, style, colors }: { width: number; height: nu
     const r = cell * 0.07;
     return (
       <Shape
-        fill={colors.major}
+        fill={BLUEPRINT_COLORS.major}
         sceneFunc={(ctx, shape) => {
           ctx.beginPath();
           for (let x = cell; x < width; x += cell) {
@@ -124,8 +103,8 @@ function Blueprint({ width, height, style, colors }: { width: number; height: nu
   };
   return (
     <>
-      <Shape stroke={colors.minor} strokeWidth={1} strokeScaleEnabled={false} sceneFunc={lines(false)} />
-      <Shape stroke={colors.major} strokeWidth={1.5} strokeScaleEnabled={false} sceneFunc={lines(true)} />
+      <Shape stroke={BLUEPRINT_COLORS.minor} strokeWidth={1} strokeScaleEnabled={false} sceneFunc={lines(false)} />
+      <Shape stroke={BLUEPRINT_COLORS.major} strokeWidth={1.5} strokeScaleEnabled={false} sceneFunc={lines(true)} />
     </>
   );
 }
@@ -134,7 +113,7 @@ function Blueprint({ width, height, style, colors }: { width: number; height: nu
  * The sides of the route (`routeSides`): the rock beyond each edge is paper with a diagonal
  * hatching, the edges and the cracks are drawn in ink, the ground is a hatched band at the foot.
  */
-function Sides({ width, height, cell, seed, colors }: { width: number; height: number; cell: number; seed: string; colors: BlueprintColors }) {
+function Sides({ width, height, cell, seed }: { width: number; height: number; cell: number; seed: string }) {
   const sides = useMemo(() => routeSides({ width, height }, cell, hashSeed(seed)), [width, height, cell, seed]);
   if (cell <= 0) return null;
   const { left, right, cracks, ground } = sides;
@@ -157,7 +136,7 @@ function Sides({ width, height, cell, seed, colors }: { width: number; height: n
   return (
     <>
       <Shape
-        fill={colors.paper}
+        fill={BLUEPRINT_COLORS.paper}
         sceneFunc={(ctx, shape) => {
           outline(ctx);
           ctx.fillShape(shape);
@@ -165,7 +144,7 @@ function Sides({ width, height, cell, seed, colors }: { width: number; height: n
       />
       <Group clipFunc={(ctx) => outline(ctx as unknown as Konva.Context)}>
         <Shape
-          stroke={colors.hatch}
+          stroke={BLUEPRINT_COLORS.hatch}
           strokeWidth={1}
           strokeScaleEnabled={false}
           sceneFunc={(ctx, shape) => {
@@ -180,7 +159,7 @@ function Sides({ width, height, cell, seed, colors }: { width: number; height: n
         />
       </Group>
       <Shape
-        stroke={colors.rock}
+        stroke={BLUEPRINT_COLORS.rock}
         strokeWidth={2}
         strokeScaleEnabled={false}
         lineJoin="round"
@@ -196,7 +175,7 @@ function Sides({ width, height, cell, seed, colors }: { width: number; height: n
         }}
       />
       <Shape
-        stroke={colors.rock}
+        stroke={BLUEPRINT_COLORS.rock}
         strokeWidth={1.25}
         strokeScaleEnabled={false}
         lineJoin="round"
