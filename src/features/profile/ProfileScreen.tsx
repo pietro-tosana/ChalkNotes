@@ -1,13 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { uiState } from '../../db/uiState';
-import { LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';
+import { isLocale, LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { Button } from '../../ui/Button';
-import { DownloadIcon, UserIcon } from '../../ui/icons';
+import { ChevronDownIcon, DownloadIcon, UserIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
-import { Segmented } from '../../ui/Segmented';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
 
@@ -64,13 +63,28 @@ export function ProfileScreen({ list }: { list: Project[] }) {
         </section>
 
         <section>
-          <SectionTitle>{t.profile.language}</SectionTitle>
-          <Segmented
-            label={t.profile.language}
-            value={locale}
-            options={LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))}
-            onChange={setLocale}
-          />
+          <SectionTitle>{t.profile.settings}</SectionTitle>
+          <label className="card relative flex min-h-12 items-center gap-3 px-4">
+            <span className="flex-1 text-[15px] font-semibold text-fg">{t.profile.language}</span>
+            <span className="flex items-center gap-1 text-[15px] text-muted" aria-hidden>
+              {LOCALE_NAMES[locale]}
+              <ChevronDownIcon />
+            </span>
+            {/* The native picker (a wheel on iOS) covers the whole row, so any tap on it opens it. */}
+            <select
+              className="absolute inset-0 min-h-11 w-full cursor-pointer appearance-none opacity-0"
+              value={locale}
+              onChange={(e) => {
+                if (isLocale(e.target.value)) setLocale(e.target.value);
+              }}
+            >
+              {LOCALES.map((l) => (
+                <option key={l} value={l}>
+                  {LOCALE_NAMES[l]}
+                </option>
+              ))}
+            </select>
+          </label>
         </section>
 
         <section>

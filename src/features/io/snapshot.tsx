@@ -100,7 +100,7 @@ function SnapshotStage({
   const beta = activeBeta(project);
   return (
     <Stage ref={stageRef} width={layout.width} height={layout.height} scaleX={layout.scale} scaleY={layout.scale} listening={false}>
-      <BackgroundLayer background={project.background} onReady={fire} />
+      <BackgroundLayer background={project.background} seed={project.id} onReady={fire} />
       <ItemsLayers beta={beta} aspectRatio={project.background.aspectRatio} scale={layout.scale} selection={null} />
       {options.caption && (
         <Layer y={layout.wallHeight / layout.scale} scaleX={1 / layout.scale} scaleY={1 / layout.scale}>

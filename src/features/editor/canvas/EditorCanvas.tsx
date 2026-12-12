@@ -400,6 +400,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-testid="canvas"
       data-mode={background.mode}
       data-pattern={background.blueprint.pattern}
+      data-sides={background.blueprint.sides}
       data-ratio={background.aspectRatio.toFixed(4)}
       data-scale={viewport?.scale.toFixed(4)}
       data-vx={viewport?.x.toFixed(1)}
@@ -428,7 +429,7 @@ export function EditorCanvas({ project }: { project: Project }) {
           scaleY={viewport.scale}
           listening={false}
         >
-          <BackgroundLayer background={background} />
+          <BackgroundLayer background={background} seed={project.id} />
           <ItemsLayers
             beta={beta}
             aspectRatio={background.aspectRatio}

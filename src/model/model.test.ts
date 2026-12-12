@@ -148,6 +148,19 @@ describe('migration v3 → v4', () => {
   });
 });
 
+describe('migration v5 → v6', () => {
+  it('turns on the sides of the route for existing blueprints', () => {
+    const v6 = newProject({ name: 'Bimbaluna', style: 'lead', grade: '7b+', crag: 'Massone' });
+    expect(v6.background.blueprint.sides).toBe(true);
+    const v5 = JSON.parse(JSON.stringify(v6));
+    v5.schemaVersion = 5;
+    delete v5.background.blueprint.sides;
+    expect(parseProject(v5)).toEqual(v6);
+    const off = { ...v6, background: { ...v6.background, blueprint: { ...v6.background.blueprint, sides: false } } };
+    expect(parseProject(JSON.parse(JSON.stringify(off))).background.blueprint.sides).toBe(false);
+  });
+});
+
 describe('migration v4 → v5', () => {
   it('keeps every node and hold type as it is and accepts the new hold types', () => {
     const v5 = newProject({ name: 'Bimbaluna', style: 'lead', grade: '7b+', crag: 'Massone' });

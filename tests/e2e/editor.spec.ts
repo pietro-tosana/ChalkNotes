@@ -37,6 +37,20 @@ test('blueprint pattern, undo/redo and persistence', async ({ page }) => {
   await expect(page.getByTestId('canvas')).toHaveAttribute('data-pattern', 'dots');
 });
 
+test('the sides of the route are on by default and can be hidden', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  await expect(canvas).toHaveAttribute('data-sides', 'true');
+  await openTools(page);
+  await page.getByRole('button', { name: 'Background' }).click();
+  const sides = page.getByRole('switch', { name: 'Sides of the route' });
+  await expect(sides).toBeChecked();
+  await sides.click();
+  await expect(canvas).toHaveAttribute('data-sides', 'false');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(canvas).toHaveAttribute('data-sides', 'true');
+});
+
 test('import a photo, adjust it, switch back to blueprint', async ({ page }) => {
   const canvas = await openNewProject(page);
   await openTools(page);

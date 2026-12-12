@@ -164,10 +164,10 @@ test('every button is at least 44px', async ({ page }) => {
 test('English by default, language picked in Profile and kept after a reload', async ({ page }) => {
   await page.goto('/#/profile');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  const language = page.getByRole('radiogroup', { name: 'Language' });
-  await expect(language.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  const language = page.getByRole('combobox', { name: 'Language' });
+  await expect(language).toHaveValue('en');
 
-  await language.getByRole('radio', { name: 'Italiano' }).click();
+  await language.selectOption('Italiano');
   const tabs = page.getByRole('navigation', { name: 'Sezioni' });
   await expect(tabs.getByRole('button', { name: 'Profilo' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
@@ -175,10 +175,11 @@ test('English by default, language picked in Profile and kept after a reload', a
   await page.reload();
   await expect(tabs.getByRole('button', { name: 'I miei progetti' })).toBeVisible();
 
-  await page.getByRole('radiogroup', { name: 'Lingua' }).getByRole('radio', { name: 'Français' }).click();
+  await expect(page.getByRole('combobox', { name: 'Lingua' })).toHaveValue('it');
+  await page.getByRole('combobox', { name: 'Lingua' }).selectOption('Français');
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Mes projets' })).toBeVisible();
-  await page.getByRole('radiogroup', { name: 'Langue' }).getByRole('radio', { name: 'Español' }).click();
+  await page.getByRole('combobox', { name: 'Langue' }).selectOption('Español');
   await expect(page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: 'Mis proyectos' })).toBeVisible();
-  await page.getByRole('radiogroup', { name: 'Idioma' }).getByRole('radio', { name: 'English' }).click();
+  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('English');
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' })).toBeVisible();
 });

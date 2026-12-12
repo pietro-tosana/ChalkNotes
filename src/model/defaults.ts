@@ -30,7 +30,7 @@ export function defaultBackground(): Background {
   return {
     mode: 'blueprint',
     aspectRatio: DEFAULT_ASPECT_RATIO,
-    blueprint: { pattern: 'grid', cellSize: 0.05 },
+    blueprint: { pattern: 'grid', cellSize: 0.05, sides: true },
   };
 }
 
