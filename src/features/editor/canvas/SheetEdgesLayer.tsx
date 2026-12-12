@@ -3,7 +3,7 @@ import { Group, Layer, Rect, Text } from 'react-konva';
 import type { Side } from '../../../model/extend';
 import type { Rect as WorldRect, Size } from '../../../model/geometry';
 import { t } from '../../../i18n';
-import { BLUEPRINT_COLORS } from './BackgroundLayer';
+import { canvasPalette } from './palette';
 import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -56,16 +56,18 @@ export function SheetEdgesLayer({ box, scale, sides, ref }: Props) {
 }
 
 function Grip({ side, box, k }: { side: Side; box: Size; k: number }) {
+  const pal = canvasPalette();
   const vertical = side === 'top' || side === 'bottom';
   const w = (vertical ? GRIP.long : GRIP.short) * k;
   const h = (vertical ? GRIP.short : GRIP.long) * k;
   const gap = GRIP.gap * k;
   const x = vertical ? box.width / 2 - w / 2 : side === 'left' ? -gap - w : box.width + gap;
   const y = vertical ? (side === 'top' ? -gap - h : box.height + gap) : box.height / 2 - h / 2;
-  return <Rect x={x} y={y} width={w} height={h} cornerRadius={3 * k} fill={BLUEPRINT_COLORS.frame} opacity={0.8} />;
+  return <Rect x={x} y={y} width={w} height={h} cornerRadius={3 * k} fill={pal.frame} opacity={0.8} />;
 }
 
 function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) {
+  const pal = canvasPalette();
   const { side, pull, strip, visible } = stretch;
   const len = rubberBand(pull, strip / k) * k;
   const armed = pull >= PULL_TO_ADD;
@@ -86,12 +88,12 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
 
   return (
     <Group>
-      <Rect {...target} stroke={BLUEPRINT_COLORS.frame} strokeWidth={1.5} strokeScaleEnabled={false} dash={[6 * k, 6 * k]} opacity={0.6} />
+      <Rect {...target} stroke={pal.frame} strokeWidth={1.5} strokeScaleEnabled={false} dash={[6 * k, 6 * k]} opacity={0.6} />
       <Rect
         {...ghost}
-        fill={BLUEPRINT_COLORS.paper}
+        fill={pal.paper}
         opacity={armed ? 0.95 : 0.75}
-        stroke={armed ? ACCENT : BLUEPRINT_COLORS.frame}
+        stroke={armed ? ACCENT : pal.frame}
         strokeWidth={2}
         strokeScaleEnabled={false}
       />

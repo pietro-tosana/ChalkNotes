@@ -1,7 +1,6 @@
 import { getLayer } from '../../../model/edit';
 import { toWorld, type Point } from '../../../model/geometry';
-import type { Beta, ID, LayerKind, Limb, Marker } from '../../../model/types';
-import { sideColor } from '../../../store/prefs';
+import type { Beta, ID, LayerKind } from '../../../model/types';
 
 /** On-screen sizes in px; the canvas divides them by the zoom so they stay constant. */
 export const SIZE = {
@@ -31,27 +30,6 @@ export const MIN_NODE_FACTOR = 0.55;
 export function nodeFactor(scale: number): number {
   return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
 }
-
-/** Left side blue and right side orange by default; the climber can change them in Settings. */
-export function limbColor(limb: Limb): string {
-  return sideColor(limb === 'LH' || limb === 'LF' ? 'left' : 'right');
-}
-
-/** Marker badges, like topo symbols: tactics on paper, a fall in rust, notes highlighted. */
-export const MARKER_COLOR: Record<Marker['kind'], string> = {
-  clip: '#fdfaf2',
-  rest: '#fdfaf2',
-  breath: '#dbe8f7',
-  fall: '#b5532a',
-  note: '#f1d27a',
-};
-export const MARKER_TEXT: Record<Marker['kind'], string> = {
-  clip: '#1f2a3c',
-  rest: '#1f2a3c',
-  breath: '#1f2a3c',
-  fall: '#ffffff',
-  note: '#1f2a3c',
-};
 
 export interface Hit {
   type: 'node' | 'marker';

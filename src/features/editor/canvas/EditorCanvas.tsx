@@ -35,6 +35,7 @@ import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } fr
 import { BackgroundLayer } from './BackgroundLayer';
 import { hitTest, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
+import { canvasPalette } from './palette';
 import { edgesAt, PULL_TO_ADD } from './sheetEdges';
 import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
 
@@ -69,6 +70,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
+  // Theme and hand colours are device settings, changed in Profile: fixed while the editor is open.
+  const pal = useMemo(() => canvasPalette(), []);
   const diary = useUi((s) => s.diary);
   const sides = playback || diary ? [] : extendableSides(project);
   const steps = useMemo(() => playbackSteps(beta), [beta]);
@@ -429,13 +432,14 @@ export function EditorCanvas({ project }: { project: Project }) {
           scaleY={viewport.scale}
           listening={false}
         >
-          <BackgroundLayer background={background} seed={project.id} />
+          <BackgroundLayer background={background} seed={project.id} pal={pal} />
           <ItemsLayers
             beta={beta}
             aspectRatio={background.aspectRatio}
             scale={viewport.scale}
             selection={selection}
             frame={frame}
+            pal={pal}
           />
           <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
         </Stage>

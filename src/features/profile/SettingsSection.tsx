@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { thumbs } from '../../db/thumbs';
 import { isLocale, LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';
-import { LIMB_HEX, LIMB_PALETTE, setPrefs, usePrefs, type LimbColorName, type Prefs } from '../../store/prefs';
+import { LIMB_HEX, LIMB_HEX_DARK, LIMB_PALETTE, setPrefs, usePrefs, type LimbColorName, type Prefs } from '../../store/prefs';
 import { ChevronDownIcon } from '../../ui/icons';
 import { SectionTitle } from '../../ui/ScreenHeader';
 
@@ -14,7 +14,7 @@ export function SettingsSection() {
   const prefs = usePrefs();
   const locale = useLocale();
 
-  // Colours and arrows are drawn into the library previews: redraw them.
+  // Theme, colours and arrows are drawn into the library previews: redraw them.
   const setDrawing = (patch: Partial<Prefs>) => {
     setPrefs(patch);
     void thumbs.clear();
@@ -25,7 +25,7 @@ export function SettingsSection() {
       <section>
         <SectionTitle>{t.profile.settings}</SectionTitle>
         <div className="card divide-y divide-line">
-          <SwitchRow label={t.settings.darkMode} checked={prefs.theme === 'dark'} onChange={(on) => setPrefs({ theme: on ? 'dark' : 'light' })} />
+          <SwitchRow label={t.settings.darkMode} checked={prefs.theme === 'dark'} onChange={(on) => setDrawing({ theme: on ? 'dark' : 'light' })} />
 
           <label className="relative flex min-h-12 items-center gap-3 px-4">
             <span className="flex-1 text-[15px] font-semibold text-fg">{t.profile.language}</span>
@@ -56,8 +56,8 @@ export function SettingsSection() {
             onChange={(arrows) => setDrawing({ arrows })}
           />
 
-          <ColorRow label={t.settings.leftColor} value={prefs.left} other={prefs.right} onChange={(left) => setDrawing({ left })} />
-          <ColorRow label={t.settings.rightColor} value={prefs.right} other={prefs.left} onChange={(right) => setDrawing({ right })} />
+          <ColorRow label={t.settings.leftColor} value={prefs.left} other={prefs.right} dark={prefs.theme === 'dark'} onChange={(left) => setDrawing({ left })} />
+          <ColorRow label={t.settings.rightColor} value={prefs.right} other={prefs.left} dark={prefs.theme === 'dark'} onChange={(right) => setDrawing({ right })} />
         </div>
       </section>
 
@@ -110,11 +110,13 @@ function ColorRow({
   label,
   value,
   other,
+  dark,
   onChange,
 }: {
   label: string;
   value: LimbColorName;
   other: LimbColorName;
+  dark: boolean;
   onChange: (c: LimbColorName) => void;
 }) {
   return (
@@ -136,7 +138,7 @@ function ColorRow({
           >
             <span
               className={`block size-8 rounded-full ${c === value ? 'ring-3 ring-fg ring-offset-2 ring-offset-panel' : c === other ? 'opacity-35' : ''}`}
-              style={{ background: LIMB_HEX[c] }}
+              style={{ background: (dark ? LIMB_HEX_DARK : LIMB_HEX)[c] }}
             />
           </button>
         ))}

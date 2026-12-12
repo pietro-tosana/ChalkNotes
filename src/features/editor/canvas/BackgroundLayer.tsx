@@ -5,18 +5,8 @@ import Filters from './filters';
 import { boxSize, photoRect } from '../../../model/geometry';
 import type { Background, BlueprintStyle, PhotoSource } from '../../../model/types';
 import { routeSides, hashSeed } from './routeSides';
+import type { CanvasPalette } from './palette';
 import { useImageElement } from './useImageElement';
-
-/** The blueprint is a sheet of graph paper: cream with faint blue ruling and an ink frame. */
-export const BLUEPRINT_COLORS = {
-  paper: '#fdfaf2',
-  minor: '#dbe3ee',
-  major: '#a9bcd6',
-  frame: '#1f2a3c',
-  /** The sides of the route: rock outline and the hatching of the rock beyond it. */
-  rock: '#2b2620',
-  hatch: '#b8ae9c',
-} as const;
 
 /**
  * Static background: never listens to events, so it costs nothing on hit tests.
@@ -25,11 +15,14 @@ export const BLUEPRINT_COLORS = {
 export function BackgroundLayer({
   background,
   seed,
+  pal,
   onReady,
 }: {
   background: Background;
   /** Shapes the sides of the route (the project id): each route keeps its own profile. */
   seed: string;
+  /** Sheet colours (light paper or night blueprint, `canvasPalette`). */
+  pal: CanvasPalette;
   onReady?: () => void;
 }) {
   const box = boxSize(background.aspectRatio);
@@ -39,21 +32,21 @@ export function BackgroundLayer({
   }, [showPhoto, onReady]);
   return (
     <Layer listening={false}>
-      <Rect width={box.width} height={box.height} fill={showPhoto ? '#000' : BLUEPRINT_COLORS.paper} />
+      <Rect width={box.width} height={box.height} fill={showPhoto ? '#000' : pal.paper} />
       {showPhoto ? (
         <Photo background={background} photo={background.photo!} onReady={onReady} />
       ) : (
         <>
-          <Blueprint width={box.width} height={box.height} style={background.blueprint} />
+          <Blueprint width={box.width} height={box.height} style={background.blueprint} pal={pal} />
           {background.blueprint.sides && (
-            <Sides width={box.width} height={box.height} cell={box.width * background.blueprint.cellSize} seed={seed} />
+            <Sides width={box.width} height={box.height} cell={box.width * background.blueprint.cellSize} seed={seed} pal={pal} />
           )}
         </>
       )}
       <Rect
         width={box.width}
         height={box.height}
-        stroke={showPhoto ? '#1f2a3c' : BLUEPRINT_COLORS.frame}
+        stroke={showPhoto ? '#1f2a3c' : pal.frame}
         strokeWidth={1.5}
         strokeScaleEnabled={false}
       />
@@ -61,7 +54,7 @@ export function BackgroundLayer({
   );
 }
 
-function Blueprint({ width, height, style }: { width: number; height: number; style: BlueprintStyle }) {
+function Blueprint({ width, height, style, pal }: { width: number; height: number; style: BlueprintStyle; pal: CanvasPalette }) {
   const cell = width * style.cellSize;
   if (style.pattern === 'blank' || cell <= 0) return null;
 
@@ -69,7 +62,7 @@ function Blueprint({ width, height, style }: { width: number; height: number; st
     const r = cell * 0.07;
     return (
       <Shape
-        fill={BLUEPRINT_COLORS.major}
+        fill={pal.major}
         sceneFunc={(ctx, shape) => {
           ctx.beginPath();
           for (let x = cell; x < width; x += cell) {
@@ -103,8 +96,8 @@ function Blueprint({ width, height, style }: { width: number; height: number; st
   };
   return (
     <>
-      <Shape stroke={BLUEPRINT_COLORS.minor} strokeWidth={1} strokeScaleEnabled={false} sceneFunc={lines(false)} />
-      <Shape stroke={BLUEPRINT_COLORS.major} strokeWidth={1.5} strokeScaleEnabled={false} sceneFunc={lines(true)} />
+      <Shape stroke={pal.minor} strokeWidth={1} strokeScaleEnabled={false} sceneFunc={lines(false)} />
+      <Shape stroke={pal.major} strokeWidth={1.5} strokeScaleEnabled={false} sceneFunc={lines(true)} />
     </>
   );
 }
@@ -113,7 +106,7 @@ function Blueprint({ width, height, style }: { width: number; height: number; st
  * The sides of the route (`routeSides`): the rock beyond each edge is paper with a diagonal
  * hatching, the edges and the cracks are drawn in ink, the ground is a hatched band at the foot.
  */
-function Sides({ width, height, cell, seed }: { width: number; height: number; cell: number; seed: string }) {
+function Sides({ width, height, cell, seed, pal }: { width: number; height: number; cell: number; seed: string; pal: CanvasPalette }) {
   const sides = useMemo(() => routeSides({ width, height }, cell, hashSeed(seed)), [width, height, cell, seed]);
   if (cell <= 0) return null;
   const { left, right, cracks, ground } = sides;
@@ -136,7 +129,7 @@ function Sides({ width, height, cell, seed }: { width: number; height: number; c
   return (
     <>
       <Shape
-        fill={BLUEPRINT_COLORS.paper}
+        fill={pal.paper}
         sceneFunc={(ctx, shape) => {
           outline(ctx);
           ctx.fillShape(shape);
@@ -144,7 +137,7 @@ function Sides({ width, height, cell, seed }: { width: number; height: number; c
       />
       <Group clipFunc={(ctx) => outline(ctx as unknown as Konva.Context)}>
         <Shape
-          stroke={BLUEPRINT_COLORS.hatch}
+          stroke={pal.hatch}
           strokeWidth={1}
           strokeScaleEnabled={false}
           sceneFunc={(ctx, shape) => {
@@ -159,7 +152,7 @@ function Sides({ width, height, cell, seed }: { width: number; height: number; c
         />
       </Group>
       <Shape
-        stroke={BLUEPRINT_COLORS.rock}
+        stroke={pal.rock}
         strokeWidth={2}
         strokeScaleEnabled={false}
         lineJoin="round"
@@ -175,7 +168,7 @@ function Sides({ width, height, cell, seed }: { width: number; height: number; c
         }}
       />
       <Shape
-        stroke={BLUEPRINT_COLORS.rock}
+        stroke={pal.rock}
         strokeWidth={1.25}
         strokeScaleEnabled={false}
         lineJoin="round"

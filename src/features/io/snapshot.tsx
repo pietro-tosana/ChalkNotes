@@ -8,6 +8,8 @@ import { boxSize, WORLD_WIDTH } from '../../model/geometry';
 import type { Project } from '../../model/types';
 import { BackgroundLayer } from '../editor/canvas/BackgroundLayer';
 import { ItemsLayers } from '../editor/canvas/ItemsLayers';
+import { canvasPalette } from '../editor/canvas/palette';
+import type { Theme } from '../../store/prefs';
 
 /**
  * Off-screen picture of the whole wall (not the zoomed view), with only the visible
@@ -27,6 +29,8 @@ export interface SnapshotOptions {
   caption?: boolean;
   mime?: 'image/png' | 'image/jpeg';
   quality?: number;
+  /** Sheet colours; by default the app's theme. The shared image is always 'light'. */
+  theme?: Theme;
 }
 
 /** iOS caps a canvas at ~16.7 Mpx: stay well under it. */
@@ -83,6 +87,7 @@ function SnapshotStage({
   const stageRef = useRef<Konva.Stage>(null);
   const fired = useRef(false);
   const layout = useMemo(() => snapshotLayout(project.background.aspectRatio, options), [project, options]);
+  const pal = useMemo(() => canvasPalette(options.theme), [options.theme]);
 
   const fire = useCallback(() => {
     if (fired.current) return;
@@ -100,8 +105,8 @@ function SnapshotStage({
   const beta = activeBeta(project);
   return (
     <Stage ref={stageRef} width={layout.width} height={layout.height} scaleX={layout.scale} scaleY={layout.scale} listening={false}>
-      <BackgroundLayer background={project.background} seed={project.id} onReady={fire} />
-      <ItemsLayers beta={beta} aspectRatio={project.background.aspectRatio} scale={layout.scale} selection={null} />
+      <BackgroundLayer background={project.background} seed={project.id} pal={pal} onReady={fire} />
+      <ItemsLayers beta={beta} aspectRatio={project.background.aspectRatio} scale={layout.scale} selection={null} pal={pal} />
       {options.caption && (
         <Layer y={layout.wallHeight / layout.scale} scaleX={1 / layout.scale} scaleY={1 / layout.scale}>
           <Caption project={project} width={layout.width} />

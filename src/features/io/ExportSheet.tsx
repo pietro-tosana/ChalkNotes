@@ -146,7 +146,8 @@ function ExportSection({
 }
 
 /** Nodes at full size (600 CSS px wide) rendered 3× for a sharp image. */
-const PNG_OPTIONS = { layoutWidth: 600, outputWidth: 1800, caption: true } as const;
+// The shared image is a light sheet whatever the app's theme: it reads well anywhere and prints.
+const PNG_OPTIONS = { layoutWidth: 600, outputWidth: 1800, caption: true, theme: 'light' } as const;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
