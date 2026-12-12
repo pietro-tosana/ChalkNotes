@@ -42,6 +42,28 @@
   --radius-2xl: 16px;
 }
 
+/*
+ * Dark mode (Profile › Settings, `data-theme` on <html>): warm charcoal instead of linen, the same
+ * green and rust lifted so they read on it. The wall itself stays a light sheet of paper.
+ */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #1c1a17;
+    --color-panel: #26231f;
+    --color-panel-2: #34302a;
+    --color-line: #403b33;
+    --color-fg: #f2ede3;
+    --color-muted: #b4ab9c;
+    --color-accent: #74b590;
+    --color-accent-soft: #243a2e;
+    --color-on-accent: #0f1d16;
+    --color-rust: #e2804f;
+    --color-rust-soft: #42291c;
+    --color-danger: #ec7464;
+  }
+}
+
 @layer base {
   :root {
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");

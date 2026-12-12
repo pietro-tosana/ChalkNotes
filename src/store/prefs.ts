@@ -1,0 +1,117 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Device preferences chosen in Profile › Settings: theme, arrows between moves, hand colours.
+ * Like the language they live in localStorage (read synchronously, so the first paint is already
+ * right), and they are never part of a project or of the export.
+ */
+export type Theme = 'light' | 'dark';
+
+/** Hand colours to choose from: strong enough on the paper sheet and on a black-and-white photo. */
+export const LIMB_PALETTE = ['blue', 'orange', 'green', 'purple', 'red', 'teal', 'pink'] as const;
+export type LimbColorName = (typeof LIMB_PALETTE)[number];
+
+export const LIMB_HEX: Record<LimbColorName, string> = {
+  blue: '#1f5fbf',
+  orange: '#e8731a',
+  green: '#1f8a4c',
+  purple: '#7a3fb8',
+  red: '#c8322b',
+  teal: '#0e8a8a',
+  pink: '#d63f86',
+};
+
+export interface Prefs {
+  theme: Theme;
+  /** Draw the per-limb arrows between one move and the next. */
+  arrows: boolean;
+  /** Colour of the left side (hand and foot) and of the right side. Always different. */
+  left: LimbColorName;
+  right: LimbColorName;
+}
+
+export const DEFAULT_PREFS: Prefs = { theme: 'light', arrows: true, left: 'blue', right: 'orange' };
+
+const STORAGE_KEY = 'chalknotes:prefs';
+
+const isColor = (v: unknown): v is LimbColorName => typeof v === 'string' && (LIMB_PALETTE as readonly string[]).includes(v);
+
+/** Whatever is stored, a valid Prefs: unknown or broken values fall back to the defaults. */
+export function sanitizePrefs(raw: unknown): Prefs {
+  const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const left = isColor(r.left) ? r.left : DEFAULT_PREFS.left;
+  let right = isColor(r.right) ? r.right : DEFAULT_PREFS.right;
+  if (right === left) right = left === DEFAULT_PREFS.right ? DEFAULT_PREFS.left : DEFAULT_PREFS.right;
+  return {
+    theme: r.theme === 'dark' ? 'dark' : 'light',
+    arrows: typeof r.arrows === 'boolean' ? r.arrows : DEFAULT_PREFS.arrows,
+    left,
+    right,
+  };
+}
+
+function readStored(): Prefs {
+  try {
+    const v = globalThis.localStorage?.getItem(STORAGE_KEY);
+    return sanitizePrefs(v ? JSON.parse(v) : null);
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+let current: Prefs = readStored();
+const listeners = new Set<() => void>();
+
+export function getPrefs(): Prefs {
+  return current;
+}
+
+/**
+ * Changes some preferences. Picking for one hand the colour of the other swaps them, so the two
+ * sides never look the same.
+ */
+export function setPrefs(patch: Partial<Prefs>): void {
+  const next = { ...current, ...patch };
+  if (patch.left && patch.left === current.right) next.right = current.left;
+  if (patch.right && patch.right === current.left) next.left = current.right;
+  const clean = sanitizePrefs(next);
+  if (JSON.stringify(clean) === JSON.stringify(current)) return;
+  current = clean;
+  try {
+    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    // Private mode or storage full: the choice lasts for this visit only.
+  }
+  applyPrefs();
+  listeners.forEach((l) => l());
+}
+
+/** The colour of a side, for the canvas (Konva needs real colours, not CSS variables). */
+export function sideColor(side: 'left' | 'right'): string {
+  return LIMB_HEX[current[side]];
+}
+
+/** Puts the theme and the hand colours on <html>: CSS reads them through variables. */
+export function applyPrefs(): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.dataset.theme = current.theme;
+  root.style.setProperty('--color-limb-l', LIMB_HEX[current.left]);
+  root.style.setProperty('--color-limb-r', LIMB_HEX[current.right]);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', current.theme === 'dark' ? '#1c1a17' : '#f4ecd9');
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Re-renders the caller when a preference changes. */
+export function usePrefs(): Prefs {
+  return useSyncExternalStore(subscribe, getPrefs, getPrefs);
+}
+
+/** Test helper: forget the stored preferences. */
+export function resetPrefsForTests(): void {
+  current = DEFAULT_PREFS;
+}

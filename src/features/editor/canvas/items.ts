@@ -1,6 +1,7 @@
 import { getLayer } from '../../../model/edit';
 import { toWorld, type Point } from '../../../model/geometry';
 import type { Beta, ID, LayerKind, Limb, Marker } from '../../../model/types';
+import { sideColor } from '../../../store/prefs';
 
 /** On-screen sizes in px; the canvas divides them by the zoom so they stay constant. */
 export const SIZE = {
@@ -12,8 +13,10 @@ export const SIZE = {
   ring: 23,
   /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
   hit: 48,
-  /** Markers are pins: their body sits this far above the pinned point. */
-  markerLift: 22,
+  /** Markers are pins: their badge's center sits this far above the pinned point. */
+  markerLift: 24,
+  /** Radius of a marker badge. */
+  markerR: 15,
 } as const;
 
 /**
@@ -29,14 +32,12 @@ export function nodeFactor(scale: number): number {
   return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
 }
 
-export const LIMB_COLOR: Record<Limb, string> = {
-  LH: '#1f5fbf',
-  LF: '#1f5fbf',
-  RH: '#e8731a',
-  RF: '#e8731a',
-};
+/** Left side blue and right side orange by default; the climber can change them in Settings. */
+export function limbColor(limb: Limb): string {
+  return sideColor(limb === 'LH' || limb === 'LF' ? 'left' : 'right');
+}
 
-/** Marker tags, printed like topo labels: tactics on paper, the crux in pencil red, notes highlighted. */
+/** Marker badges, like topo symbols: tactics on paper, a fall in rust, notes highlighted. */
 export const MARKER_COLOR: Record<Marker['kind'], string> = {
   clip: '#fdfaf2',
   rest: '#fdfaf2',

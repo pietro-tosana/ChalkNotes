@@ -17,6 +17,7 @@ import {
   TrashIcon,
 } from '../../../ui/icons';
 import { LimbIcon } from './LimbIcon';
+import { MarkerIcon } from '../../../ui/markerGlyphs';
 import { selectedItem } from './selected';
 
 export type SheetName = 'background' | 'layers' | 'markers' | 'item';
@@ -26,11 +27,7 @@ const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 const toggleCls = (on: boolean) => (on ? 'bg-accent text-on-accent' : 'text-fg');
 
 /** The markers used most at the crag, one tap away; the others live in the Markers sheet. */
-const QUICK_MARKERS: readonly { kind: MarkerKind; sign: string }[] = [
-  { kind: 'clip', sign: '✕' },
-  { kind: 'rest', sign: 'R' },
-  { kind: 'fall', sign: '!' },
-];
+const QUICK_MARKERS: readonly { kind: MarkerKind }[] = [{ kind: 'clip' }, { kind: 'rest' }, { kind: 'fall' }];
 
 export function hideBar(hidden: boolean) {
   useUi.getState().setBarHidden(hidden);
@@ -105,13 +102,13 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             </div>
           )}
           <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t.tools.markers}>
-            {QUICK_MARKERS.map(({ kind, sign }) => (
+            {QUICK_MARKERS.map(({ kind }) => (
               <ToolButton
                 key={kind}
                 on={markerTool?.kind === kind}
                 disabled={!isEditable(beta, layerOfMarker(kind))}
                 onClick={() => toggle({ type: 'marker', kind })}
-                icon={<span className={`text-[14px] font-extrabold ${kind === 'fall' ? 'text-rust' : ''}`}>{sign}</span>}
+                icon={<MarkerIcon kind={kind} className={kind === 'fall' && markerTool?.kind !== kind ? 'text-rust' : undefined} />}
                 label={t.marker[kind]}
               />
             ))}

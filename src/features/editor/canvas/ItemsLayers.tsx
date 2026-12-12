@@ -1,13 +1,14 @@
-import { Arrow, Circle, Group, Label, Layer, Path, Rect, Tag, Text } from 'react-konva';
+import { Arrow, Circle, Group, Layer, Path, Rect, Text } from 'react-konva';
 import { isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';
 import type { ItemPhase, PlaybackFrame } from '../../../model/playback';
 import { limbPaths } from '../../../model/sequence';
 import type { Beta, BetaNode, ID, Limb, Marker } from '../../../model/types';
-import { t } from '../../../i18n';
+import { getPrefs } from '../../../store/prefs';
 import type { Selection } from '../../../store/uiStore';
 import { glyphOf, type GlyphPart } from '../../../ui/holdGlyphs';
-import { LIMB_COLOR, MARKER_COLOR, MARKER_TEXT, nodeFactor, SIZE, trimSegment } from './items';
+import { MARKER_GLYPHS } from '../../../ui/markerGlyphs';
+import { limbColor, MARKER_COLOR, MARKER_TEXT, nodeFactor, SIZE, trimSegment } from './items';
 
 interface Props {
   beta: Beta;
@@ -37,6 +38,8 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame }: Prop
   // Movement items shrink when zoomed out so they do not overlap; markers stay readable.
   const factor = nodeFactor(scale);
   const nk = k * factor;
+  // Device preference (Profile › Settings); the editor and the snapshots mount after any change.
+  const arrows = getPrefs().arrows;
   return (
     <>
       {beta.layers.map((layer) => {
@@ -45,7 +48,7 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame }: Prop
           <Layer key={layer.kind} opacity={layer.opacity} listening={false}>
             {layer.kind === 'movement' ? (
               <>
-                <Arrows beta={beta} aspectRatio={aspectRatio} k={nk} frame={frame} />
+                {arrows && <Arrows beta={beta} aspectRatio={aspectRatio} k={nk} frame={frame} />}
                 {beta.nodes.map((n) => (
                   <Node
                     key={n.id}
@@ -108,8 +111,8 @@ function Arrows({
               key={`${from.id}-${to.id}`}
               opacity={opacityOf(phase)}
               points={[seg[0].x, seg[0].y, seg[1].x, seg[1].y]}
-              stroke={LIMB_COLOR[limb]}
-              fill={LIMB_COLOR[limb]}
+              stroke={limbColor(limb)}
+              fill={limbColor(limb)}
               strokeWidth={3 * k}
               pointerLength={10 * k}
               pointerWidth={10 * k}
@@ -144,7 +147,7 @@ function Node({
   phase: ItemPhase | null;
 }) {
   const p = toWorld(node.pos, aspectRatio);
-  const color = LIMB_COLOR[node.limb];
+  const color = limbColor(node.limb);
   const foot = isFoot(node.limb);
   const label = String(node.move);
   const glyph = glyphOf(node.hold);
@@ -242,7 +245,10 @@ function Glyph({ parts, color, k }: { parts: GlyphPart[]; color: string; k: numb
   );
 }
 
-/** Tactical and crux markers: a colored pin pointing at the spot. */
+/**
+ * Tactical and crux markers: a round badge with the marker's symbol (no words on the wall),
+ * on a short stem whose tip is the marked spot. A note on the marker adds a yellow dot.
+ */
 function Pin({
   marker,
   aspectRatio,
@@ -257,22 +263,29 @@ function Pin({
   phase: ItemPhase | null;
 }) {
   const p = toWorld(marker.pos, aspectRatio);
-  const text = `${t.marker[marker.kind]}${marker.note ? ' ✎' : ''}`;
   const lit = phase === 'active';
+  const glyph = MARKER_GLYPHS[marker.kind];
+  const r = SIZE.markerR * k;
+  const cy = -SIZE.markerLift * k;
+  const icon = (SIZE.markerR * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
+  const border = lit ? GLOW : INK;
   return (
-    <Label x={p.x} y={p.y} opacity={opacityOf(phase)}>
-      <Tag
-        fill={MARKER_COLOR[marker.kind]}
-        pointerDirection="down"
-        pointerWidth={10 * k}
-        pointerHeight={8 * k}
-        cornerRadius={2 * k}
-        stroke={lit ? GLOW : selected ? '#ffffff' : INK}
-        strokeWidth={(lit ? 5 : selected ? 3 : 1.5) * k}
-        shadowColor={lit ? GLOW : undefined}
-        shadowBlur={lit ? 14 * k : 0}
+    <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
+      {lit && <Circle y={cy} radius={r + 6 * k} stroke={GLOW} strokeWidth={5 * k} fill="#e8b93a40" shadowColor={GLOW} shadowBlur={14 * k} />}
+      {selected && !lit && <Circle y={cy} radius={r + 6 * k} stroke={INK} strokeWidth={2.5 * k} dash={[5 * k, 3 * k]} fill="#fdfaf299" />}
+      {/* Stem: a small triangle from the badge to the spot. */}
+      <Path
+        data={`M${-6 * k} ${cy + r * 0.7} L0 0 L${6 * k} ${cy + r * 0.7} Z`}
+        fill={border}
       />
-      <Text text={text.toUpperCase()} fontSize={12 * k} fontStyle="bold" letterSpacing={0.8 * k} fontFamily={FONT} fill={MARKER_TEXT[marker.kind]} padding={6 * k} />
-    </Label>
+      <Circle y={cy} radius={r} fill={MARKER_COLOR[marker.kind]} stroke={border} strokeWidth={(lit ? 3 : 1.75) * k} />
+      <Group x={-12 * icon * k} y={cy - 12 * icon * k} scaleX={icon * k} scaleY={icon * k}>
+        <Path data={glyph.d} stroke={MARKER_TEXT[marker.kind]} strokeWidth={glyph.width} lineCap="round" lineJoin="round" />
+        {glyph.fill && <Path data={glyph.fill} fill={MARKER_TEXT[marker.kind]} />}
+      </Group>
+      {marker.note && marker.kind !== 'note' && (
+        <Circle x={r * 0.75} y={cy - r * 0.75} radius={4.5 * k} fill={NOTE_DOT} stroke={INK} strokeWidth={1.5 * k} />
+      )}
+    </Group>
   );
 }
