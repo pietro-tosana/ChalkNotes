@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { uiState } from '../../db/uiState';
-import { isLocale, LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';
+import { t } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { Button } from '../../ui/Button';
-import { ChevronDownIcon, DownloadIcon, UserIcon } from '../../ui/icons';
+import { DownloadIcon, UserIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
+import { SettingsSection } from './SettingsSection';
 
 type Storage = { persisted?: boolean; usage?: number } | null;
 
@@ -17,7 +18,6 @@ export function ProfileScreen({ list }: { list: Project[] }) {
   const stored = useLiveQuery(() => uiState.getProfileName(), []);
   const [name, setName] = useState<string | undefined>(undefined);
   const all = totals(list);
-  const locale = useLocale();
   const [storage, setStorage] = useState<Storage>(null);
 
   useEffect(() => {
@@ -63,31 +63,6 @@ export function ProfileScreen({ list }: { list: Project[] }) {
         </section>
 
         <section>
-          <SectionTitle>{t.profile.settings}</SectionTitle>
-          <label className="card relative flex min-h-12 items-center gap-3 px-4">
-            <span className="flex-1 text-[15px] font-semibold text-fg">{t.profile.language}</span>
-            <span className="flex items-center gap-1 text-[15px] text-muted" aria-hidden>
-              {LOCALE_NAMES[locale]}
-              <ChevronDownIcon />
-            </span>
-            {/* The native picker (a wheel on iOS) covers the whole row, so any tap on it opens it. */}
-            <select
-              className="absolute inset-0 min-h-11 w-full cursor-pointer appearance-none opacity-0"
-              value={locale}
-              onChange={(e) => {
-                if (isLocale(e.target.value)) setLocale(e.target.value);
-              }}
-            >
-              {LOCALES.map((l) => (
-                <option key={l} value={l}>
-                  {LOCALE_NAMES[l]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </section>
-
-        <section>
           <SectionTitle>{t.profile.stats}</SectionTitle>
           <div className="grid grid-cols-2 gap-2" data-testid="profile-stats">
             <Stat label={t.profile.projects} value={all.projects} />
@@ -96,6 +71,8 @@ export function ProfileScreen({ list }: { list: Project[] }) {
             <Stat label={t.profile.days} value={all.days} />
           </div>
         </section>
+
+        <SettingsSection />
 
         <section>
           <SectionTitle>{t.profile.backup}</SectionTitle>
@@ -118,14 +95,6 @@ export function ProfileScreen({ list }: { list: Project[] }) {
             </p>
             {storage?.usage !== undefined && <p className="mt-1 text-muted">{t.profile.used(formatSize(storage.usage))}</p>}
           </div>
-        </section>
-
-        <section className="card p-4">
-          <div className="flex items-center gap-2">
-            <h2 className="flex-1 font-serif text-[19px] font-semibold">{t.profile.account}</h2>
-            <span className="rounded-full bg-rust-soft px-2.5 py-1 text-[12px] font-semibold text-rust">{t.explore.soon}</span>
-          </div>
-          <p className="mt-2 text-[13px] text-muted">{t.profile.accountText}</p>
         </section>
 
         <p className="text-center text-xs text-muted" data-testid="build-id">

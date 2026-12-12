@@ -8,6 +8,11 @@ export function thumbsRepo(db: ChalkNotesDB = defaultDb) {
       return db.thumbs.toArray();
     },
 
+    /** Drops every preview, e.g. after a change of hand colours: the library redraws them. */
+    async clear(): Promise<void> {
+      await db.thumbs.clear();
+    },
+
     /**
      * Stores a preview drawn from the project version `updatedAt`. Ignored if the
      * project was deleted or changed meanwhile, so no orphan or outdated row wins.

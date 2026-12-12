@@ -83,6 +83,16 @@ tests/e2e/      Playwright specs (mobile viewport)
   feet = thick-outlined square. A node with a hold type is drawn as its hold symbol
   (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
   shape moves to its move-number tag. A 'generic' node is the plain circle or square.
+  The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`): the canvas
+  reads `limbColor()`, CSS reads `--color-limb-l/r`, and the two sides can never share a colour.
+- Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
+  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, falling zigzag, pencil).
+  The toolbar and the Markers sheet use the same glyphs.
+- Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
+  in `index.css`; the wall stays a light sheet), language, arrows between moves, hand colours.
+  Community/private profile and account rows are announced only until M6. These are device
+  preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
+  changing colours or arrows clears the library previews so they are redrawn.
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux

@@ -183,3 +183,32 @@ test('English by default, language picked in Profile and kept after a reload', a
   await page.getByRole('combobox', { name: 'Idioma' }).selectOption('English');
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' })).toBeVisible();
 });
+
+test('settings in Profile: dark mode, arrows and hand colours are kept after a reload', async ({ page }) => {
+  await page.goto('/#/profile');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('switch', { name: 'Dark mode' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  const arrows = page.getByRole('switch', { name: 'Arrows between moves' });
+  await expect(arrows).toBeChecked();
+  await arrows.click();
+  await expect(arrows).not.toBeChecked();
+
+  // Picking the right side's colour for the left hand swaps the two sides.
+  await page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Green' }).click();
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('switch', { name: 'Arrows between moves' })).not.toBeChecked();
+  await expect(page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+  const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());
+  expect(limbL).toBe('#e8731a');
+
+  // Community and account are announced, not usable yet.
+  await expect(page.getByRole('switch', { name: 'Private profile' })).toBeDisabled();
+});

@@ -1,0 +1,43 @@
+import type { SVGProps } from 'react';
+import type { MarkerKind } from '../model/edit';
+
+/**
+ * Marker symbols, drawn on a 24×24 grid as strokes: the same paths on the wall (Konva) and in the
+ * toolbar (SVG), so the button shows exactly what lands on the wall.
+ *   clip   a quickdraw: two carabiners and the sling between them
+ *   rest   pause bars
+ *   breath wind lines
+ *   fall   a zigzag falling down to an arrow
+ *   note   a pencil
+ */
+export interface MarkerGlyph {
+  /** Stroked outline. */
+  d: string;
+  width: number;
+  /** Optional filled part (the quickdraw's sling). */
+  fill?: string;
+}
+
+export const MARKER_GLYPHS: Record<MarkerKind, MarkerGlyph> = {
+  clip: {
+    // Two carabiners with their gates open on opposite sides, joined by the dogbone.
+    d: 'M15.5 8.2V5.5a3 3 0 0 0-3-3h-1a3 3 0 0 0-3 3v1.5a3 3 0 0 0 3 3 M8.5 15.8v2.7a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V17a3 3 0 0 0-3-3',
+    width: 2.2,
+    fill: 'M10.3 8.3h3.4v7.4h-3.4z',
+  },
+  rest: { d: 'M8.5 5.5v13 M15.5 5.5v13', width: 3.4 },
+  breath: { d: 'M3.5 9h11a3 3 0 1 0-3-3 M3.5 13.5h15a3 3 0 1 1-3 3 M3.5 18h6', width: 2.3 },
+  fall: { d: 'M12 2.5v3.5l-4.5 3.5 9 3.5-4.5 3.5v4.5 M8.5 17.5l3.5 3.5 3.5-3.5', width: 2.4 },
+  note: { d: 'M5 19.5l1-4.5 9.5-9.5 3.5 3.5L9.5 18.5z M13.5 7l3.5 3.5', width: 2.1 },
+};
+
+/** The symbol of a marker as an inline icon (toolbar, sheets). Colour comes from `currentColor`. */
+export function MarkerIcon({ kind, ...props }: { kind: MarkerKind } & SVGProps<SVGSVGElement>) {
+  const g = MARKER_GLYPHS[kind];
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none" stroke="currentColor" strokeWidth={g.width} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d={g.d} />
+      {g.fill && <path d={g.fill} fill="currentColor" stroke="none" />}
+    </svg>
+  );
+}

@@ -3,6 +3,7 @@ import type { Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
+import { MarkerIcon } from '../../../ui/markerGlyphs';
 import { MARKER_COLOR, MARKER_TEXT } from '../canvas/items';
 
 /** Picks the marker that the next taps on the wall will place. */
@@ -23,9 +24,10 @@ export function MarkerSheet({ open, onClose, project }: { open: boolean; onClose
             type="button"
             disabled={!isEditable(beta, layerOfMarker(kind))}
             onClick={() => pick(kind)}
-            className="min-h-11 rounded-xl border border-line bg-panel px-2 text-[14px] font-medium disabled:opacity-40"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-2 text-[14px] font-medium disabled:opacity-40"
             style={{ background: MARKER_COLOR[kind], color: MARKER_TEXT[kind] }}
           >
+            <MarkerIcon kind={kind} className="size-4 shrink-0" />
             {t.marker[kind]}
           </button>
         ))}

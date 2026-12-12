@@ -1,3 +1,4 @@
+import type { LimbColorName } from '../store/prefs';
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, TacticalKind } from '../model/types';
 
@@ -79,6 +80,20 @@ export const en = {
     communityTitle: 'Community beta',
     communityText: 'Soon you will be able to look up other climbers’ beta for the same line, and share yours. Coming after cloud sync.',
     soon: 'Coming soon',
+  },
+  settings: {
+    darkMode: 'Dark mode',
+    arrows: 'Arrows between moves',
+    arrowsHint: 'A line from each hold to the next one of the same hand or foot.',
+    leftColor: 'Left hand and foot',
+    rightColor: 'Right hand and foot',
+    colors: { blue: 'Blue', orange: 'Orange', green: 'Green', purple: 'Purple', red: 'Red', teal: 'Teal', pink: 'Pink' } satisfies Record<LimbColorName, string>,
+    community: 'Community',
+    privateProfile: 'Private profile',
+    shareBeta: 'Share my beta',
+    communityHint: 'Who can see your profile and your beta. Arrives with the community, after cloud sync.',
+    username: 'Username',
+    emailPassword: 'Email and password',
   },
   profile: {
     title: 'Profile',
