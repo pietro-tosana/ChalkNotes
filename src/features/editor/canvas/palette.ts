@@ -1,4 +1,4 @@
-import type { Marker } from '../../../model/types';
+import type { LimbColors, Marker } from '../../../model/types';
 import { getPrefs, LIMB_HEX, LIMB_HEX_DARK, type Prefs, type Theme } from '../../../store/prefs';
 
 /**
@@ -35,8 +35,8 @@ const LIGHT_BASE = {
   hatch: '#b8ae9c',
   ink: '#1f2a3c',
   veil: '#fdfaf299',
-  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#b5532a', note: '#f1d27a' },
-  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#b5532a', crux: '#1f2a3c', note: '#f1d27a' },
+  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffffff', crux: '#f1d27a', note: '#1f2a3c' },
 } as const;
 
 const DARK_BASE = {
@@ -48,12 +48,14 @@ const DARK_BASE = {
   hatch: '#4b5158',
   ink: '#ece6db',
   veil: '#1d232b99',
-  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#d0683c', note: '#f1d27a' },
-  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#d0683c', crux: '#ece6db', note: '#f1d27a' },
+  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffffff', crux: '#1d232b', note: '#1f2a3c' },
 } as const;
 
-export function canvasPalette(theme: Theme = getPrefs().theme, prefs: Prefs = getPrefs()): CanvasPalette {
+/** `colors`: the route's own side colours (`Project.limbColors`); missing = the device defaults. */
+export function canvasPalette(theme: Theme = getPrefs().theme, prefs: Prefs = getPrefs(), colors?: LimbColors): CanvasPalette {
   const dark = theme === 'dark';
   const hex = dark ? LIMB_HEX_DARK : LIMB_HEX;
-  return { ...(dark ? DARK_BASE : LIGHT_BASE), left: hex[prefs.left], right: hex[prefs.right] };
+  const { left, right } = colors ?? prefs;
+  return { ...(dark ? DARK_BASE : LIGHT_BASE), left: hex[left], right: hex[right] };
 }

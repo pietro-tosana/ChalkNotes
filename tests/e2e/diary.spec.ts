@@ -37,7 +37,7 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
   const status = page.getByTestId('diary-status');
 
   await startLogging(page);
-  await expect(status).toContainText('Today · no attempts');
+  await expect(status).toContainText('no attempts');
   await expect(page.getByRole('button', { name: 'Left hand' })).toHaveCount(0);
 
   // Fall: pick the hold on the wall, then the reason.
@@ -53,7 +53,7 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
   await sheet.getByRole('radio', { name: 'Foot slipped' }).click();
   await sheet.getByLabel('Note').fill('high foot');
   await sheet.getByRole('button', { name: 'Save attempt' }).click();
-  await expect(status).toContainText('Today · 1 attempt');
+  await expect(status).toContainText('1 attempt');
   await expect(status).toContainText('Attempt 1: fell on move 2 · Foot slipped');
 
   // Fall without a hold: the move comes from the stepper.
@@ -68,17 +68,17 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
 
   // Send: one tap.
   await page.getByRole('button', { name: 'Sent!' }).click();
-  await expect(status).toContainText('Today · 3 attempts');
+  await expect(status).toContainText('3 attempts');
   await expect(status).toContainText('Attempt 3: sent!');
 
   // Undo takes back the last attempt.
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(status).toContainText('Today · 2 attempts');
+  await expect(status).toContainText('2 attempts');
 
   // It is saved: still there after a reload.
   await page.waitForTimeout(800);
   await page.reload();
-  await expect(status).toContainText('Today · 2 attempts');
+  await expect(status).toContainText('2 attempts');
 
   await page.getByRole('button', { name: 'Exit the log' }).click();
   await expect(page.getByRole('button', { name: 'Left hand' })).toBeVisible();
@@ -141,4 +141,37 @@ test('the diary page: overview, day note, fix or delete an attempt', async ({ pa
   await page.getByRole('button', { name: 'Sent!' }).click();
   await page.getByRole('button', { name: 'Open the diary' }).click();
   await expect(page.getByTestId('journal-status')).toContainText('Sent on');
+});
+
+test('log attempts on a past day, then move one to another day from the diary', async ({ page }) => {
+  await openWithMoves(page, 'Lead');
+  await startLogging(page);
+  const status = page.getByTestId('diary-status');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dayOf = (offset: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+
+  await expect(status.getByTestId('day-field-value')).toHaveText('Today');
+  await page.getByLabel('Date of the attempts').fill(dayOf(3));
+  await expect(status.getByTestId('day-field-value')).not.toHaveText('Today');
+  await page.getByRole('button', { name: 'Sent!' }).click();
+  await expect(status).toContainText('1 attempt');
+
+  // Back to today: that day has nothing yet.
+  await page.getByLabel('Date of the attempts').fill(dayOf(0));
+  await expect(status.getByTestId('day-field-value')).toHaveText('Today');
+  await expect(status).toContainText('no attempts');
+
+  // The diary has a page for that day; its attempt moves to today.
+  await page.getByRole('button', { name: 'Open the diary' }).click();
+  const past = page.getByTestId('journal-day');
+  await expect(past).toHaveCount(1);
+  await expect(past).toContainText('1 attempt');
+  await past.getByRole('button', { name: /Attempt 1/ }).click();
+  await past.getByLabel('Date').fill(dayOf(0));
+  await expect(page.getByTestId('journal-day')).toHaveCount(0);
+  await expect(page.getByTestId('journal-today')).toContainText('1 attempt');
 });

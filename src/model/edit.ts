@@ -9,6 +9,8 @@ import type {
   Layer,
   LayerKind,
   Limb,
+  LimbColorName,
+  LimbColors,
   Marker,
   NPoint,
   NumberingMode,
@@ -41,7 +43,7 @@ export const holdsFor = (limb: Limb) => (isFoot(limb) ? FOOT_HOLDS : HAND_HOLDS)
 
 export type MarkerKind = TacticalKind | CruxKind;
 export const TACTICAL_KINDS: readonly TacticalKind[] = ['clip', 'rest', 'breath'];
-export const CRUX_KINDS: readonly CruxKind[] = ['fall', 'note'];
+export const CRUX_KINDS: readonly CruxKind[] = ['fall', 'crux', 'note'];
 export const layerOfMarker = (kind: MarkerKind): 'tactics' | 'crux' =>
   (TACTICAL_KINDS as readonly string[]).includes(kind) ? 'tactics' : 'crux';
 
@@ -171,4 +173,24 @@ export function setLayer(p: Project, kind: LayerKind, patch: Partial<Omit<Layer,
 
 export function setNumbering(p: Project, numbering: NumberingMode): Project {
   return updateBeta(p, (b) => (b.numbering === numbering ? b : tidy({ ...b, numbering })));
+}
+
+/**
+ * Gives one side of this route a colour. `defaults` are the device colours the route used until
+ * now. Picking for one side the colour of the other swaps them, so the two sides never look the same.
+ */
+export function setLimbColor(p: Project, side: keyof LimbColors, color: LimbColorName, defaults: LimbColors): Project {
+  const current = p.limbColors ?? defaults;
+  if (current[side] === color && p.limbColors) return p;
+  const other = side === 'left' ? 'right' : 'left';
+  const next: LimbColors = { ...current, [side]: color };
+  if (next[other] === color) next[other] = current[side];
+  return { ...p, limbColors: next };
+}
+
+/** The route goes back to the device colours of Profile › Settings. */
+export function resetLimbColors(p: Project): Project {
+  if (!p.limbColors) return p;
+  const { limbColors: _drop, ...rest } = p;
+  return rest;
 }

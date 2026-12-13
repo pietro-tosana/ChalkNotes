@@ -203,3 +203,21 @@ describe('migration v6 → v7', () => {
     expect(() => parseProject(bad)).toThrow();
   });
 });
+
+describe('migration v7 → v8', () => {
+  it('only bumps the version, then accepts the crux marker and per-route colours', () => {
+    const v8 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v7 = { ...JSON.parse(JSON.stringify(v8)), schemaVersion: 7 };
+    expect(parseProject(v7)).toEqual(v8);
+
+    const crux: Marker = { id: 'm1', layer: 'crux', kind: 'crux', pos: { x: 0.5, y: 0.5 }, move: 3, createdAt: v8.createdAt };
+    const withCrux = { ...v8, betas: [{ ...v8.betas[0]!, markers: [crux] }], limbColors: { left: 'green', right: 'pink' } };
+    const parsed = parseProject(JSON.parse(JSON.stringify(withCrux)));
+    expect(parsed.betas[0]!.markers[0]).toEqual(crux);
+    expect(parsed.limbColors).toEqual({ left: 'green', right: 'pink' });
+
+    // The two sides can never share a colour, and only palette colours are accepted.
+    expect(() => parseProject({ ...withCrux, limbColors: { left: 'red', right: 'red' } })).toThrow();
+    expect(() => parseProject({ ...withCrux, limbColors: { left: '#ff0000', right: 'red' } })).toThrow();
+  });
+});

@@ -16,6 +16,18 @@ export function dayKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A moment on `day` ("YYYY-MM-DD", local) at the time of day of `clock`: logging on a past day
+ * keeps the order of the attempts logged now. No day (or a malformed one) = `clock` itself.
+ */
+export function atDay(day: string | null | undefined, clock = new Date()): Date {
+  if (!day || !DAY_RE.test(day)) return clock;
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y!, m! - 1, d!, clock.getHours(), clock.getMinutes(), clock.getSeconds(), clock.getMilliseconds());
+}
+
 export function sessionOfDay(p: Project, day: string): Session | undefined {
   return p.sessions.find((s) => s.day === day);
 }
@@ -92,6 +104,32 @@ export function updateAttempt(p: Project, id: ID, patch: AttemptPatch): Project 
     };
   });
   return changed ? { ...p, sessions } : p;
+}
+
+/**
+ * Moves an attempt to another day (the diary lets the climber fix the date afterwards): it keeps
+ * its time of day and takes its place among that day's attempts, starting the day if needed. The
+ * day it leaves goes if nothing else is on it (no attempts, no note).
+ */
+export function moveAttempt(p: Project, id: ID, day: string, newSessionId: ID = newId()): Project {
+  if (!DAY_RE.test(day)) return p;
+  const from = p.sessions.find((s) => s.attempts.some((a) => a.id === id));
+  if (!from || from.day === day) return p;
+  const old = from.attempts.find((a) => a.id === id)!;
+  const moved: Attempt = { ...old, at: atDay(day, new Date(old.at)).toISOString() };
+  const byTime = (a: Attempt, b: Attempt) => a.at.localeCompare(b.at);
+  let sessions = p.sessions
+    .map((s) => (s === from ? { ...s, attempts: s.attempts.filter((a) => a.id !== id) } : s))
+    .filter((s) => s.id !== from.id || s.attempts.length > 0 || s.note);
+  const target = sessions.find((s) => s.day === day);
+  if (target) {
+    sessions = sessions.map((s) => (s === target ? { ...s, attempts: [...s.attempts, moved].sort(byTime) } : s));
+  } else {
+    sessions = [...sessions, { id: newSessionId, day, startedAt: moved.at, attempts: [moved] }].sort((a, b) =>
+      a.day.localeCompare(b.day),
+    );
+  }
+  return { ...p, sessions };
 }
 
 /** A diary page can be long; attempt and hold notes stay short (NOTE_MAX). */

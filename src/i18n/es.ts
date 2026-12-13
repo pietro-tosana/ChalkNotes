@@ -192,6 +192,8 @@ export const es: Strings = {
     undo: 'Deshacer',
     redo: 'Rehacer',
     fit: 'Ajustar',
+    hideDrawings: 'Ocultar el dibujo',
+    showDrawings: 'Mostrar el dibujo',
     background: 'Fondo',
     saveError: 'No se ha podido guardar: los últimos cambios no están guardados.',
   },
@@ -222,6 +224,7 @@ export const es: Strings = {
     breath: 'Respirar',
     fall: 'Caída',
     note: 'Nota',
+    crux: 'Paso clave',
   } satisfies Record<TacticalKind | CruxKind, string>,
   layer: {
     movement: 'Movimientos',
@@ -231,7 +234,7 @@ export const es: Strings = {
   layerHint: {
     movement: 'Manos, pies, números y flechas',
     tactics: 'Chapajes, reposos y respiración',
-    crux: 'Puntos de caída y notas técnicas',
+    crux: 'Puntos de caída, paso clave y notas técnicas',
   } satisfies Record<LayerKind, string>,
   tools: {
     label: 'Herramientas',
@@ -242,8 +245,6 @@ export const es: Strings = {
     show: 'Mostrar herramientas',
     markers: 'Marcas',
     layers: 'Capas',
-    pickMarker: 'Elige una marca',
-    markerHint: 'Toca una marca y luego toca la pared para colocarla. Vuelve a tocar el botón para desactivarla.',
   },
   item: {
     edit: 'Editar',
@@ -273,6 +274,9 @@ export const es: Strings = {
     manualHint: 'Los números se quedan exactamente como los pones.',
   },
   bg: {
+    routeColors: 'Colores de esta vía',
+    routeColorsHint: 'Elige colores que destaquen en esta pared. Los colores por defecto están en Perfil › Ajustes.',
+    useDefaults: 'Usar los colores por defecto',
     title: 'Fondo',
     mode: 'Tipo de fondo',
     blueprint: 'Croquis',
@@ -346,6 +350,7 @@ export const es: Strings = {
     empty: 'Coloca al menos un movimiento para usar la reproducción.',
   },
   log: {
+    day: 'Fecha de los pegues',
     open: 'Diario',
     label: 'Diario de pegues',
     exit: 'Salir del diario',
@@ -388,6 +393,7 @@ export const es: Strings = {
     openJournal: 'Abrir el diario',
   },
   journal: {
+    attemptDay: 'Fecha',
     title: 'Diario',
     back: 'Atrás',
     wall: 'Pared',

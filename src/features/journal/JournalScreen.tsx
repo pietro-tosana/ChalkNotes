@@ -4,13 +4,14 @@ import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
 import { dateLocale, t } from '../../i18n';
 import { activeBeta, NOTE_MAX } from '../../model/edit';
-import { dayKey, DAY_NOTE_MAX, deleteAttempt, FALL_REASONS, logStats, setDayNote, updateAttempt } from '../../model/log';
+import { dayKey, DAY_NOTE_MAX, deleteAttempt, FALL_REASONS, logStats, moveAttempt, setDayNote, updateAttempt } from '../../model/log';
 import { projectStatus } from '../../model/overview';
 import { lastMove } from '../../model/sequence';
 import type { Attempt, Project, Session } from '../../model/types';
 import { Button, IconButton } from '../../ui/Button';
 import { BackIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
 import { DayBadge } from '../../ui/DayBadge';
+import { DayField } from '../../ui/DayField';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { GradeChip } from '../library/ProjectCard';
 
@@ -237,7 +238,7 @@ function Page({
       {attempts.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1.5">
           {attempts.map((a, i) => (
-            <AttemptRow key={a.id} project={project} attempt={a} n={i + 1} edit={edit} />
+            <AttemptRow key={a.id} project={project} attempt={a} day={day} n={i + 1} edit={edit} />
           ))}
         </ul>
       )}
@@ -301,7 +302,20 @@ function DayNote({
   );
 }
 
-function AttemptRow({ project, attempt: a, n, edit }: { project: Project; attempt: Attempt; n: number; edit: Edit }) {
+function AttemptRow({
+  project,
+  attempt: a,
+  day,
+  n,
+  edit,
+}: {
+  project: Project;
+  attempt: Attempt;
+  /** The day of the page it is on: changing it moves the attempt to that day's page. */
+  day: string;
+  n: number;
+  edit: Edit;
+}) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(a.note ?? '');
   const fall = a.result === 'fall';
@@ -326,6 +340,15 @@ function AttemptRow({ project, attempt: a, n, edit }: { project: Project; attemp
       </button>
       {open && (
         <div className="flex flex-col gap-3 px-3 pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold">{t.journal.attemptDay}</span>
+            <DayField
+              label={t.journal.attemptDay}
+              value={day}
+              todayLabel={t.journal.today}
+              onChange={(d) => edit((p) => moveAttempt(p, a.id, d))}
+            />
+          </div>
           {fall && (
             <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t.log.reason}>
               {FALL_REASONS.map((r) => (

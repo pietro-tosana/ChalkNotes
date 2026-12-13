@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { LIMB_PALETTE, type LimbColorName, type LimbColors } from '../model/types';
+
+export { LIMB_PALETTE, type LimbColorName };
 
 /**
  * Device preferences chosen in Profile › Settings: theme, arrows between moves, hand colours.
@@ -6,10 +9,6 @@ import { useSyncExternalStore } from 'react';
  * right), and they are never part of a project or of the export.
  */
 export type Theme = 'light' | 'dark';
-
-/** Hand colours to choose from: strong enough on the paper sheet and on a black-and-white photo. */
-export const LIMB_PALETTE = ['blue', 'orange', 'green', 'purple', 'red', 'teal', 'pink'] as const;
-export type LimbColorName = (typeof LIMB_PALETTE)[number];
 
 export const LIMB_HEX: Record<LimbColorName, string> = {
   blue: '#1f5fbf',
@@ -98,9 +97,16 @@ export function setPrefs(patch: Partial<Prefs>): void {
 }
 
 /** The colour of a side, for the canvas (Konva needs real colours, not CSS variables). */
-export function sideColor(side: 'left' | 'right'): string {
-  return (current.theme === 'dark' ? LIMB_HEX_DARK : LIMB_HEX)[current[side]];
+export function sideColor(side: 'left' | 'right', colors: LimbColors = current): string {
+  return (current.theme === 'dark' ? LIMB_HEX_DARK : LIMB_HEX)[colors[side]];
 }
+
+/** The device default colours of the two sides (Profile › Settings). */
+export const defaultLimbColors = (prefs: Prefs = current): LimbColors => ({ left: prefs.left, right: prefs.right });
+
+/** The colours of a route: its own if it has them, else the device defaults. */
+export const routeLimbColors = (p: { limbColors?: LimbColors }, prefs: Prefs = current): LimbColors =>
+  p.limbColors ?? defaultLimbColors(prefs);
 
 /** Puts the theme and the hand colours on <html>: CSS reads them through variables. */
 export function applyPrefs(): void {
