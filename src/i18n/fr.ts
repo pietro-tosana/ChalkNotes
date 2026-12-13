@@ -41,6 +41,7 @@ export const fr: Strings = {
     close: 'Fermer',
     journal: 'Carnet',
     edit: 'Modifier les détails',
+    cover: 'Modifier l’aperçu',
     share: 'Partager l’image',
     export: 'Exporter la sauvegarde',
     duplicate: 'Dupliquer',
@@ -412,7 +413,7 @@ export const fr: Strings = {
     openJournal: 'Ouvrir le carnet',
   },
   cover: {
-    label: 'Image',
+    label: 'Aperçu',
     hint: 'Visible dans tes projets et dans le carnet.',
     kinds: { drawing: 'Croquis', photo: 'Photo', emoji: 'Emoji' },
     pickPhoto: 'Choisir une photo',

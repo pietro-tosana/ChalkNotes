@@ -75,7 +75,7 @@ test('record a voice note in the diary, play it, keep it in the backup, delete i
   await expect(page.getByTestId('voice-note')).toHaveCount(0);
 });
 
-test('the project picture: emoji, photo, back to the drawing', async ({ page }) => {
+test('the preview from the ⋯ menu: emoji, photo, back to the drawing', async ({ page }) => {
   await newProject(page, 'Copertina');
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
@@ -83,8 +83,8 @@ test('the project picture: emoji, photo, back to the drawing', async ({ page }) 
 
   const edit = async () => {
     await page.getByRole('button', { name: 'More actions for Copertina' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Edit details' }).click();
-    return page.getByRole('dialog', { name: 'Edit project' });
+    await page.getByRole('dialog').getByRole('button', { name: 'Change preview' }).click();
+    return page.getByRole('dialog', { name: 'Change preview' });
   };
 
   let form = await edit();
@@ -112,4 +112,17 @@ test('the project picture: emoji, photo, back to the drawing', async ({ page }) 
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(card.getByTestId('thumb')).toBeVisible();
   await expect(card.getByTestId('cover-photo')).toHaveCount(0);
+
+  // Editing the details keeps the picture, and the form no longer has it.
+  form = await edit();
+  await form.getByRole('radio', { name: 'Emoji' }).click();
+  await form.getByRole('radio', { name: '🐐' }).click();
+  await form.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('button', { name: 'More actions for Copertina' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit details' }).click();
+  const details = page.getByRole('dialog', { name: 'Edit project' });
+  await expect(details.getByTestId('cover-field')).toHaveCount(0);
+  await details.getByLabel('Sector (optional)').fill('Parete destra');
+  await details.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByTestId('cover-emoji')).toHaveText('🐐');
 });

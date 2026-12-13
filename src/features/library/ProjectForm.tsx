@@ -3,12 +3,11 @@ import { deviceLocation, locationLabel, pickFields, SOURCE_NAME } from '../../ca
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import { fitsScale, gradesFor } from '../../model/grades';
-import type { ClimbStyle, ProjectCover, ProjectLocation, ProjectMeta } from '../../model/types';
+import type { ClimbStyle, ProjectLocation, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
 import { ChevronDownIcon, CloseIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { canonicalTag, TagField } from '../../ui/TagField';
-import { CoverField } from './CoverField';
 import { PlaceFinder } from './PlaceFinder';
 
 const STYLES: ClimbStyle[] = ['boulder', 'lead'];
@@ -41,7 +40,6 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
   const [crag, setCrag] = useState(initial?.crag ?? '');
   const [sector, setSector] = useState(initial?.sector ?? '');
   const [location, setLocation] = useState<ProjectLocation | undefined>(initial?.location);
-  const [cover, setCover] = useState<ProjectCover | undefined>(initial?.cover);
   /** The crag finder replaces the form inside the same sheet (never a sheet on a sheet). */
   const [finder, setFinder] = useState<'search' | 'near' | null>(null);
   const [error, setError] = useState<string>();
@@ -100,7 +98,8 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
         crag: canonicalTag(crag, knownCrags),
         sector,
         location,
-        cover,
+        // The picture is changed from the ⋯ menu (Change preview): editing details keeps it.
+        cover: initial?.cover,
       });
     } catch (err) {
       console.error(err);
@@ -209,8 +208,6 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
             enterKeyHint="done"
           />
         </Field>
-
-        <CoverField value={cover} onChange={setCover} />
 
         {/* Hidden submit so the keyboard "Go" key submits the form. */}
         <button type="submit" hidden />

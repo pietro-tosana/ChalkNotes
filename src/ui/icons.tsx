@@ -232,3 +232,11 @@ export const StopIcon = (p: SVGProps<SVGSVGElement>) => (
     <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
   </svg>
 );
+/** A portrait card with a peak: the project's preview picture. */
+export const CoverIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="5" y="3" width="14" height="18" rx="2.5" />
+    <path d="M5 17l4.5-5 3 3 2-2L19 17" />
+    <circle cx="14.5" cy="8" r="1.3" />
+  </svg>
+);

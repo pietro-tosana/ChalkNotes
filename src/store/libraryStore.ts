@@ -9,6 +9,7 @@ export type LibrarySheet =
   | { mode: 'create' }
   | { mode: 'menu'; project: Project }
   | { mode: 'edit'; project: Project }
+  | { mode: 'cover'; project: Project }
   | { mode: 'export'; project: Project; kind: 'png' | 'json' }
   | { mode: 'delete'; project: Project };
 

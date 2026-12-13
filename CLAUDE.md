@@ -84,6 +84,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 16. v11: `meta.cover` is the project's picture: `{kind:'photo', imageId, width, height}` (its own small
     photo, long side ≤ `COVER_SIDE`) or `{kind:'emoji', emoji}`; missing = the drawing of the wall
     (`ProjectPicture` in `library/Cover.tsx`; the library skips drawing thumbs for covered projects).
+    It is changed only from ⋯ → Change preview (`CoverSheet`); the project form keeps it as it is.
     `sessions[].voiceNotes` are the voice notes of a diary day (`addVoiceNote`, `deleteVoiceNote` in
     `log.ts`); a day with only voice notes is kept (`isEmptyDay`). An import whose file lacks a cover
     photo or a sound drops just that item (`mediaMissing`).
@@ -104,7 +105,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
 - No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
-  Per-project actions (edit, share image, export backup, duplicate, delete) live in the ⋯ menu
+  Per-project actions (diary, edit details, change preview, share image, export backup, duplicate,
+  delete) live in the ⋯ menu
   of the project card; importing a backup lives in the + of My projects and of Home (the same
   add sheet: new project or import) and in Profile. Home: the "Continue" card opens the wall or
   the diary in one tap, and a floating + opens that add sheet. My projects has a search field (`matchesQuery`) above the filters.

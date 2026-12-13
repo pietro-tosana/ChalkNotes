@@ -44,6 +44,7 @@ export const en = {
     close: 'Close',
     journal: 'Diary',
     edit: 'Edit details',
+    cover: 'Change preview',
     share: 'Share image',
     export: 'Export backup',
     duplicate: 'Duplicate',
@@ -415,7 +416,7 @@ export const en = {
     openJournal: 'Open the diary',
   },
   cover: {
-    label: 'Picture',
+    label: 'Preview',
     hint: 'Shown in your projects and in the diary.',
     kinds: { drawing: 'Drawing', photo: 'Photo', emoji: 'Emoji' },
     pickPhoto: 'Choose a photo',
