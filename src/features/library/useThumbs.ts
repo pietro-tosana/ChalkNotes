@@ -22,7 +22,10 @@ export function useThumbs(list: Project[] | undefined): Map<ID, string> {
   useEffect(() => {
     if (!list || !rows || busy.current) return;
     const drawn = new Map(rows.map((r) => [r.projectId, r.updatedAt]));
-    const next = list.find((p) => drawn.get(p.id) !== p.updatedAt && !failed.current.has(`${p.id}@${p.updatedAt}`));
+    // A project with a cover (photo or emoji) shows it instead: its drawing is not needed.
+    const next = list.find(
+      (p) => !p.meta.cover && drawn.get(p.id) !== p.updatedAt && !failed.current.has(`${p.id}@${p.updatedAt}`),
+    );
     if (!next) return;
     busy.current = true;
     let started = false;

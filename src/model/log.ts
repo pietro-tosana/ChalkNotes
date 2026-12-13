@@ -1,6 +1,6 @@
 import { NOTE_MAX } from './edit';
 import { newId } from './id';
-import type { Attempt, AttemptResult, Beta, FallReason, ID, Project, Session } from './types';
+import type { Attempt, AttemptResult, Beta, FallReason, ID, Project, Session, VoiceNote } from './types';
 
 /**
  * Pure edits and derived views of the attempt log (sessions and attempts).
@@ -120,7 +120,7 @@ export function moveAttempt(p: Project, id: ID, day: string, newSessionId: ID = 
   const byTime = (a: Attempt, b: Attempt) => a.at.localeCompare(b.at);
   let sessions = p.sessions
     .map((s) => (s === from ? { ...s, attempts: s.attempts.filter((a) => a.id !== id) } : s))
-    .filter((s) => s.id !== from.id || s.attempts.length > 0 || s.note);
+    .filter((s) => s.id !== from.id || !isEmptyDay(s));
   const target = sessions.find((s) => s.day === day);
   if (target) {
     sessions = sessions.map((s) => (s === target ? { ...s, attempts: [...s.attempts, moved].sort(byTime) } : s));
@@ -150,18 +150,68 @@ export function setDayNote(p: Project, day: string, note: string, now = new Date
     return { ...p, sessions: [...p.sessions, session].sort((a, b) => a.day.localeCompare(b.day)) };
   }
   if (existing.note === clean) return p;
-  if (!clean && existing.attempts.length === 0) return { ...p, sessions: p.sessions.filter((s) => s !== existing) };
+  if (!clean && existing.attempts.length === 0 && !existing.voiceNotes?.length) {
+    return { ...p, sessions: p.sessions.filter((s) => s !== existing) };
+  }
   const { note: _old, ...rest } = existing;
   const updated: Session = clean ? { ...rest, note: clean } : rest;
   return { ...p, sessions: p.sessions.map((s) => (s === existing ? updated : s)) };
 }
 
-/** Removes an attempt; a session left with no attempts and no note goes too. */
+/** Removes an attempt; a session left with nothing on it (no attempts, note or voice notes) goes too. */
 export function deleteAttempt(p: Project, id: ID): Project {
-  if (!p.sessions.some((s) => s.attempts.some((a) => a.id === id))) return p;
+  const from = p.sessions.find((s) => s.attempts.some((a) => a.id === id));
+  if (!from) return p;
   const sessions = p.sessions
-    .map((s) => ({ ...s, attempts: s.attempts.filter((a) => a.id !== id) }))
-    .filter((s) => s.attempts.length > 0 || s.note);
+    .map((s) => (s === from ? { ...s, attempts: s.attempts.filter((a) => a.id !== id) } : s))
+    .filter((s) => s.id !== from.id || !isEmptyDay(s));
+  return { ...p, sessions };
+}
+
+/** A day with no attempts, no note and no voice notes: nothing to keep. */
+export function isEmptyDay(s: Session): boolean {
+  return s.attempts.length === 0 && !s.note && !s.voiceNotes?.length;
+}
+
+/** Longest voice note: the recorder stops by itself here (a backup file stays light). */
+export const VOICE_NOTE_MAX_MS = 3 * 60 * 1000;
+
+/**
+ * Adds a voice note to the page of a day, starting that day if needed. The sound itself is
+ * already stored (Dexie `audio`) under `audioId`.
+ */
+export function addVoiceNote(
+  p: Project,
+  day: string,
+  input: { audioId: ID; durationMs: number },
+  now = new Date(),
+  id: ID = newId(),
+  sessionId: ID = newId(),
+): Project {
+  if (!DAY_RE.test(day)) return p;
+  const note: VoiceNote = {
+    id,
+    audioId: input.audioId,
+    durationMs: Math.max(0, Math.round(input.durationMs)),
+    createdAt: now.toISOString(),
+  };
+  const existing = sessionOfDay(p, day);
+  if (existing) {
+    const voiceNotes = [...(existing.voiceNotes ?? []), note];
+    return { ...p, sessions: p.sessions.map((s) => (s === existing ? { ...s, voiceNotes } : s)) };
+  }
+  const session: Session = { id: sessionId, day, startedAt: note.createdAt, voiceNotes: [note], attempts: [] };
+  return { ...p, sessions: [...p.sessions, session].sort((a, b) => a.day.localeCompare(b.day)) };
+}
+
+/** Removes a voice note; its day goes too when nothing else is on it. The caller deletes the sound. */
+export function deleteVoiceNote(p: Project, id: ID): Project {
+  const from = p.sessions.find((s) => s.voiceNotes?.some((v) => v.id === id));
+  if (!from) return p;
+  const rest = from.voiceNotes!.filter((v) => v.id !== id);
+  const { voiceNotes: _old, ...base } = from;
+  const updated: Session = rest.length > 0 ? { ...base, voiceNotes: rest } : base;
+  const sessions = p.sessions.map((s) => (s === from ? updated : s)).filter((s) => s !== updated || !isEmptyDay(s));
   return { ...p, sessions };
 }
 

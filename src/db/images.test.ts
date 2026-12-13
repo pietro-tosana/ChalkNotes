@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../model/defaults';
+import { addVoiceNote } from '../model/log';
 import { ChalkNotesDB } from './database';
 import { imagesRepo } from './images';
 import { projectsRepo } from './projects';
@@ -18,6 +19,24 @@ describe('imagesRepo', () => {
     expect(await images.collectGarbage()).toBe(1);
     expect(await images.getBlob(used)).toBeDefined();
     expect(await images.getBlob(orphan)).toBeUndefined();
+  });
+
+  it('keeps cover photos and voice notes a project points at, and drops orphan sounds', async () => {
+    const db = new ChalkNotesDB('images-gc-media');
+    const images = imagesRepo(db);
+    const projects = projectsRepo(db);
+    const cover = await images.add(new Blob(['c'], { type: 'image/jpeg' }), 10, 10);
+    await db.audio.bulkAdd([
+      { id: 'used', blob: new Blob(['u']), mime: 'audio/mp4', durationMs: 1, createdAt: '' },
+      { id: 'orphan', blob: new Blob(['o']), mime: 'audio/mp4', durationMs: 1, createdAt: '' },
+    ]);
+    let p = newProject({ name: 'A', style: 'boulder' });
+    p = { ...p, meta: { ...p.meta, cover: { kind: 'photo', imageId: cover, width: 10, height: 10 } } };
+    p = addVoiceNote(p, '2026-12-13', { audioId: 'used', durationMs: 1 });
+    await projects.save(p);
+    expect(await images.collectGarbage()).toBe(1);
+    expect(await images.getBlob(cover)).toBeDefined();
+    expect(await db.audio.toCollection().primaryKeys()).toEqual(['used']);
   });
 });
 

@@ -35,6 +35,12 @@ export const projectMetaSchema = z.object({
       coordsFrom: z.enum(['catalog', 'device']).optional(),
     })
     .optional(),
+  cover: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('photo'), imageId: id, width: z.number().int().positive(), height: z.number().int().positive() }),
+      z.object({ kind: z.literal('emoji'), emoji: z.string().min(1).max(32) }),
+    ])
+    .optional(),
 });
 
 const backgroundSchema = z.object({
@@ -139,6 +145,7 @@ const sessionSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startedAt: isoDate,
   note: optText,
+  voiceNotes: z.array(z.object({ id, audioId: id, durationMs: z.number().min(0), createdAt: isoDate })).optional(),
   attempts: z.array(attemptSchema),
 });
 

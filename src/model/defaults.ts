@@ -79,5 +79,8 @@ export function normalizeMeta(meta: ProjectMeta): ProjectMeta {
   if (crag) out.crag = crag;
   if (sector) out.sector = sector;
   if (meta.location && (meta.location.refs.length > 0 || meta.location.lat !== undefined)) out.location = meta.location;
+  if (meta.cover && (meta.cover.kind === 'photo' || meta.cover.emoji.trim())) {
+    out.cover = meta.cover.kind === 'emoji' ? { kind: 'emoji', emoji: meta.cover.emoji.trim() } : meta.cover;
+  }
   return out;
 }

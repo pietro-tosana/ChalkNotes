@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from '../../model/copy';
 import { newProject } from '../../model/defaults';
 import { addMarker, addNode } from '../../model/edit';
+import { addVoiceNote } from '../../model/log';
 import type { Project } from '../../model/types';
 import { base64ToBlob, blobToBase64 } from './base64';
 import { exportFileName, parseChalkNotesFile, ProjectFileError, serializeFile, toChalkNotesFile } from './projectFile';
@@ -31,21 +32,21 @@ describe('ChalkNotes file', () => {
   it('round trips a project with its photo', async () => {
     let p = withPhoto(newProject({ name: 'Bimbaluna', grade: '7b+', style: 'lead' }));
     p = addNode(p, 'LH', { x: 0.2, y: 0.3 });
-    const file = await toChalkNotesFile({ project: p, image: { blob: new Blob([bytes], { type: 'image/jpeg' }), mime: 'image/jpeg' } });
+    const file = await toChalkNotesFile({ project: p, assets: { 'img-1': { blob: new Blob([bytes], { type: 'image/jpeg' }), mime: 'image/jpeg' } } });
     expect(Object.keys(file.assets)).toEqual(['img-1']);
 
     const parsed = parseChalkNotesFile(serializeFile(file));
     expect(parsed.project).toEqual(p);
     expect(parsed.photoMissing).toBeUndefined();
-    expect(parsed.image?.mime).toBe('image/jpeg');
-    expect(new Uint8Array(await parsed.image!.blob.arrayBuffer())).toEqual(bytes);
+    expect(parsed.assets['img-1']?.mime).toBe('image/jpeg');
+    expect(new Uint8Array(await parsed.assets['img-1']!.blob.arrayBuffer())).toEqual(bytes);
   });
 
   it('round trips a blueprint project without assets', async () => {
     const p = newProject({ name: 'Blu', style: 'boulder' });
-    const file = await toChalkNotesFile({ project: p });
+    const file = await toChalkNotesFile({ project: p, assets: {} });
     expect(file.assets).toEqual({});
-    expect(parseChalkNotesFile(serializeFile(file))).toEqual({ project: p });
+    expect(parseChalkNotesFile(serializeFile(file))).toEqual({ project: p, assets: {} });
   });
 
   it('migrates projects exported by an older version', async () => {
@@ -57,7 +58,7 @@ describe('ChalkNotes file', () => {
 
   it('falls back to the blueprint when the photo data is missing or broken', async () => {
     const p = withPhoto(newProject({ name: 'Foto', style: 'boulder' }));
-    const file = await toChalkNotesFile({ project: p });
+    const file = await toChalkNotesFile({ project: p, assets: {} });
     const parsed = parseChalkNotesFile(serializeFile(file));
     expect(parsed.photoMissing).toBe(true);
     expect(parsed.project.background.mode).toBe('blueprint');
@@ -65,6 +66,34 @@ describe('ChalkNotes file', () => {
 
     const broken = { ...file, assets: { 'img-1': { mime: 'image/jpeg', base64: '%%%not base64' } } };
     expect(parseChalkNotesFile(JSON.stringify(broken)).photoMissing).toBe(true);
+  });
+
+  it('carries the cover photo and the voice notes, and drops the ones whose data is missing', async () => {
+    let p = newProject({ name: 'Voce', style: 'lead' });
+    p = { ...p, meta: { ...p.meta, cover: { kind: 'photo', imageId: 'cov-1', width: 3, height: 4 } } };
+    p = addVoiceNote(p, '2026-12-12', { audioId: 'aud-1', durationMs: 1500 }, new Date(2026, 11, 12, 10));
+    p = addVoiceNote(p, '2026-12-13', { audioId: 'aud-2', durationMs: 2500 }, new Date(2026, 11, 13, 10));
+    const sound = new Blob([bytes.subarray(0, 900)], { type: 'audio/mp4' });
+    const file = await toChalkNotesFile({
+      project: p,
+      assets: {
+        'cov-1': { blob: new Blob([bytes.subarray(0, 50)], { type: 'image/jpeg' }), mime: 'image/jpeg' },
+        'aud-1': { blob: sound, mime: 'audio/mp4' },
+        'aud-2': { blob: sound, mime: 'audio/mp4' },
+        unrelated: { blob: sound, mime: 'audio/mp4' },
+      },
+    });
+    expect(Object.keys(file.assets).sort()).toEqual(['aud-1', 'aud-2', 'cov-1']);
+    const parsed = parseChalkNotesFile(serializeFile(file));
+    expect(parsed.project).toEqual(p);
+    expect(parsed.mediaMissing).toBeUndefined();
+    expect(new Uint8Array(await parsed.assets['aud-2']!.blob.arrayBuffer())).toEqual(bytes.subarray(0, 900));
+
+    const { 'cov-1': _c, 'aud-1': _a, ...rest } = file.assets;
+    const partial = parseChalkNotesFile(JSON.stringify({ ...file, assets: rest }));
+    expect(partial.mediaMissing).toBe(true);
+    expect(partial.project.meta.cover).toBeUndefined();
+    expect(partial.project.sessions.map((s) => s.voiceNotes?.map((v) => v.audioId))).toEqual([undefined, ['aud-2']]);
   });
 
   it('rejects files that are not ChalkNotes backups, with readable messages', async () => {
