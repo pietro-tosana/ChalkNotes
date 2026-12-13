@@ -20,11 +20,12 @@ const at = { x: 0.5, y: 0.5 };
 const beta = (p: ReturnType<typeof base>) => activeBeta(p);
 
 describe('edit', () => {
-  it('adds nodes with auto numbering, same move on request', () => {
+  it('adds nodes with auto numbering, hand and foot together via the move', () => {
     let p = base();
-    p = addNode(p, 'LH', at, false, 'a');
-    p = addNode(p, 'RH', at, false, 'b');
-    p = addNode(p, 'LF', at, true, 'c');
+    p = addNode(p, 'LH', at, 'a');
+    p = addNode(p, 'RH', at, 'b');
+    p = addNode(p, 'LF', at, 'c');
+    p = updateNode(p, 'c', { move: 2 });
     expect(beta(p).nodes.map((n) => [n.id, n.move])).toEqual([
       ['a', 1],
       ['b', 2],
@@ -33,9 +34,32 @@ describe('edit', () => {
     expect(parseProject(p)).toEqual(p);
   });
 
+  it('matches a hand hold with the other hand, always after the first hand', () => {
+    let p = base();
+    p = addNode(p, 'LH', at, 'a');
+    p = addNode(p, 'RH', at, 'b');
+    p = updateNode(p, 'b', { match: 2 });
+    // The match comes after the first hand's move.
+    expect(beta(p).nodes[1]).toMatchObject({ move: 2, match: 3 });
+    expect(parseProject(p)).toEqual(p);
+    // Moving the first hand past the match pushes the match after it.
+    p = addNode(p, 'LH', at, 'c');
+    expect(beta(p).nodes[2]?.move).toBe(4);
+    p = updateNode(p, 'b', { move: 5 });
+    // b → 5 pushes its match to 6, then auto numbering closes the gaps.
+    expect(beta(p).nodes.map((n) => [n.id, n.move, n.match])).toEqual([
+      ['a', 1, undefined],
+      ['b', 3, 4],
+      ['c', 2, undefined],
+    ]);
+    // A foot cannot match, and 0 clears it.
+    expect(beta(updateNode(p, 'b', { limb: 'RF' })).nodes[1]?.match).toBeUndefined();
+    expect(beta(updateNode(p, 'b', { match: 0 })).nodes[1]?.match).toBeUndefined();
+  });
+
   it('compacts after a delete in auto mode, not in manual mode', () => {
     let p = base();
-    for (const id of ['a', 'b', 'c']) p = addNode(p, 'LH', at, false, id);
+    for (const id of ['a', 'b', 'c']) p = addNode(p, 'LH', at, id);
     const auto = deleteNode(p, 'b');
     expect(beta(auto).nodes.map((n) => n.move)).toEqual([1, 2]);
     const manual = deleteNode(setNumbering(p, 'manual'), 'b');
@@ -43,7 +67,7 @@ describe('edit', () => {
   });
 
   it('updates a node and resets a hold the new limb cannot use', () => {
-    let p = addNode(base(), 'LF', at, false, 'a');
+    let p = addNode(base(), 'LF', at, 'a');
     p = updateNode(p, 'a', { hold: 'heel-hook', note: 'tallone sul cristallo' });
     expect(beta(p).nodes[0]).toMatchObject({ hold: 'heel-hook', note: 'tallone sul cristallo' });
     p = updateNode(p, 'a', { limb: 'RH' });
@@ -54,15 +78,15 @@ describe('edit', () => {
   });
 
   it('caps notes at 140 characters', () => {
-    const p = updateNode(addNode(base(), 'LH', at, false, 'a'), 'a', { note: 'x'.repeat(200) });
+    const p = updateNode(addNode(base(), 'LH', at, 'a'), 'a', { note: 'x'.repeat(200) });
     expect(beta(p).nodes[0]?.note).toHaveLength(140);
   });
 
   it('places markers after the last move and edits them', () => {
     let p = addMarker(base(), 'clip', at, 'm0');
     expect(beta(p).markers[0]).not.toHaveProperty('afterMove');
-    p = addNode(p, 'LH', at, false, 'a');
-    p = addNode(p, 'RH', at, false, 'b');
+    p = addNode(p, 'LH', at, 'a');
+    p = addNode(p, 'RH', at, 'b');
     p = addMarker(p, 'clip', at, 'm1');
     p = addMarker(p, 'fall', at, 'm2');
     expect(beta(p).markers[1]).toMatchObject({ layer: 'tactics', afterMove: 2 });
@@ -77,7 +101,7 @@ describe('edit', () => {
 
   it('a locked or hidden layer accepts nothing new', () => {
     let p = setLayer(base(), 'movement', { locked: true });
-    expect(addNode(p, 'LH', at, false)).toBe(p);
+    expect(addNode(p, 'LH', at)).toBe(p);
     p = setLayer(p, 'tactics', { visible: false });
     expect(addMarker(p, 'rest', at)).toBe(p);
     expect(addMarker(p, 'note', at)).not.toBe(p);
@@ -85,7 +109,7 @@ describe('edit', () => {
 
   it('switching to auto numbering closes the gaps', () => {
     let p = setNumbering(base(), 'manual');
-    p = addNode(p, 'LH', at, false, 'a');
+    p = addNode(p, 'LH', at, 'a');
     p = updateNode(p, 'a', { move: 5 });
     expect(beta(p).nodes[0]?.move).toBe(5);
     p = setNumbering(p, 'auto');

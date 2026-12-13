@@ -328,8 +328,7 @@ export function EditorCanvas({ project }: { project: Project }) {
     const pos = toNormalized(world, ratio);
     const { edit } = useDocument.getState();
     if (tool.type === 'node') {
-      edit((p) => addNode(p, tool.limb, pos, ui.sameMove, id));
-      if (ui.sameMove) ui.setSameMove(false);
+      edit((p) => addNode(p, tool.limb, pos, id));
       ui.select({ type: 'node', id });
     } else {
       edit((p) => addMarker(p, tool.kind, pos, id));

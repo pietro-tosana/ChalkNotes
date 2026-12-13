@@ -27,15 +27,19 @@ export const HAND_HOLDS: readonly HoldType[] = [
   'generic',
   'jug',
   'crimp',
+  'microcrimp',
   'sloper',
   'pinch',
+  'knob',
   'pocket',
   'two-finger-pocket',
   'three-finger-pocket',
   'sidepull',
+  'gaston',
   'undercling',
+  'crack',
 ];
-export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'jug', 'crimp', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
+export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'jug', 'crimp', 'microcrimp', 'knob', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
 export const NOTE_MAX = 140;
 
 export const isFoot = (limb: Limb) => limb === 'LF' || limb === 'RF';
@@ -80,15 +84,17 @@ const cleanNote = (note: string | undefined) => {
   return t && t.trim() ? t : undefined;
 };
 
-export function addNode(p: Project, limb: Limb, pos: NPoint, sameMove: boolean, id: ID = newId()): Project {
+/** A new node always opens the next move; hand and foot together are set with the move stepper. */
+export function addNode(p: Project, limb: Limb, pos: NPoint, id: ID = newId()): Project {
   return updateBeta(p, (b) => {
     if (!isEditable(b, 'movement')) return b;
-    const node: BetaNode = { id, limb, hold: 'generic', pos, move: nextMove(b, sameMove), createdAt: nowIso() };
+    const node: BetaNode = { id, limb, hold: 'generic', pos, move: nextMove(b), createdAt: nowIso() };
     return { ...b, nodes: [...b.nodes, node] };
   });
 }
 
-export type NodePatch = Partial<Pick<BetaNode, 'limb' | 'hold' | 'pos' | 'move' | 'note'>>;
+/** `match: 0` (or a foot) clears the match of a hold. */
+export type NodePatch = Partial<Pick<BetaNode, 'limb' | 'hold' | 'pos' | 'move' | 'match' | 'note'>>;
 
 export function updateNode(p: Project, id: ID, patch: NodePatch): Project {
   return updateBeta(p, (b) => {
@@ -103,9 +109,14 @@ export function updateNode(p: Project, id: ID, patch: NodePatch): Project {
     if (patch.move !== undefined) next.move = Math.max(1, Math.round(patch.move));
     // A heel hook makes no sense on a hand: fall back to generic when the limb changes.
     if (!holdsFor(next.limb).includes(next.hold)) next.hold = 'generic';
+    // A match is the other hand joining later: only on a hand, always after the first hand's move.
+    if (next.match !== undefined) {
+      if (isFoot(next.limb) || !next.match) delete next.match;
+      else next.match = Math.max(next.move + 1, Math.round(next.match));
+    }
     if (shallowEqual(next, old)) return b;
     const beta = { ...b, nodes: b.nodes.map((n) => (n.id === id ? next : n)) };
-    return patch.move !== undefined ? tidy(beta) : beta;
+    return patch.move !== undefined || 'match' in patch ? tidy(beta) : beta;
   });
 }
 

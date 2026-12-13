@@ -38,9 +38,13 @@ export const MIGRATIONS: Record<number, Step> = {
   // v6 → v7: optional `meta.location`, the link to a crag catalog (OSM, OpenBeta). Nothing to
   // convert; the bump makes older apps refuse v7 files instead of silently dropping the link.
   6: (doc) => ({ ...doc, schemaVersion: 7 }),
-  // v7 → v8: the 'crux' marker (a key on the wall) and optional per-route `limbColors`. Nothing to
-  // convert; the bump makes older apps refuse v8 files instead of failing on the new marker.
+  // v7 → v8: new hold types (microcrimp, knob, gaston, crack) and the optional `match` of a hand
+  // node (a hold matched by the other hand). Nothing to convert; the bump makes older apps refuse
+  // v8 files instead of failing on an unknown hold type or dropping the match.
   7: (doc) => ({ ...doc, schemaVersion: 8 }),
+  // v8 → v9: the 'crux' marker (a key on the wall) and optional per-route `limbColors`. Nothing to
+  // convert; the bump makes older apps refuse v9 files instead of failing on the new marker.
+  8: (doc) => ({ ...doc, schemaVersion: 9 }),
 };
 
 export class ProjectParseError extends Error {

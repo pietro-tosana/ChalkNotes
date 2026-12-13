@@ -37,14 +37,21 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await tap(0.6, 0.5);
   await expect(inspector(page)).toContainText('Right hand · move 2');
 
-  // "Same move" applies to the next node only.
+  // Every node opens the next move; hand and foot together are set with the move stepper.
+  await expect(page.getByRole('button', { name: 'Same move' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deselect' }).click();
-  await page.getByRole('button', { name: 'Same move' }).click();
   await page.getByRole('button', { name: 'Left foot' }).click();
   await tap(0.35, 0.8);
+  await expect(inspector(page)).toContainText('Left foot · move 3');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Decrease' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(inspector(page)).toContainText('Left foot · move 2');
+  // A foot cannot be a matched hold.
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('dialog').getByRole('switch', { name: /Matched hold/ })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Deselect' }).click();
-  await expect(page.getByRole('button', { name: 'Same move' })).toHaveAttribute('aria-pressed', 'false');
 
   // Edit the right hand: hold type and note.
   await page.getByRole('button', { name: 'Left foot' }).click(); // disarm
@@ -52,8 +59,17 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await expect(inspector(page)).toContainText('Right hand');
   await page.getByRole('button', { name: 'Edit' }).click();
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('radio', { name: 'Crimp' }).click();
+  await sheet.getByRole('radio', { name: 'Crimp', exact: true }).click();
   await sheet.getByLabel('Note').fill('thumb catch');
+  // Matched: the left hand joins at the next move, and that can be moved later.
+  await sheet.getByRole('switch', { name: /Matched hold/ }).check();
+  await expect(sheet.getByRole('group', { name: 'Other hand’s move' })).toContainText('3');
+  await sheet.getByRole('group', { name: 'Other hand’s move' }).getByRole('button', { name: 'Increase' }).click();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  // Auto numbering closes the gap: the match is still the move right after.
+  await expect(inspector(page)).toContainText('Right hand · moves 2+3 · Crimp');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await sheet.getByRole('switch', { name: /Matched hold/ }).uncheck();
   await sheet.getByRole('button', { name: 'Close' }).click();
   await expect(inspector(page)).toContainText('Right hand · move 2 · Crimp');
 

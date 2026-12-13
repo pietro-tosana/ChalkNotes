@@ -105,11 +105,26 @@ describe('sequence', () => {
   });
 
   it('computes the next move number', () => {
-    expect(nextMove(beta([]), false)).toBe(1);
-    expect(nextMove(beta([]), true)).toBe(1);
+    expect(nextMove(beta([]))).toBe(1);
     const b = beta([node({ move: 1 }), node({ move: 4 })]);
-    expect(nextMove(b, false)).toBe(5);
-    expect(nextMove(b, true)).toBe(4);
+    expect(nextMove(b)).toBe(5);
+    // The other hand joining a matched hold counts as a move.
+    expect(nextMove(beta([node({ move: 1, match: 6 })]))).toBe(7);
+  });
+
+  it('puts a matched hold in both moves and both hands\' paths', () => {
+    const b = beta([node({ move: 1, limb: 'RH' }), node({ move: 2, match: 3 }), node({ move: 4, limb: 'RH' })]);
+    const shape = getSequence(b).map((s) => (s.kind === 'move' ? `M${s.move}:${s.nodes.length}` : 'T'));
+    expect(shape).toEqual(['M1:1', 'M2:1', 'M3:1', 'M4:1']);
+    const paths = limbPaths(b);
+    expect(paths.LH).toHaveLength(1);
+    expect(paths.RH.map((n) => n.move)).toEqual([1, 2, 4]);
+    // Compacting keeps the match in step with the moves.
+    const gap = compactMoves(beta([node({ move: 2, match: 5 }), node({ move: 7, limb: 'RH' })]));
+    expect(gap.nodes.map((n) => [n.move, n.match])).toEqual([
+      [1, 2],
+      [3, undefined],
+    ]);
   });
 
   it('builds per-limb paths in move order', () => {
@@ -205,13 +220,33 @@ describe('migration v6 → v7', () => {
 });
 
 describe('migration v7 → v8', () => {
-  it('only bumps the version, then accepts the crux marker and per-route colours', () => {
-    const v8 = newProject({ name: 'Bimbaluna', style: 'lead' });
-    const v7 = { ...JSON.parse(JSON.stringify(v8)), schemaVersion: 7 };
-    expect(parseProject(v7)).toEqual(v8);
+  it('only bumps the version and keeps the new holds and a match through a round trip', () => {
+    const v9 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v7 = { ...JSON.parse(JSON.stringify(v9)), schemaVersion: 7 };
+    expect(parseProject(v7)).toEqual(v9);
+    const b = v9.betas[0]!;
+    const nodes = (['microcrimp', 'knob', 'gaston', 'crack'] as const).map((hold, i) => ({
+      id: `n${i}`,
+      limb: 'LH' as const,
+      hold,
+      pos: { x: 0.5, y: 0.5 },
+      move: i + 1,
+      ...(i === 0 ? { match: 5 } : {}),
+      createdAt: '2026-12-13T10:00:00.000Z',
+    }));
+    const p = { ...v9, betas: [{ ...b, nodes }] };
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+});
 
-    const crux: Marker = { id: 'm1', layer: 'crux', kind: 'crux', pos: { x: 0.5, y: 0.5 }, move: 3, createdAt: v8.createdAt };
-    const withCrux = { ...v8, betas: [{ ...v8.betas[0]!, markers: [crux] }], limbColors: { left: 'green', right: 'pink' } };
+describe('migration v8 → v9', () => {
+  it('only bumps the version, then accepts the crux marker and per-route colours', () => {
+    const v9 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v8 = { ...JSON.parse(JSON.stringify(v9)), schemaVersion: 8 };
+    expect(parseProject(v8)).toEqual(v9);
+
+    const crux: Marker = { id: 'm1', layer: 'crux', kind: 'crux', pos: { x: 0.5, y: 0.5 }, move: 3, createdAt: v9.createdAt };
+    const withCrux = { ...v9, betas: [{ ...v9.betas[0]!, markers: [crux] }], limbColors: { left: 'green', right: 'pink' } };
     const parsed = parseProject(JSON.parse(JSON.stringify(withCrux)));
     expect(parsed.betas[0]!.markers[0]).toEqual(crux);
     expect(parsed.limbColors).toEqual({ left: 'green', right: 'pink' });

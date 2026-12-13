@@ -30,7 +30,7 @@ describe('base64', () => {
 describe('ChalkNotes file', () => {
   it('round trips a project with its photo', async () => {
     let p = withPhoto(newProject({ name: 'Bimbaluna', grade: '7b+', style: 'lead' }));
-    p = addNode(p, 'LH', { x: 0.2, y: 0.3 }, false);
+    p = addNode(p, 'LH', { x: 0.2, y: 0.3 });
     const file = await toChalkNotesFile({ project: p, image: { blob: new Blob([bytes], { type: 'image/jpeg' }), mime: 'image/jpeg' } });
     expect(Object.keys(file.assets)).toEqual(['img-1']);
 
@@ -87,7 +87,7 @@ describe('ChalkNotes file', () => {
 describe('cloneWithNewIds', () => {
   it('gives the project, betas, nodes and markers new ids and keeps everything else', () => {
     let p = newProject({ name: 'A', style: 'lead' });
-    p = addNode(p, 'RF', { x: 0.5, y: 0.5 }, false);
+    p = addNode(p, 'RF', { x: 0.5, y: 0.5 });
     p = addMarker(p, 'clip', { x: 0.1, y: 0.1 });
     const c = cloneWithNewIds(p, 'A (copia)');
     expect(c.id).not.toBe(p.id);

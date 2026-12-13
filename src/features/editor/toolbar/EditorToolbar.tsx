@@ -35,16 +35,14 @@ export function hideBar(hidden: boolean) {
 }
 
 /**
- * Bottom thumb zone: the four limbs (tap to arm, tap again to disarm), "same move" and the
- * tools switch; above them, every marker in a strip that scrolls sideways (symbol and name).
+ * Bottom thumb zone: the four limbs (tap to arm, tap again to disarm) and the tools switch;
+ * above them, every marker in a strip that scrolls sideways (symbol and name).
  * The tools switch opens layers, background and hide above that; a selected item shows its
  * actions there instead.
  */
 export function EditorToolbar({ project, onSheet }: { project: Project; onSheet: (s: SheetName) => void }) {
   const tool = useUi((s) => s.tool);
   const setTool = useUi((s) => s.setTool);
-  const sameMove = useUi((s) => s.sameMove);
-  const setSameMove = useUi((s) => s.setSameMove);
   const selection = useUi((s) => s.selection);
   const select = useUi((s) => s.select);
   const toolsOpen = useUi((s) => s.toolsOpen);
@@ -70,7 +68,13 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
         <div className="flex items-center gap-1" data-testid="inspector">
           <p className="min-w-0 flex-1 truncate pl-1 text-[15px] font-semibold">
             {item.type === 'node'
-              ? [t.limb[item.node.limb], t.item.moveShort(item.node.move), item.node.hold !== 'generic' && t.hold[item.node.hold]]
+              ? [
+                  t.limb[item.node.limb],
+                  item.node.match !== undefined
+                    ? t.item.movesShort(item.node.move, item.node.match)
+                    : t.item.moveShort(item.node.move),
+                  item.node.hold !== 'generic' && t.hold[item.node.hold],
+                ]
                   .filter(Boolean)
                   .join(' · ')
               : [
@@ -124,16 +128,6 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             );
           })}
         </div>
-        <button
-          type="button"
-          aria-pressed={sameMove}
-          aria-label={t.tools.sameMove}
-          disabled={!movementOn}
-          onClick={() => setSameMove(!sameMove)}
-          className={`min-h-13 w-13 rounded-xl text-[12px] leading-tight font-semibold disabled:opacity-40 ${toggleCls(sameMove)}`}
-        >
-          {t.tools.sameMoveShort}
-        </button>
         <button
           type="button"
           aria-label={t.tools.label}
