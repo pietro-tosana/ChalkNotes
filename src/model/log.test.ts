@@ -1,0 +1,235 @@
+import { describe, expect, it } from 'vitest';
+import { cloneWithNewIds } from './copy';
+import { newProject } from './defaults';
+import { activeBeta, addNode, deleteNode } from './edit';
+import { addAttempt, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
+import { migrate, parseProject } from './migrations';
+import type { Project } from './types';
+
+const morning = new Date(2026, 11, 11, 9, 30);
+const evening = new Date(2026, 11, 11, 22, 45);
+const nextDay = new Date(2026, 11, 12, 10, 0);
+
+function wall(): Project {
+  let p = newProject({ name: 'A', style: 'lead' });
+  p = addNode(p, 'LH', { x: 0.2, y: 0.8 }, 'a');
+  p = addNode(p, 'RH', { x: 0.5, y: 0.5 }, 'b');
+  p = addNode(p, 'LH', { x: 0.4, y: 0.2 }, 'c');
+  return p;
+}
+const fall = (p: Project, nodeId: string, move: number) => ({
+  result: 'fall' as const,
+  betaId: p.activeBetaId,
+  fellAtNodeId: nodeId,
+  fellAtMove: move,
+});
+
+describe('attempt log', () => {
+  it('uses the local calendar day', () => {
+    expect(dayKey(evening)).toBe('2026-12-11');
+    expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+
+  it('groups attempts of the same day in one session', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip', note: '  piede alto  ' }, morning, 't1');
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, evening, 't2');
+    p = addAttempt(p, fall(p, 'c', 3), nextDay, 't3');
+    expect(p.sessions.map((s) => [s.day, s.attempts.map((a) => a.id)])).toEqual([
+      ['2026-12-11', ['t1', 't2']],
+      ['2026-12-12', ['t3']],
+    ]);
+    expect(sessionOfDay(p, '2026-12-11')!.attempts[0]).toMatchObject({ reason: 'foot-slip', note: 'piede alto' });
+    expect(attemptCount(p)).toBe(3);
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+
+  it('keeps fall details only on falls', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), result: 'send', reason: 'pump' }, morning, 't1');
+    expect(p.sessions[0]!.attempts[0]).toEqual({ id: 't1', at: morning.toISOString(), result: 'send', betaId: p.activeBetaId });
+  });
+
+  it('follows the hold when moves are renumbered, falls back to the saved number', () => {
+    let p = addAttempt(wall(), fall(wall(), 'c', 3), morning, 't1');
+    p = deleteNode(p, 'a'); // auto numbering: c becomes move 2
+    const attempt = p.sessions[0]!.attempts[0]!;
+    expect(attemptMove(activeBeta(p), attempt)).toBe(2);
+    p = deleteNode(p, 'c');
+    expect(attemptMove(activeBeta(p), attempt)).toBe(3);
+  });
+
+  it('updates and deletes attempts, dropping empty sessions', () => {
+    let p = wall();
+    p = addAttempt(p, fall(p, 'b', 2), morning, 't1');
+    p = addAttempt(p, fall(p, 'b', 2), nextDay, 't2');
+    p = updateAttempt(p, 't1', { reason: 'pump', note: 'ghisa' });
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ reason: 'pump', note: 'ghisa' });
+    p = updateAttempt(p, 't1', { note: 'ghisa ' });
+    expect(p.sessions[0]!.attempts[0]!.note).toBe('ghisa ');
+    p = updateAttempt(p, 't1', { reason: undefined, note: '  ' });
+    expect(p.sessions[0]!.attempts[0]!.reason).toBeUndefined();
+    expect('note' in p.sessions[0]!.attempts[0]!).toBe(false);
+    expect(updateAttempt(p, 'nope', { reason: 'pump' })).toBe(p);
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-12']);
+    expect(deleteAttempt(p, 'nope')).toBe(p);
+  });
+
+  it('copies attempts with the copied beta and holds', () => {
+    let p = wall();
+    p = addAttempt(p, fall(p, 'b', 2), morning);
+    const copy = cloneWithNewIds(p);
+    const a = copy.sessions[0]!.attempts[0]!;
+    expect(a.betaId).toBe(copy.activeBetaId);
+    expect(attemptMove(activeBeta(copy), a)).toBe(2);
+    expect(activeBeta(copy).nodes.some((n) => n.id === a.fellAtNodeId)).toBe(true);
+    expect(a.id).not.toBe(p.sessions[0]!.attempts[0]!.id);
+  });
+});
+
+describe('log stats', () => {
+  it('counts attempts, high point, crux move and reasons', () => {
+    let p = wall();
+    expect(logStats(p)).toEqual({ attempts: 0, sessions: 0, sends: 0, reasons: [] });
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'pump' }, morning);
+    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip' }, morning);
+    p = addAttempt(p, { ...fall(p, 'c', 3), reason: 'pump' }, nextDay);
+    p = addAttempt(p, { result: 'fall', betaId: p.activeBetaId }, nextDay);
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, nextDay);
+    expect(logStats(p)).toEqual({
+      attempts: 5,
+      sessions: 2,
+      sends: 1,
+      firstSendDay: '2026-12-12',
+      highPoint: 3,
+      crux: { move: 2, falls: 2 },
+      reasons: [
+        { reason: 'pump', count: 2 },
+        { reason: 'foot-slip', count: 1 },
+      ],
+    });
+  });
+});
+
+describe('migration v2 → v3', () => {
+  it('adds an empty attempt log', () => {
+    const v3 = wall();
+    const { sessions: _s, ...rest } = JSON.parse(JSON.stringify(v3)) as Project;
+    const v2 = { ...rest, schemaVersion: 2 };
+    expect(migrate(v2, undefined, 3)).toMatchObject({ schemaVersion: 3, sessions: [] });
+    expect(parseProject(v2)).toEqual(v3);
+  });
+});
+
+describe('day notes', () => {
+  it('starts the day with a note, keeps it with the attempts, removes an empty day', () => {
+    let p = wall();
+    p = setDayNote(p, '2026-12-11', 'condizioni perfette', morning, 's1');
+    expect(p.sessions).toEqual([
+      { id: 's1', day: '2026-12-11', startedAt: morning.toISOString(), note: 'condizioni perfette', attempts: [] },
+    ]);
+    p = addAttempt(p, fall(p, 'b', 2), evening, 't1');
+    expect(p.sessions).toHaveLength(1);
+    expect(sessionOfDay(p, '2026-12-11')?.attempts).toHaveLength(1);
+
+    // The day stays while it has a note, even without attempts.
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions).toHaveLength(1);
+    p = setDayNote(p, '2026-12-11', '   ');
+    expect(p.sessions).toEqual([]);
+    expect(setDayNote(p, '2026-12-11', '')).toBe(p);
+  });
+
+  it('clears the note of a day that has attempts without removing the day', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = setDayNote(p, '2026-12-11', 'ok');
+    p = setDayNote(p, '2026-12-11', '');
+    expect(p.sessions[0]).not.toHaveProperty('note');
+    expect(p.sessions[0]!.attempts).toHaveLength(1);
+  });
+});
+
+describe('voice notes', () => {
+  it('start the day, keep it while any is left, and go with the day when nothing else is on it', () => {
+    let p = wall();
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a1', durationMs: 4200.4 }, morning, 'v1', 's1');
+    expect(p.sessions).toEqual([
+      {
+        id: 's1',
+        day: '2026-12-11',
+        startedAt: morning.toISOString(),
+        voiceNotes: [{ id: 'v1', audioId: 'a1', durationMs: 4200, createdAt: morning.toISOString() }],
+        attempts: [],
+      },
+    ]);
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a2', durationMs: 1000 }, evening, 'v2');
+    expect(p.sessions[0]!.voiceNotes!.map((v) => v.id)).toEqual(['v1', 'v2']);
+
+    // A day with a voice note survives clearing its text note and deleting its attempts.
+    p = addAttempt(p, fall(p, 'b', 2), evening, 't1');
+    p = setDayNote(p, '2026-12-11', 'ok');
+    p = setDayNote(p, '2026-12-11', '');
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions).toHaveLength(1);
+
+    p = deleteVoiceNote(p, 'v1');
+    expect(p.sessions[0]!.voiceNotes!.map((v) => v.id)).toEqual(['v2']);
+    expect(deleteVoiceNote(p, 'nope')).toBe(p);
+    p = deleteVoiceNote(p, 'v2');
+    expect(p.sessions).toEqual([]);
+  });
+
+  it('keeps the day when its last voice note goes but a note is left', () => {
+    let p = setDayNote(wall(), '2026-12-11', 'caldo', morning, 's1');
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a1', durationMs: 10 }, morning, 'v1');
+    p = deleteVoiceNote(p, 'v1');
+    expect(p.sessions).toEqual([{ id: 's1', day: '2026-12-11', startedAt: morning.toISOString(), note: 'caldo', attempts: [] }]);
+  });
+});
+
+describe('attempt dates', () => {
+  it('puts a moment on another day at the same time of day', () => {
+    const at = atDay('2026-12-01', evening);
+    expect(dayKey(at)).toBe('2026-12-01');
+    expect([at.getHours(), at.getMinutes()]).toEqual([22, 45]);
+    expect(atDay(null, evening)).toBe(evening);
+    expect(atDay('not a day', evening)).toBe(evening);
+  });
+
+  it('logs an attempt on a past day', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), nextDay, 't1');
+    p = addAttempt(p, fall(p, 'c', 3), atDay('2026-12-11', nextDay), 't2');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-11', '2026-12-12']);
+    expect(sessionOfDay(p, '2026-12-11')!.attempts.map((a) => a.id)).toEqual(['t2']);
+  });
+
+  it('moves an attempt to another day, in time order, and drops the day it leaves when empty', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = addAttempt(p, fall(p, 'c', 3), evening, 't2');
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, nextDay, 't3');
+
+    // t3 (10:00) lands between t1 (9:30) and t2 (22:45) on the 11th; the 12th is gone.
+    p = moveAttempt(p, 't3', '2026-12-11');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-11']);
+    expect(p.sessions[0]!.attempts.map((a) => a.id)).toEqual(['t1', 't3', 't2']);
+    expect(dayKey(new Date(p.sessions[0]!.attempts[1]!.at))).toBe('2026-12-11');
+
+    // To a day with no session: the day starts; a day with a note stays when emptied.
+    p = setDayNote(p, '2026-12-11', 'umido');
+    p = moveAttempt(p, 't1', '2026-12-05', 's5');
+    p = moveAttempt(p, 't2', '2026-12-05');
+    p = moveAttempt(p, 't3', '2026-12-05');
+    expect(p.sessions.map((s) => [s.day, s.attempts.length])).toEqual([
+      ['2026-12-05', 3],
+      ['2026-12-11', 0],
+    ]);
+    expect(p.sessions[0]!.id).toBe('s5');
+    expect(parseProject(p)).toEqual(p);
+
+    // Same day, unknown attempt or malformed day: nothing changes.
+    expect(moveAttempt(p, 't1', '2026-12-05')).toBe(p);
+    expect(moveAttempt(p, 'nope', '2026-12-01')).toBe(p);
+    expect(moveAttempt(p, 't1', '5/12/2026')).toBe(p);
+  });
+});

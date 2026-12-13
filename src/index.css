@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+/* Bundled font (latin subset, OFL): precached, so the app still loads offline. */
+@font-face {
+  font-family: 'Source Serif 4';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./assets/fonts/source-serif-4-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/source-serif-4-latin-400-italic.woff2') format('woff2');
+}
+
+/*
+ * "Rifugio" theme: modern and rustic. Linen page, soft white cards, forest green for
+ * actions, rust for the crux, falls and the high point. System font for the UI (fast and
+ * familiar on iPhone); a warm serif only for titles, big figures and the climber's notes.
+ */
+@theme {
+  --color-page: #f6f1e7; /* linen */
+  --color-paper: #fdfaf2; /* the wall's graph paper */
+  --color-panel: #fffdf8; /* cards and sheets */
+  --color-panel-2: #efe6d3; /* sand: secondary fills, chips */
+  --color-line: #e4dccb;
+  --color-fg: #23201b;
+  --color-muted: #6f675a;
+  --color-accent: #2f5d46; /* forest green: primary actions, active tab */
+  --color-accent-soft: #e3ece4;
+  --color-on-accent: #ffffff;
+  --color-rust: #b5532a; /* crux, falls, high point */
+  --color-rust-soft: #f6e3d8;
+  --color-limb-l: #1f5fbf;
+  --color-limb-r: #e8731a;
+  --color-danger: #b5372a;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+}
+
+/*
+ * Dark mode (Profile › Settings, `data-theme` on <html>): warm charcoal instead of linen, the same
+ * green and rust lifted so they read on it. The wall becomes a night blueprint (`canvasPalette`).
+ */
+@layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-page: #1c1a17;
+    --color-paper: #201e1a; /* behind text fields and previews */
+    --color-panel: #26231f;
+    --color-panel-2: #34302a;
+    --color-line: #403b33;
+    --color-fg: #f2ede3;
+    --color-muted: #b4ab9c;
+    --color-accent: #74b590;
+    --color-accent-soft: #243a2e;
+    --color-on-accent: #0f1d16;
+    --color-rust: #e2804f;
+    --color-rust-soft: #42291c;
+    --color-danger: #ec7464;
+  }
+}
+
+@layer base {
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.03 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-page text-fg font-sans antialiased;
+    background-image: var(--grain);
+    background-size: 240px 240px;
+    /* No pull-to-refresh or rubber band: the canvas owns the gestures. */
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* iOS zooms the page into inputs under 16px: never go below. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+  button {
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+@utility pb-safe-tab {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.25rem);
+}
+@utility mb-safe {
+  margin-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+/* A short hint that shows, then fades away (the full screen "tap to come back"). */
+@keyframes fade-out {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@utility fade-out {
+  animation: fade-out 2.8s ease-in forwards;
+}
+
+/* A card: soft white, thin warm border, rounded. */
+@utility card {
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-2xl);
+  box-shadow: 0 1px 2px rgb(60 40 20 / 0.06);
+}

@@ -1,0 +1,253 @@
+# CLAUDE.md — ChalkNotes
+
+The product vision lives in `README.md`. This file holds the architectural rules
+agreed for the code. Read both before changing anything.
+
+## Scope
+
+- Phase 1 (personal MVP) is done. **Phase 2 is in progress, one milestone at a time:**
+  M4 playback ("mental rehearsal") → M5 session & attempt tracker → M6 cloud sync and accounts.
+  Build only the milestone agreed with the owner. Still no forum, no morphology filters,
+  no 8a.nu / TheCrag integration, and no backend until M6 is planned. The crag lookup (Phase 3
+  step 1-2) is in: the app reads OpenStreetMap (Overpass) and OpenBeta directly, read-only.
+- Later features (forks, body positions, multi-pitch) are prepared **only in the data
+  model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
+  Do not build UI for them.
+- Work on the `dev` branch. Do not push to `main` without explicit permission.
+
+## Stack (do not swap without discussion)
+
+React 19 + TypeScript (strict) + Vite + Tailwind v4 · Konva/react-konva for the canvas ·
+Zustand (+ zundo for undo) · Dexie (IndexedDB) · zod · vite-plugin-pwa · Vitest + Playwright.
+No router library: `src/app/router.ts` is a tiny hash router. No UI kit and no font CDN:
+UI text uses the system font; the one serif (Source Serif 4) is bundled woff2 in
+`src/assets/fonts/` (latin subsets, OFL), precached with the app so it still loads offline.
+
+## Folder layout
+
+```
+src/app/        shell (tab bar), hash router, PWA registration
+src/model/      types, zod schema, migrations, defaults, pure sequence logic
+src/db/         Dexie database and repositories (the only code that touches IndexedDB)
+src/store/      zustand stores (document + undo, transient UI state)
+src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
+                editor/{canvas,gestures,toolbar,playback,diary}, io/
+src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, catalog.ts)
+src/ui/         small shared components
+src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
+tests/e2e/      Playwright specs (mobile viewport)
+```
+
+## Data rules
+
+1. **The JSON document is the source of truth.** The canvas is a projection of it. Never
+   use a canvas library's own serialization as the stored format.
+2. Every stored/exported `Project` has `schemaVersion`. Any schema change = bump
+   `SCHEMA_VERSION` + add a step in `src/model/migrations.ts` + a test. Everything read
+   from IndexedDB or from an imported file goes through `parseProject()` (migrate + zod).
+3. Coordinates are **normalized** `NPoint {x,y} ∈ [0,1]` relative to the background box.
+   `Background.aspectRatio` is fixed at creation.
+4. Images and sounds are **never** inside the project document: photos (wall and cover) are Blobs
+   in the Dexie `images` table, referenced by `imageId`; voice notes are Blobs in the `audio` table,
+   referenced by `audioId`. Only the export file embeds them (base64, under `assets`).
+   `src/model/media.ts` lists what a project points at (`mediaOf`, `mediaOfRaw` for GC) and
+   `images.collectGarbage()` drops photos and sounds no project uses.
+5. Photo adjustments (grayscale/contrast/brightness) are non-destructive parameters.
+6. The move sequence and the per-limb arrows are **derived** (`src/model/sequence.ts`),
+   never stored.
+7. Sessions and attempts (v3) live in `Project.sessions`, one session per local day
+   (`src/model/log.ts`). A day can hold only a diary note (`setDayNote`, attempts empty). A fall points at the hold (`fellAtNodeId`); its move number is
+   derived from the node, `fellAtMove` is only the fallback if the node is deleted.
+8. Transient UI state (viewport, selection, armed tool) is not part of the document.
+9. Grades are picked from the scale of the style (`src/model/grades.ts`: French for lead,
+   Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
+   are tags that group projects (filters, Explore); `meta.sector` is free text.
+10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
+11. `BetaNode.match` (v8): a matched hold. Hands only: the other hand joins the same hold at move
+    `match` (always > `move`). The node is then in two moves of the sequence and in both hands'
+    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too.
+    There is no "same move" tool: every new node opens the next move, and hand and foot together
+    are set with the move stepper of the item sheet.
+12. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
+    ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
+    in grid cells from the bottom, so extending the sheet keeps them), never stored.
+13. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
+    parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
+    the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
+    position because nothing was listed). The text fields (name, area, crag, sector) stay what is
+    shown and filtered on; a pick only fills them (`pickFields`). [M6] the shared catalog keeps
+    the OSM/OpenBeta ids of what it imports, so these refs map onto it; a project whose first ref
+    is not a route becomes a user-added route under that crag.
+14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
+    two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
+15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
+16. v11: `meta.cover` is the project's picture: `{kind:'photo', imageId, width, height}` (its own small
+    photo, long side ≤ `COVER_SIDE`) or `{kind:'emoji', emoji}`; missing = the drawing of the wall
+    (`ProjectPicture` in `library/Cover.tsx`; the library skips drawing thumbs for covered projects).
+    It is changed only from ⋯ → Change preview (`CoverSheet`); the project form keeps it as it is.
+    `sessions[].voiceNotes` are the voice notes of a diary day (`addVoiceNote`, `deleteVoiceNote` in
+    `log.ts`); a day with only voice notes is kept (`isEmptyDay`). An import whose file lacks a cover
+    photo or a sound drops just that item (`mediaMissing`).
+17. `background.blueprint.rock` (v12, optional, `ROCK_KINDS`): the rock of the route, picked by hand in
+    tools › Background. It tints the paper (`ROCK_PAPER` in `editor/canvas/palette.ts`, light and night,
+    so the halos follow) and adds a faint vector texture under the grid (`rockTexture.ts`: granite
+    speckles, gneiss bands, limestone cracks; the red limestone is Siurana's orange-red with small
+    pockets, the yellow is Céüse with broad soft blue-grey bands slanting from upper left to lower right, with fine striations (`pal.streak`, like Biographie); conglomerate (v13)
+    has outlined pebbles and a few holes; sandy blotches on boulders), drawn at ~10% opacity
+    (`pal.textureOpacity`, streaks a little more). The texture is derived from the project id in tiles of cells from the
+    bottom-left, never stored; only on the blueprint (`rockOf`). The export sheet can leave it out
+    of the shared image (a switch, on by default, not remembered).
+
+## UX rules (crag ergonomics)
+
+- Mobile-first, one hand. Controls are compact, but every interactive target is **≥ 44×44 px**
+  (`min-h-11 min-w-11`, Apple's minimum): smaller visuals get a padded touch area.
+- Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
+- No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
+- Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
+  Per-project actions (diary, edit details, change preview, share image, export backup, duplicate,
+  delete) live in the ⋯ menu
+  of the project card; importing a backup lives in the + of My projects and of Home (the same
+  add sheet: new project or import) and in Profile. Home: the "Continue" card opens the wall or
+  the diary in one tap, and a floating + opens that add sheet. My projects has a search field (`matchesQuery`) above the filters.
+- Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
+  above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
+  opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
+  floating "Show tools" button (preference in `uiState`); a selection always shows it. Play, Fit, the
+  eye and Full screen float on the wall: the eye (`uiStore.drawingsHidden`, transient) hides every
+  hold, arrow and marker to look at the photo, drops the armed tool and the selection, and comes back
+  when a tool is armed. Playback and the attempt log always show the drawing. Full screen
+  (`uiStore.fullscreen`, transient) hides the header and every bar to just look at the wall (the
+  browser's own full screen too where it exists): pinch and pan still work, a tap anywhere only
+  brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
+- Explore and Profile are local until M6: no backend, community and account are announced only.
+  Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
+  offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
+  crag's projects. Friends' pins are announced in the legend until M6.
+- The project form starts with "Where": find a crag/route by name or near the phone. The finder
+  replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
+  and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
+  one request at a time; a source that fails leaves the other's results, and the alert shows the
+  technical reason on a second line. Crags are searched by name worldwide, routes by name only
+  around a known position (otherwise by opening their crag). Offline, the climber types the fields.
+  The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
+- High contrast: solid backgrounds behind controls, no thin grey text on grey.
+- Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
+  the longer it is held, and stops at the ends of the range. A held press is one undo step.
+- Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
+  feet = thick-outlined square, smaller than the hands. A node with a hold type is drawn as its hold symbol
+  (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
+  shape moves to its move-number tag. A 'generic' node is the plain circle or square. Feet use their own
+  simpler, smaller set (`FOOT_GLYPHS`: dots and short lines). Sidepull and gaston are one symbol
+  (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
+  the left, and its tag is a pill with each hand's move in that hand's colour.
+  The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`), and a route
+  can have its own (`Project.limbColors`, v9, set in tools › Colours, "Use the default colours"
+  removes them): the canvas reads them from `canvasPalette(…, project.limbColors)`, CSS reads
+  `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
+  share a colour.
+- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
+  down to 75%; a badge is bigger than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
+  blueprint sheet holds and markers are drawn 20% bigger (`itemBoost`, editor and PNG export alike).
+- Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
+  marker's glyph (`src/ui/markerGlyphs.tsx`: a quickdraw for a clip, pause bars, wind,
+  two bolts chained to a ring for the anchor (chain), an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
+  yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow; rest is
+  sage green, breathing pale blue, the anchor an inverted ink badge, clip and note plain paper. With two falls or more,
+  the highest (latest move, then higher on the wall: `highPointFallId`, derived) is the high point and
+  shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
+  Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,
+  crack = an empty gap between two walls pushed apart by arrows from inside.
+- Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
+  in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
+  blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
+  as `pal` to the canvas layers); the shared PNG export is always the light sheet.
+  Community/private profile and account rows are announced only until M6. These are device
+  preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
+  changing theme, colours or arrows clears the library previews so they are redrawn.
+- Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
+  light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
+  actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux
+  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is red and the crux badge yellow. The system font for everything you read or tap; the serif (`font-serif`)
+  only for titles, big figures and, in italic, the climber's own notes. No handwriting fonts, no
+  all-caps labels.
+- No double-tap gestures (they delay tap-to-place).
+
+## Canvas gesture rules
+
+- 2 pointers → pinch/pan always wins and cancels any pending tap or node drag (the dragged
+  node goes back to where it was).
+- 1 pointer: a move over 8 px of screen distance is a pan, otherwise it is a tap, which
+  fires on pointer **up**.
+- 1 pointer that goes down on the **selected** editable node or marker and moves drags it
+  (`selectedHit`). An unselected item under the finger pans like an empty spot: tap it first.
+  The drag is relative and one drag is one undo step.
+- 1 pointer that goes down within 32 px of an extendable blueprint edge and moves mostly outwards
+  stretches the sheet like a rubber band; releasing after 72 px adds a strip (`extendSheet`)
+  and the view is moved so the existing drawing stays still. Pushing an edge mostly inwards in the
+  same way takes one strip away (`shrinkSheet`), never under the size of a new sheet and only if no
+  hold or marker is on that strip (the strip turns red and stays). Other directions pan.
+- Node hit areas are ≥ 44 px on screen at any zoom (size = base / scale).
+- During a gesture, write the Konva stage transform directly. Commit to the store only on
+  gesture end.
+- The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
+- Playback is a mode of the editor (`uiStore.playback`): the steps come from
+  `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
+  can be edited, a tap on an item jumps to its step, and the view glides only when the
+  current step leaves the screen (`followRect`).
+- Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
+  edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
+- The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
+  and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
+  use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
+  the duration is measured, the recording is saved (not lost) when the page is hidden, and the
+  sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
+  earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
+  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
+  `projects.mutate()`, so the editor flushes its autosave before opening it.
+
+## Persistence
+
+- Autosave is debounced (~400 ms) and flushed on `visibilitychange`/`pagehide`.
+- Call `navigator.storage.persist()` at startup. iOS can evict data of sites that are not
+  installed, so the user-facing backup is the JSON export.
+- Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
+  applied (iOS canvas memory limits).
+
+## Releases
+
+- `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
+  (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
+  `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
+- The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
+- `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
+  Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted
+  to FormSubmit, mailed to `FEEDBACK_TO` (repository variable, injected at build time; empty = no
+  form) with version and device; offline it offers the same text as a mailto.
+
+## Gotchas
+
+- Tailwind v4 theme color names become utilities: never name a color after an existing
+  utility keyword (`left` would turn `text-left` into a color). Use prefixed names (`limb-l`).
+- A service worker needs HTTPS (or localhost). Over plain-HTTP LAN the app runs without
+  offline support and without `crypto.randomUUID` (hence `newId()`).
+
+## Quality gates
+
+Before every commit: `npm run typecheck && npm test && npm run build`. Run
+`npm run e2e` when the UI changes.
+
+## Language
+
+- Everything in the repo is English: code, comments, commit messages, docs for developers,
+  routes, file names, version text. The UI defaults to English.
+- UI strings live only in `src/i18n/`. `en.ts` is the reference shape (`Strings`); `fr.ts`,
+  `es.ts`, `it.ts` must match it (TypeScript and `i18n.test.ts` enforce it). A new string is
+  added to all four, with the climbing jargon of each language (e.g. clip: Rinvio / Dégaine /
+  Chapaje; pumped: Ghisa / Bouteilles / Bombeo; attempts: Tentativi / Essais / Pegues).
+- Read `t.x` at render or call time, never copy a string into a module-level constant: `t` is
+  a live binding that `setLocale` swaps (the app remounts on a language change).
+- Dates use `dateLocale()`. The language is a device preference in localStorage
+  (`chalknotes:locale`), chosen in Profile › Settings from a native select, never part of a project
+  or of the export.
+- E2E tests run in English (the default).
