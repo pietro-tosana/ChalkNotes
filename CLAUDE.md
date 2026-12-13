@@ -91,11 +91,14 @@ tests/e2e/      Playwright specs (mobile viewport)
   a project. My projects has a search field (`matchesQuery`) above the filters.
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
-  opens Layers, Background and Hide. The bar can be folded to a floating "Show tools"
-  button (preference in `uiState`); a selection always shows it. Play, Fit and the eye float on the
-  wall: the eye (`uiStore.drawingsHidden`, transient) hides every hold, arrow and marker to look at
-  the photo, drops the armed tool and the selection, and comes back when a tool is armed. Playback
-  and the attempt log always show the drawing.
+  opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
+  floating "Show tools" button (preference in `uiState`); a selection always shows it. Play, Fit, the
+  eye and Full screen float on the wall: the eye (`uiStore.drawingsHidden`, transient) hides every
+  hold, arrow and marker to look at the photo, drops the armed tool and the selection, and comes back
+  when a tool is armed. Playback and the attempt log always show the drawing. Full screen
+  (`uiStore.fullscreen`, transient) hides the header and every bar to just look at the wall (the
+  browser's own full screen too where it exists): pinch and pan still work, a tap anywhere only
+  brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
   Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
   offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
@@ -116,16 +119,19 @@ tests/e2e/      Playwright specs (mobile viewport)
   (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
   the left, and its tag is a pill with each hand's move in that hand's colour.
   The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`), and a route
-  can have its own (`Project.limbColors`, v9, set in the Background sheet, "Use the default colours"
+  can have its own (`Project.limbColors`, v9, set in tools › Colours, "Use the default colours"
   removes them): the canvas reads them from `canvasPalette(…, project.limbColors)`, CSS reads
   `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
   share a colour.
 - Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
   down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px.
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
-  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, high point with a drop,
-  key for the crux, pencil). The fall badge is black and yellow, so it never looks like a hand colour
-  or another marker; the crux badge is rust. The toolbar strip uses the same glyphs in the same badge.
+  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, an arrow down for a fall,
+  key for the crux, pencil). The fall badge is red, the crux badge is rust. With two falls or more,
+  the highest (latest move, then higher on the wall: `highPointFallId`, derived) is the high point and
+  shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
+  Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,
+  crack = an empty gap between two walls pushed apart by arrows from inside.
 - Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
   in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
@@ -136,7 +142,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux
-  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is black and yellow. The system font for everything you read or tap; the serif (`font-serif`)
+  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is red. The system font for everything you read or tap; the serif (`font-serif`)
   only for titles, big figures and, in italic, the climber's own notes. No handwriting fonts, no
   all-caps labels.
 - No double-tap gestures (they delay tap-to-place).

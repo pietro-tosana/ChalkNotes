@@ -172,6 +172,26 @@ export function deleteMarker(p: Project, id: ID): Project {
   return updateBeta(p, (b) => (b.markers.some((m) => m.id === id) ? { ...b, markers: b.markers.filter((m) => m.id !== id) } : b));
 }
 
+/**
+ * The high point of the route: the highest of its fall markers, drawn as a flag instead of the fall
+ * arrow. Derived, never stored. Highest = the latest move; on the same (or no) move, the one higher
+ * on the wall. A single fall has nothing to be compared with, so it stays a plain fall.
+ */
+export function highPointFallId(beta: Beta): ID | undefined {
+  let best: Marker | undefined;
+  let falls = 0;
+  for (const m of beta.markers) {
+    if (m.layer !== 'crux' || m.kind !== 'fall') continue;
+    falls++;
+    if (!best || higherFall(m, best)) best = m;
+  }
+  return falls >= 2 ? best?.id : undefined;
+}
+
+const fallMove = (m: Marker) => (m.layer === 'crux' ? (m.move ?? 0) : 0);
+const higherFall = (a: Marker, b: Marker) =>
+  fallMove(a) !== fallMove(b) ? fallMove(a) > fallMove(b) : a.pos.y < b.pos.y;
+
 export function setLayer(p: Project, kind: LayerKind, patch: Partial<Omit<Layer, 'kind'>>): Project {
   return updateBeta(p, (b) => {
     const exists = b.layers.some((l) => l.kind === kind);

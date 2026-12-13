@@ -18,9 +18,9 @@ import {
 import { LimbIcon } from './LimbIcon';
 import { MarkerIcon } from '../../../ui/markerGlyphs';
 import { canvasPalette } from '../canvas/palette';
-import { selectedItem } from './selected';
+import { markerName, selectedItem } from './selected';
 
-export type SheetName = 'background' | 'layers' | 'item';
+export type SheetName = 'background' | 'colors' | 'layers' | 'item';
 
 const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 
@@ -78,7 +78,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
                   .filter(Boolean)
                   .join(' · ')
               : [
-                  t.marker[item.marker.kind],
+                  markerName(project, item.marker),
                   item.marker.layer === 'tactics' && item.marker.afterMove && t.item.afterShort(item.marker.afterMove),
                   item.marker.layer === 'crux' && item.marker.move && t.item.moveShort(item.marker.move),
                 ]
@@ -99,9 +99,10 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
       ) : (
         <>
           {toolsOpen && (
-            <div className="grid grid-cols-3 gap-1.5" id="editor-tools">
+            <div className="grid grid-cols-4 gap-1.5" id="editor-tools">
               <ToolButton on={false} onClick={() => onSheet('layers')} icon={<LayersIcon />} label={t.tools.layers} />
               <ToolButton on={false} onClick={() => onSheet('background')} icon={<ImageIcon />} label={t.editor.background} />
+              <ToolButton on={false} onClick={() => onSheet('colors')} icon={<SidesSwatch />} label={t.tools.colors} />
               <ToolButton on={false} onClick={() => hideBar(true)} icon={<ChevronDownIcon />} label={t.tools.hide} />
             </div>
           )}
@@ -162,10 +163,10 @@ function ToolButton({
       aria-pressed={on}
       disabled={disabled}
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[13px] font-semibold disabled:opacity-40 [&>svg]:size-4 [&>svg]:shrink-0 ${on ? 'bg-accent text-on-accent' : 'bg-panel-2 text-fg'}`}
+      className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[12px] leading-tight font-semibold disabled:opacity-40 [&>svg]:size-4 [&>svg]:shrink-0 ${on ? 'bg-accent text-on-accent' : 'bg-panel-2 text-fg'}`}
     >
       {icon}
-      <span className="truncate">{label}</span>
+      <span className="max-w-full truncate">{label}</span>
     </button>
   );
 }
@@ -205,5 +206,15 @@ function MarkerStrip({ beta, active, onPick }: { beta: Beta; active: MarkerKind 
         );
       })}
     </div>
+  );
+}
+
+/** The route's two side colours, as the icon of the Colours tool. */
+function SidesSwatch() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <circle cx="8.5" cy="12" r="6" fill="var(--color-limb-l)" />
+      <circle cx="15.5" cy="12" r="6" fill="var(--color-limb-r)" stroke="var(--color-panel-2)" strokeWidth="1.5" />
+    </svg>
   );
 }

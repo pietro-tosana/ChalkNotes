@@ -6,6 +6,7 @@ import {
   addNode,
   deleteMarker,
   deleteNode,
+  highPointFallId,
   resetLimbColors,
   setLayer,
   setLimbColor,
@@ -75,6 +76,22 @@ describe('edit', () => {
     p = updateNode(p, 'a', { note: '   ' });
     expect(beta(p).nodes[0]?.note).toBeUndefined();
     expect(updateNode(p, 'a', { limb: 'RH' })).toBe(p);
+  });
+
+  it('makes the highest fall the high point', () => {
+    let p = addMarker(base(), 'fall', { x: 0.5, y: 0.8 }, 'f1');
+    // One fall alone is just a fall.
+    expect(highPointFallId(beta(p))).toBeUndefined();
+    p = addMarker(p, 'fall', { x: 0.5, y: 0.4 }, 'f2');
+    p = addMarker(p, 'crux', { x: 0.5, y: 0.1 }, 'c');
+    // No moves: the one higher on the wall.
+    expect(highPointFallId(beta(p))).toBe('f2');
+    // The latest move wins over the position.
+    p = updateMarker(p, 'f1', { move: 5 });
+    p = updateMarker(p, 'f2', { move: 3 });
+    expect(highPointFallId(beta(p))).toBe('f1');
+    p = deleteMarker(p, 'f2');
+    expect(highPointFallId(beta(p))).toBeUndefined();
   });
 
   it('caps notes at 140 characters', () => {

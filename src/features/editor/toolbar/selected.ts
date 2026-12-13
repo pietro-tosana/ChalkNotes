@@ -1,4 +1,5 @@
-import { activeBeta } from '../../../model/edit';
+import { activeBeta, highPointFallId } from '../../../model/edit';
+import { t } from '../../../i18n';
 import type { BetaNode, Marker, Project } from '../../../model/types';
 import type { Selection } from '../../../store/uiStore';
 
@@ -15,3 +16,7 @@ export function selectedItem(project: Project, sel: Selection | null): SelectedI
   const marker = b.markers.find((m) => m.id === sel.id);
   return marker ? { type: 'marker', marker } : null;
 }
+
+/** A marker's name; the highest fall of the route is its high point. */
+export const markerName = (project: Project, marker: Marker) =>
+  marker.id === highPointFallId(activeBeta(project)) ? t.log.highPoint : t.marker[marker.kind];

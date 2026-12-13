@@ -1,5 +1,5 @@
 import { Arrow, Circle, Group, Layer, Path, Rect, Text } from 'react-konva';
-import { isFoot } from '../../../model/edit';
+import { highPointFallId, isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';
 import type { ItemPhase, PlaybackFrame } from '../../../model/playback';
 import { limbStops } from '../../../model/sequence';
@@ -7,7 +7,7 @@ import type { Beta, BetaNode, ID, Limb, Marker } from '../../../model/types';
 import { getPrefs } from '../../../store/prefs';
 import type { Selection } from '../../../store/uiStore';
 import { glyphFor, type GlyphPart } from '../../../ui/holdGlyphs';
-import { MARKER_GLYPHS } from '../../../ui/markerGlyphs';
+import { HIGH_POINT_GLYPH, MARKER_GLYPHS } from '../../../ui/markerGlyphs';
 import { markerFactor, nodeFactor, SIZE, trimSegment } from './items';
 import type { CanvasPalette } from './palette';
 
@@ -46,6 +46,7 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal }:
   const minFont = SIZE.minFont * k;
   // Device preference (Profile › Settings); the editor and the snapshots mount after any change.
   const arrows = getPrefs().arrows;
+  const highId = highPointFallId(beta);
   return (
     <>
       {beta.layers.map((layer) => {
@@ -75,6 +76,7 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal }:
                   <Pin
                     key={m.id}
                     marker={m}
+                    high={m.id === highId}
                     aspectRatio={aspectRatio}
                     k={mk}
                     selected={selection?.id === m.id}
@@ -393,6 +395,7 @@ function Glyph({
  */
 function Pin({
   marker,
+  high,
   aspectRatio,
   k,
   selected,
@@ -400,6 +403,8 @@ function Pin({
   pal,
 }: {
   marker: Marker;
+  /** The highest fall of the route: a flag instead of the arrow. */
+  high: boolean;
   aspectRatio: number;
   k: number;
   selected: boolean;
@@ -408,11 +413,11 @@ function Pin({
 }) {
   const p = toWorld(marker.pos, aspectRatio);
   const lit = phase === 'active';
-  const glyph = MARKER_GLYPHS[marker.kind];
+  const glyph = high ? HIGH_POINT_GLYPH : MARKER_GLYPHS[marker.kind];
   const r = SIZE.markerR * k;
   const cy = -SIZE.markerLift * k;
   const icon = (SIZE.markerR * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
-  const border = lit ? GLOW : marker.kind === 'fall' ? pal.fallRing : pal.ink;
+  const border = lit ? GLOW : pal.ink;
   return (
     <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
       {lit && <Circle y={cy} radius={r + 6 * k} stroke={GLOW} strokeWidth={5 * k} fill="#e8b93a40" shadowColor={GLOW} shadowBlur={14 * k} />}

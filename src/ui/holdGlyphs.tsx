@@ -57,10 +57,11 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M3.5 18 Q12 1.5 20.5 18', width: 2.8 },
     { kind: 'stroke', d: 'M2.5 18.5 H21.5', width: 1.1 },
   ],
+  // Pinch and crack are a pair. Pinch: the hold between two thick sides, squeezed by arrows from outside.
   pinch: [
-    { kind: 'fill', d: 'M9 4 H15 V20 H9 Z', soft: true },
-    { kind: 'stroke', d: 'M9 4 V20 M15 4 V20', width: 2.8 },
-    { kind: 'stroke', d: 'M2.5 12 H6.5 M4.8 9.8 L6.8 12 L4.8 14.2 M21.5 12 H17.5 M19.2 9.8 L17.2 12 L19.2 14.2', width: 1.7 },
+    { kind: 'fill', d: 'M9 4.5 H15 V19.5 H9 Z', soft: true },
+    { kind: 'stroke', d: 'M9 4.5 V19.5 M15 4.5 V19.5', width: 2.8 },
+    { kind: 'stroke', d: 'M1.8 12 H6.3 M4.3 9.6 L6.6 12 L4.3 14.4 M22.2 12 H17.7 M19.7 9.6 L17.4 12 L19.7 14.4', width: 1.8 },
   ],
   // A round cap on a short neck: funghetto, gnocco, patata.
   knob: [
@@ -78,10 +79,11 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M6.5 3.5 H17.5', width: 1.3 },
     { kind: 'stroke', d: 'M12 20.5 V12 M8.8 15 L12 11.6 L15.2 15', width: 1.8 },
   ],
-  // A dark crack in the rock, jagged, between its two lips.
+  // Crack / jam: the opposite of the pinch. An empty gap between two walls of rock, with arrows
+  // from inside pushing out: the hand jams against both sides.
   crack: [
-    { kind: 'fill', d: 'M10.6 3 L13.4 3 L12.6 8 L14.2 13 L13 21 L10.8 21 L11.6 13 L9.9 8 Z' },
-    { kind: 'stroke', d: 'M7.5 4.5 L6.8 9 L8 13.5 L7 19.5 M16.5 4.5 L17.3 9.5 L16 14 L17 19.5', width: 1.2 },
+    { kind: 'stroke', d: 'M3.8 4.5 V19.5 M20.2 4.5 V19.5', width: 2.8 },
+    { kind: 'stroke', d: 'M10.6 12 H6.6 M8.9 9.6 L6.6 12 L8.9 14.4 M13.4 12 H17.4 M15.1 9.6 L17.4 12 L15.1 14.4', width: 1.8 },
   ],
   smear: [
     { kind: 'stroke', d: 'M3 15 Q7.5 11 12 15 T21 15', width: 2.6 },

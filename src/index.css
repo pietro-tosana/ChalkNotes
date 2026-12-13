@@ -113,6 +113,21 @@
   margin-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
+/* A short hint that shows, then fades away (the full screen "tap to come back"). */
+@keyframes fade-out {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@utility fade-out {
+  animation: fade-out 2.8s ease-in forwards;
+}
+
 /* A card: soft white, thin warm border, rounded. */
 @utility card {
   background-color: var(--color-panel);

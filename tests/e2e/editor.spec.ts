@@ -241,7 +241,7 @@ test('the eye hides the whole drawing; arming a limb shows it again', async ({ p
 test('a route can have its own hand colours, and go back to the defaults', async ({ page }) => {
   await openNewProject(page);
   await openTools(page);
-  await page.getByRole('button', { name: 'Background' }).click();
+  await page.getByRole('button', { name: 'Colours', exact: true }).click();
   const colours = page.getByTestId('route-colors');
   const left = colours.getByRole('radiogroup', { name: 'Left hand and foot' });
   await expect(left.getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
@@ -257,7 +257,7 @@ test('a route can have its own hand colours, and go back to the defaults', async
   await page.waitForTimeout(800);
   await page.reload();
   await openTools(page);
-  await page.getByRole('button', { name: 'Background' }).click();
+  await page.getByRole('button', { name: 'Colours', exact: true }).click();
   await expect(left.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
 
   // Taking the other side's colour swaps the two.
@@ -270,4 +270,27 @@ test('a route can have its own hand colours, and go back to the defaults', async
   await expect(colours.getByRole('button', { name: 'Use the default colours' })).toHaveCount(0);
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   expect(await fill()).toBe('rgb(31, 95, 191)'); // blue, the default
+});
+
+test('full screen hides the bars and a tap brings them back without editing', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  const header = page.getByRole('heading', { name: 'Crux test' });
+  const limbs = page.getByRole('group', { name: 'Limb to place' });
+  const before = (await canvas.boundingBox())!.height;
+  await page.getByRole('button', { name: 'Left hand' }).click();
+
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await expect(canvas).toHaveAttribute('data-fullscreen', 'true');
+  await expect(header).toHaveCount(0);
+  await expect(limbs).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fit' })).toHaveCount(0);
+  await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(before);
+
+  // The tap only brings the bars back: the armed hand was dropped, nothing is placed.
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(header).toBeVisible();
+  await expect(limbs).toBeVisible();
+  await expect(canvas).not.toHaveAttribute('data-fullscreen', 'true');
+  await expect(canvas).toHaveAttribute('data-nodes', '0');
 });
