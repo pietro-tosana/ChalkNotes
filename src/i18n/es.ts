@@ -297,7 +297,7 @@ export const es: Strings = {
     sidesHint: 'Bordes de roca dibujados a los lados de la vía. Solo un boceto: no tienen por qué coincidir con la pared real.',
     rock: 'Roca',
     rockHint: 'Un tono suave del papel y una textura apenas visible. Las presas y los símbolos quedan delante.',
-    rocks: { none: 'Ninguna', granite: 'Granito', gneiss: 'Gneis', limestone: 'Caliza gris', limestoneRed: 'Caliza roja', limestoneYellow: 'Caliza amarilla', boulders: 'Bloques' },
+    rocks: { none: 'Ninguna', granite: 'Granito', gneiss: 'Gneis', limestone: 'Caliza gris', limestoneRed: 'Caliza roja', limestoneYellow: 'Caliza amarilla', conglomerate: 'Conglomerado', boulders: 'Bloques' },
     patterns: { grid: 'Cuadrícula', dots: 'Puntos', blank: 'En blanco' },
     pickPhoto: 'Elegir una foto',
     changePhoto: 'Cambiar foto',

@@ -27,6 +27,9 @@ export interface CanvasPalette {
   /** Rock texture on the blueprint (`rockTexture`): its ink and how faint it is drawn. */
   texture: string;
   textureOpacity: number;
+  /** Water streaks on a yellow wall (Céüse): blue-grey bands, a bit stronger than the texture. */
+  streak: string;
+  streakOpacity: number;
 }
 
 /**
@@ -48,6 +51,8 @@ const LIGHT_BASE = {
   markerInk: { clip: '#1f2a3c', rest: '#1f4a33', breath: '#1f2a3c', anchor: '#fdfaf2', fall: '#ffffff', crux: '#1f2a3c', note: '#1f2a3c' },
   texture: '#2b2620',
   textureOpacity: 0.09,
+  streak: '#34598f',
+  streakOpacity: 0.17,
 } as const;
 
 const DARK_BASE = {
@@ -63,6 +68,8 @@ const DARK_BASE = {
   markerInk: { clip: '#ece6db', rest: '#e3f1e6', breath: '#ece6db', anchor: '#1d232b', fall: '#ffffff', crux: '#1d232b', note: '#ece6db' },
   texture: '#ece6db',
   textureOpacity: 0.1,
+  streak: '#8fb0dc',
+  streakOpacity: 0.15,
 } as const;
 
 /**
@@ -74,8 +81,10 @@ export const ROCK_PAPER: Record<RockKind, { light: string; dark: string }> = {
   granite: { light: '#f1f0ec', dark: '#22252a' },
   gneiss: { light: '#efebe3', dark: '#26241f' },
   limestone: { light: '#eef0ef', dark: '#1f2629' },
-  limestoneRed: { light: '#f9e9df', dark: '#2c2324' },
-  limestoneYellow: { light: '#faf1d4', dark: '#2a2720' },
+  // Siurana's orange-red, Céüse's warm yellow, Margalef/Montserrat conglomerate's ochre grey.
+  limestoneRed: { light: '#fbe1d0', dark: '#302220' },
+  limestoneYellow: { light: '#fbefc8', dark: '#2c281d' },
+  conglomerate: { light: '#f2e9dc', dark: '#29251f' },
   boulders: { light: '#f4e9d6', dark: '#29241e' },
 };
 

@@ -303,3 +303,13 @@ describe('migration v11 → v12', () => {
     expect(() => parseProject(basalt)).toThrow();
   });
 });
+
+describe('migration v12 → v13', () => {
+  it('only bumps the version, then accepts the conglomerate rock', () => {
+    const v13 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v12 = { ...JSON.parse(JSON.stringify(v13)), schemaVersion: 12 };
+    expect(parseProject(v12)).toEqual(v13);
+    const rock = { ...v13, background: { ...v13.background, blueprint: { ...v13.background.blueprint, rock: 'conglomerate' } } };
+    expect(parseProject(JSON.parse(JSON.stringify(rock))).background.blueprint.rock).toBe('conglomerate');
+  });
+});

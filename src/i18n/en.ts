@@ -300,7 +300,7 @@ export const en = {
     sidesHint: 'Rock edges drawn on both sides of the route. Just a sketch: they don’t have to match the real wall.',
     rock: 'Rock',
     rockHint: 'A light tint of the paper and a faint texture. Holds and symbols stay in front.',
-    rocks: { none: 'None', granite: 'Granite', gneiss: 'Gneiss', limestone: 'Grey limestone', limestoneRed: 'Red limestone', limestoneYellow: 'Yellow limestone', boulders: 'Boulders' },
+    rocks: { none: 'None', granite: 'Granite', gneiss: 'Gneiss', limestone: 'Grey limestone', limestoneRed: 'Red limestone', limestoneYellow: 'Yellow limestone', conglomerate: 'Conglomerate', boulders: 'Boulders' },
     patterns: { grid: 'Grid', dots: 'Dots', blank: 'Blank' },
     pickPhoto: 'Choose a photo',
     changePhoto: 'Change photo',

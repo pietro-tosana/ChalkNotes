@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 12 as const;
+export const SCHEMA_VERSION = 13 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -162,9 +162,10 @@ export type BlueprintPattern = 'grid' | 'dots' | 'blank';
 
 /**
  * (v12) The rock of the route, drawn on the blueprint as a tint of the paper and a very light
- * texture (granite speckles, gneiss bands, limestone cracks, sandy blotches). Decorative only.
+ * texture (granite speckles, gneiss bands, limestone cracks, the blue-grey streaks of a Céüse-like
+ * yellow wall, conglomerate pebbles, sandy blotches). Decorative only. v13 added 'conglomerate'.
  */
-export const ROCK_KINDS = ['granite', 'gneiss', 'limestone', 'limestoneRed', 'limestoneYellow', 'boulders'] as const;
+export const ROCK_KINDS = ['granite', 'gneiss', 'limestone', 'limestoneRed', 'limestoneYellow', 'conglomerate', 'boulders'] as const;
 export type RockKind = (typeof ROCK_KINDS)[number];
 
 export interface BlueprintStyle {

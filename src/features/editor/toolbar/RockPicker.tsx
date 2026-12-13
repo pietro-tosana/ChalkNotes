@@ -48,23 +48,29 @@ function Swatch({ rock }: { rock: RockKind | undefined }) {
   const { theme } = usePrefs();
   const pal = canvasPalette(theme, undefined, undefined, rock);
   const tex = useMemo(() => rockTexture({ width: W, height: H }, CELL, hashSeed(`swatch-${rock}`), rock), [rock]);
-  const blobs = useMemo(() => {
-    let d = '';
-    const path = {
-      moveTo: (x: number, y: number) => (d += `M${x.toFixed(1)} ${y.toFixed(1)}`),
-      quadraticCurveTo: (cx: number, cy: number, x: number, y: number) =>
-        (d += `Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`),
-      closePath: () => (d += 'Z'),
+  const paths = useMemo(() => {
+    const smooth = (shapes: { x: number; y: number }[][]) => {
+      let d = '';
+      const path = {
+        moveTo: (x: number, y: number) => (d += `M${x.toFixed(1)} ${y.toFixed(1)}`),
+        quadraticCurveTo: (cx: number, cy: number, x: number, y: number) =>
+          (d += `Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`),
+        closePath: () => (d += 'Z'),
+      };
+      for (const b of shapes) traceBlob(path, b);
+      return d;
     };
-    for (const b of tex.blobs) traceBlob(path, b);
-    return d;
+    const polygons = tex.streaks.map((band) => `M${band.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`).join('');
+    return { blobs: smooth(tex.blobs), outlines: smooth(tex.outlines), streaks: polygons };
   }, [tex]);
   const opacity = Math.min(1, pal.textureOpacity * 2.5);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-12 w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <rect width={W} height={H} fill={pal.paper} />
+      {paths.streaks && <path d={paths.streaks} fill={pal.streak} opacity={Math.min(1, pal.streakOpacity * 1.5)} />}
       <g opacity={opacity} fill={pal.texture}>
-        {blobs && <path d={blobs} opacity={0.45} />}
+        {paths.blobs && <path d={paths.blobs} opacity={0.45} />}
+        {paths.outlines && <path d={paths.outlines} fill="none" stroke={pal.texture} strokeWidth={1} />}
         {tex.dots.map((d, i) => (
           <circle key={i} cx={d.x} cy={d.y} r={d.r} />
         ))}
