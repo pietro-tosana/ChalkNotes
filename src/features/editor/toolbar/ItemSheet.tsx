@@ -110,6 +110,8 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
               min={1}
               decreaseLabel={t.item.decrease}
               increaseLabel={t.item.increase}
+              onPressStart={beginBatch}
+              onPressEnd={endBatch}
               onChange={(move) => edit((p) => updateNode(p, item.node.id, { move }))}
             />
             {!isFoot(item.node.limb) && (
@@ -134,6 +136,8 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                     min={item.node.move + 1}
                     decreaseLabel={t.item.decrease}
                     increaseLabel={t.item.increase}
+                    onPressStart={beginBatch}
+                    onPressEnd={endBatch}
                     onChange={(match) => edit((p) => updateNode(p, item.node.id, { match }))}
                   />
                 )}
@@ -150,6 +154,8 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
             minText={t.item.moveNone}
             decreaseLabel={t.item.decrease}
             increaseLabel={t.item.increase}
+            onPressStart={beginBatch}
+            onPressEnd={endBatch}
             onChange={(move) => edit((p) => updateMarker(p, item.marker.id, { move }))}
           />
         )}

@@ -167,14 +167,51 @@ test('pull a sheet edge like a rubber band to add a sheet, and undo it', async (
   await pull(page, { x: s.left + s.width - 4, y: mid.y + mid.height / 2 }, 110, 0);
   await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
 
-  // Moving inwards from an edge just pans.
+  // Pushing the left edge inwards takes 10 empty cells away again: 1000 × 2083.
+  s = await sheetRect(page);
+  await expect(canvas).toHaveAttribute('data-shrinkable', /left/);
+  await pull(page, { x: s.left + 4, y: mid.y + mid.height / 2 }, 100, 0);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
+
+  // Back to the width of a new sheet: moving inwards from that edge just pans.
+  await expect(canvas).not.toHaveAttribute('data-shrinkable', /left/);
   s = await sheetRect(page);
   await pull(page, { x: s.left + 4, y: mid.y + mid.height / 2 }, 100, 0);
-  await expect(canvas).toHaveAttribute('data-ratio', '0.7200');
+  await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+});
+
+test('push an edge back inwards to shorten the sheet, unless something is drawn on the strip', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  await expect(canvas).toHaveAttribute('data-shrinkable', '');
+  let s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height / 2 }, 0, -150);
+  s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height - 4 }, 0, 120);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
+  await expect(canvas).toHaveAttribute('data-shrinkable', 'top bottom');
+
+  // A hold on the new strip keeps it. Lift the sheet so its bottom is above the toolbar.
+  s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 2, y: s.top + s.height / 2 }, 0, -300);
+  s = await sheetRect(page);
+  await page.getByRole('button', { name: 'Right hand' }).click();
+  await page.mouse.click(s.left + s.width / 2, s.top + s.height - 70);
+  await expect(canvas).toHaveAttribute('data-nodes', '1');
+  await pull(page, { x: s.left + s.width / 4, y: s.top + s.height - 4 }, 0, -120);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.4800');
+
+  // Without it, the strip goes and the sheet is back to its first size.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(canvas).toHaveAttribute('data-nodes', '0');
+  s = await sheetRect(page);
+  await pull(page, { x: s.left + s.width / 4, y: s.top + s.height - 4 }, 0, -120);
+  await expect(canvas).toHaveAttribute('data-ratio', '0.7500');
+  await expect(canvas).toHaveAttribute('data-shrinkable', '');
 });
 
 test('a photo sheet has no edges to pull', async ({ page }) => {

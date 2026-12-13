@@ -22,12 +22,13 @@ function run(events: GestureEvent[], start: GestureState = idle) {
   return { state, effects, viewport };
 }
 
-const down = (id: number, x: number, y: number, target?: string, edges?: Side[]): GestureEvent => ({
+const down = (id: number, x: number, y: number, target?: string, edges?: Side[], shrinkEdges?: Side[]): GestureEvent => ({
   type: 'down',
   id,
   p: { x, y },
   target,
   edges,
+  shrinkEdges,
 });
 const move = (id: number, x: number, y: number): GestureEvent => ({ type: 'move', id, p: { x, y } });
 const up = (id: number, x: number, y: number): GestureEvent => ({ type: 'up', id, p: { x, y } });
@@ -154,6 +155,26 @@ describe('gestureMachine: sheet edges', () => {
   it('pushing back past the start clamps the pull to 0', () => {
     const r = run([down(1, 100, 100, undefined, ['top']), move(1, 100, 60), move(1, 100, 130)]);
     expect(r.effects.at(-1)).toEqual({ type: 'stretch', side: 'top', pull: 0 });
+  });
+
+  it('pushing a shrinkable edge inwards stretches it inwards', () => {
+    const r = run([down(1, 100, 500, undefined, ['bottom'], ['bottom']), move(1, 102, 480), move(1, 100, 400), up(1, 100, 380)]);
+    expect(r.effects).toEqual([
+      { type: 'stretch', side: 'bottom', pull: 20, inward: true },
+      { type: 'stretch', side: 'bottom', pull: 100, inward: true },
+      { type: 'stretchEnd', side: 'bottom', pull: 120, inward: true },
+    ]);
+    expect(r.viewport).toEqual(v0);
+  });
+
+  it('an edge that can only shrink still pans outwards', () => {
+    const r = run([down(1, 100, 500, undefined, undefined, ['bottom']), move(1, 100, 530), up(1, 100, 530)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'commit', viewport: { x: 0, y: 30, scale: 1 } });
+  });
+
+  it('a second finger cancels an inward stretch too', () => {
+    const r = run([down(1, 100, 100, undefined, [], ['left']), move(1, 140, 100), down(2, 300, 300)]);
+    expect(r.effects.at(-1)).toEqual({ type: 'stretchCancel', side: 'left', inward: true });
   });
 
   it('a second finger cancels the stretch and pinches', () => {

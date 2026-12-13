@@ -81,7 +81,8 @@ test('find a route by name, crag › sector › route, and keep the link', async
   await expect(page.getByRole('list', { name: 'My projects' }).getByText('Bimbaluna')).toBeVisible();
 
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Home' }).click();
-  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /New project/ }).click();
   await dialog.getByRole('button', { name: 'Find crag or route' }).click();
   const recent = dialog.getByRole('list', { name: 'Your crags' });
   await recent.getByRole('button', { name: 'Open Settore A' }).click();

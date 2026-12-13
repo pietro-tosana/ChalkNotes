@@ -60,6 +60,7 @@ export function FallSheet({ project }: { project: Project }) {
             label={t.log.move}
             value={move}
             min={0}
+            max={lastMove(beta)}
             minText={t.item.moveNone}
             decreaseLabel={t.item.decrease}
             increaseLabel={t.item.increase}

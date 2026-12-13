@@ -8,13 +8,17 @@ import type { ID, Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { Button, IconButton } from '../../ui/Button';
 import { DayBadge } from '../../ui/DayBadge';
-import { BookIcon, ChevronRightIcon, PlusIcon, WallIcon } from '../../ui/icons';
+import { BookIcon, ChevronRightIcon, DownloadIcon, PlusIcon, WallIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { attemptText, dayLabel } from '../editor/diary/summary';
+import { startImport } from '../library/LibrarySheets';
 import { GradeChip, metaLine, MoreButton, progressOf, ProgressBar, SentChip, Thumb } from '../library/ProjectCard';
 
-/** Home: what to pick up again (one tap to the wall or the diary), this month's numbers and the latest days. */
+/**
+ * Home: what to pick up again (one tap to the wall or the diary), this month's numbers and the latest days.
+ * Its floating + opens the same add sheet as the + of My projects (new project or import a backup).
+ */
 export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, string> }) {
   const name = useLiveQuery(() => uiState.getProfileName(), []);
   const openSheet = useLibraryUi((s) => s.openSheet);
@@ -43,6 +47,10 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
             <Button variant="primary" block onClick={() => openSheet({ mode: 'create' })}>
               <PlusIcon />
               {t.library.newProject}
+            </Button>
+            <Button block onClick={startImport}>
+              <DownloadIcon />
+              {t.io.import}
             </Button>
           </div>
         )}
@@ -94,8 +102,8 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
 
       {list.length > 0 && (
         <IconButton
-          label={t.library.newProject}
-          onClick={() => openSheet({ mode: 'create' })}
+          label={t.library.add}
+          onClick={() => openSheet({ mode: 'add' })}
           className="fixed right-4 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+4.5rem)] z-10 size-14! rounded-2xl bg-accent text-on-accent! shadow-[0_4px_12px_rgb(47_93_70/0.35)] active:brightness-90 [&>svg]:size-7!"
         >
           <PlusIcon />

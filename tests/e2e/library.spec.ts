@@ -96,7 +96,10 @@ test('grade from the scale of the style, area and crag as tags', async ({ page }
   await createProject(page, 'Bimbaluna', '7b+');
   await page.getByRole('button', { name: 'Back' }).click();
 
-  await page.getByRole('button', { name: 'New project' }).click();
+  // The + of Home opens the same sheet as the + of My projects: new project or import.
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Add a project' }).getByRole('button', { name: /Import/ })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: /New project/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Route / boulder name').fill('Le Toit');
   // Boulder (the default) uses the Fontainebleau scale.

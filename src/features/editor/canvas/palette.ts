@@ -26,7 +26,11 @@ export interface CanvasPalette {
   right: string;
 }
 
-/** Falls are a plain red badge; the crux (a key) takes the rust of the design. */
+/**
+ * Falls are a plain red badge; the crux (a key) is signal yellow with dark ink so it is seen
+ * at a glance, far from the fall's red. Notes are plain paper like the other tactics, so no
+ * other badge is yellow.
+ */
 const LIGHT_BASE = {
   paper: '#fdfaf2',
   minor: '#dbe3ee',
@@ -36,8 +40,8 @@ const LIGHT_BASE = {
   hatch: '#b8ae9c',
   ink: '#1f2a3c',
   veil: '#fdfaf299',
-  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#d1242f', crux: '#b5532a', note: '#f1d27a' },
-  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffffff', crux: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#d1242f', crux: '#ffc61a', note: '#fdfaf2' },
+  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffffff', crux: '#1f2a3c', note: '#1f2a3c' },
 } as const;
 
 const DARK_BASE = {
@@ -49,8 +53,8 @@ const DARK_BASE = {
   hatch: '#4b5158',
   ink: '#ece6db',
   veil: '#1d232b99',
-  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#e5484d', crux: '#d0683c', note: '#f1d27a' },
-  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffffff', crux: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#e5484d', crux: '#ffcc33', note: '#2b333d' },
+  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffffff', crux: '#1d232b', note: '#ece6db' },
 } as const;
 
 /** `colors`: the route's own side colours (`Project.limbColors`); missing = the device defaults. */
