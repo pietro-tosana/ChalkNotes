@@ -64,9 +64,17 @@ export const RedoIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3" />
   </svg>
 );
+/** Fit: the whole wall framed in view. */
 export const FitIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
-    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    <path d="M4 8V4h4M16 4h4v4M4 16v4h4M20 16v4h-4" />
+    <rect x="8.5" y="8.5" width="7" height="7" rx="1" />
+  </svg>
+);
+/** Full screen: arrows out to the corners. */
+export const FullscreenIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />
   </svg>
 );
 export const ImageIcon = (p: SVGProps<SVGSVGElement>) => (

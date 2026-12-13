@@ -9,7 +9,7 @@ import { redo, undo, useDocument } from '../../store/documentStore';
 import { sideColor } from '../../store/prefs';
 import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
-import { BackIcon, BookIcon, EyeIcon, EyeOffIcon, FitIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
+import { BackIcon, BookIcon, EyeIcon, EyeOffIcon, FitIcon, FullscreenIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
 import { uiState } from '../../db/uiState';
 import { activeBeta } from '../../model/edit';
 import { playbackSteps } from '../../model/playback';
@@ -18,6 +18,7 @@ import { GradeChip, metaLine } from '../library/ProjectCard';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
+import { ColorsSheet } from './toolbar/ColorsSheet';
 import { EditorToolbar, hideBar, type SheetName } from './toolbar/EditorToolbar';
 import { ItemSheet } from './toolbar/ItemSheet';
 import { LayersSheet } from './toolbar/LayersSheet';
@@ -43,10 +44,14 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const startPlayback = useUi((s) => s.startPlayback);
   const drawingsHidden = useUi((s) => s.drawingsHidden);
   const setDrawingsHidden = useUi((s) => s.setDrawingsHidden);
+  const fullscreen = useUi((s) => s.fullscreen);
+  const setFullscreen = useUi((s) => s.setFullscreen);
   const close = () => setSheet(null);
   const canPlay = !!project && playbackSteps(activeBeta(project)).length > 0;
   // A selected item always shows its actions, even with the bar folded away.
   const showBar = !barHidden || selected;
+
+  useFullscreen(fullscreen);
 
   useEffect(() => {
     void uiState.getBarHidden().then((hidden) => useUi.getState().setBarHidden(hidden));
@@ -110,38 +115,40 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
 
   return (
     <div className="flex h-full flex-col" style={colorVars}>
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1.5 pl-1">
-        <IconButton label={t.editor.back} onClick={() => void leave()}>
-          <BackIcon />
-        </IconButton>
-        <div className="min-w-0 flex-1">
+      {!fullscreen && (
+        <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1.5 pl-1">
+          <IconButton label={t.editor.back} onClick={() => void leave()}>
+            <BackIcon />
+          </IconButton>
+          <div className="min-w-0 flex-1">
+            {project && (
+              <>
+                <h1 className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-serif text-[20px] leading-tight font-semibold">{project.meta.name}</span>
+                  <GradeChip grade={project.meta.grade} />
+                </h1>
+                <p className="truncate text-[13px] text-muted">{metaLine(project)}</p>
+              </>
+            )}
+          </div>
           {project && (
             <>
-              <h1 className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-serif text-[20px] leading-tight font-semibold">{project.meta.name}</span>
-                <GradeChip grade={project.meta.grade} />
-              </h1>
-              <p className="truncate text-[13px] text-muted">{metaLine(project)}</p>
+              <IconButton label={t.editor.undo} disabled={!canUndo || playing} className="disabled:opacity-35" onClick={undo}>
+                <UndoIcon />
+              </IconButton>
+              <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
+                <RedoIcon />
+              </IconButton>
+              <IconButton label={t.log.open} onClick={() => void openJournal(project.id)}>
+                <BookIcon />
+              </IconButton>
+              <IconButton label={t.io.export} onClick={() => setSheet('export')}>
+                <ShareIcon />
+              </IconButton>
             </>
           )}
-        </div>
-        {project && (
-          <>
-            <IconButton label={t.editor.undo} disabled={!canUndo || playing} className="disabled:opacity-35" onClick={undo}>
-              <UndoIcon />
-            </IconButton>
-            <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
-              <RedoIcon />
-            </IconButton>
-            <IconButton label={t.log.open} onClick={() => void openJournal(project.id)}>
-              <BookIcon />
-            </IconButton>
-            <IconButton label={t.io.export} onClick={() => setSheet('export')}>
-              <ShareIcon />
-            </IconButton>
-          </>
-        )}
-      </header>
+        </header>
+      )}
 
       {saveError && (
         <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-page">
@@ -154,7 +161,16 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
         )}
         {state === 'ready' && project && <EditorCanvas project={project} />}
-        {state === 'ready' && project && !playing && !logging && (
+        {state === 'ready' && project && fullscreen && (
+          <p
+            key="fullscreen-hint"
+            role="status"
+            className="fade-out pointer-events-none absolute top-[max(env(safe-area-inset-top),0.75rem)] left-1/2 -translate-x-1/2 rounded-full bg-fg/85 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-page shadow-md"
+          >
+            {t.editor.fullscreenHint}
+          </p>
+        )}
+        {state === 'ready' && project && !playing && !logging && !fullscreen && (
           <>
             <div className="absolute top-2 right-2 flex flex-col gap-2">
               <IconButton
@@ -177,6 +193,13 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               >
                 {drawingsHidden ? <EyeOffIcon /> : <EyeIcon />}
               </IconButton>
+              <IconButton
+                label={t.editor.fullscreen}
+                onClick={() => setFullscreen(true)}
+                className="size-12! rounded-full border border-line bg-panel/95 shadow-sm"
+              >
+                <FullscreenIcon />
+              </IconButton>
             </div>
             {!showBar && (
               <button
@@ -194,7 +217,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
 
       {state === 'ready' && project && (
         <>
-          {playing ? (
+          {fullscreen ? null : playing ? (
             <PlaybackBar project={project} />
           ) : logging ? (
             <DiaryBar project={project} />
@@ -203,6 +226,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           )}
           <FallSheet project={project} />
           <BackgroundSheet open={sheet === 'background'} onClose={close} project={project} />
+          <ColorsSheet open={sheet === 'colors'} onClose={close} project={project} />
           <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
           <ItemSheet open={sheet === 'item'} onClose={close} project={project} />
           <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
@@ -210,4 +234,30 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
       )}
     </div>
   );
+}
+
+/**
+ * Full screen also asks the browser to hide its own bars where it can (Android, desktop; not iOS
+ * Safari, where the app's bars still go away). Leaving the browser's full screen (back, Esc)
+ * brings the app's bars back too.
+ */
+function useFullscreen(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {});
+    const onChange = () => {
+      if (!document.fullscreenElement) useUi.getState().setFullscreen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') useUi.getState().setFullscreen(false);
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      window.removeEventListener('keydown', onKey);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, [on]);
 }

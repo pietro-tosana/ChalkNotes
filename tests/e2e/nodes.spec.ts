@@ -206,3 +206,22 @@ test('markers and layers', async ({ page }) => {
   await expect(strip.getByRole('button', { name: 'Clip' })).toBeDisabled();
   await expect(strip.getByRole('button', { name: 'Fall' })).toBeEnabled();
 });
+
+test('the highest of the falls is the high point', async ({ page }) => {
+  const { canvas, tap } = await openNewProject(page);
+  const strip = page.getByTestId('marker-strip');
+  await strip.getByRole('button', { name: 'Fall' }).click();
+  await tap(0.5, 0.75);
+  // One fall alone is just a fall.
+  await expect(inspector(page)).toContainText('Fall');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await tap(0.5, 0.35);
+  await expect(canvas).toHaveAttribute('data-markers', '2');
+  await expect(inspector(page)).toContainText('High point');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await strip.getByRole('button', { name: 'Fall' }).click(); // disarm
+  await tap(0.5, 0.75 - 0.03);
+  await expect(inspector(page)).toContainText('Fall');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('dialog')).toContainText('high point');
+});

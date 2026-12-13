@@ -74,6 +74,7 @@ export function EditorCanvas({ project }: { project: Project }) {
   const limbColors = project.limbColors;
   const pal = useMemo(() => canvasPalette(undefined, undefined, limbColors), [limbColors]);
   const diary = useUi((s) => s.diary);
+  const fullscreen = useUi((s) => s.fullscreen);
   // The eye on the wall hides the drawing while editing; playback and the log always show it.
   const drawingsHidden = useUi((s) => s.drawingsHidden) && !playback && !diary;
   const sides = playback || diary ? [] : extendableSides(project);
@@ -87,8 +88,13 @@ export function EditorCanvas({ project }: { project: Project }) {
 
   useLayoutEffect(() => {
     const el = containerRef.current!;
+    let top: number | null = null;
     const measure = () => {
       const r = el.getBoundingClientRect();
+      // The header hides or comes back (full screen): move the view so the wall stays still on screen.
+      const v = useUi.getState().viewport;
+      if (top !== null && r.top !== top && v) useUi.getState().setViewport({ ...v, y: v.y + top - r.top });
+      top = r.top;
       setSize((s) => (s && s.width === r.width && s.height === r.height ? s : { width: r.width, height: r.height }));
     };
     measure();
@@ -313,6 +319,8 @@ export function EditorCanvas({ project }: { project: Project }) {
       if (ui.diary.step === 'pick' && hit?.type === 'node') ui.setDiary({ step: 'details', nodeId: hit.id });
       return;
     }
+    // Full screen is for looking: a tap anywhere only brings the bars back.
+    if (ui.fullscreen) return ui.setFullscreen(false);
     if (ui.drawingsHidden && !ui.playback) return; // nothing to tap on: the drawing is hidden
     if (ui.playback) {
       // Playback edits nothing: a tap on a played item jumps to its step and pauses there.
@@ -417,6 +425,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-playback={playIndex ?? undefined}
       data-diary={diary?.step}
       data-drawings={drawingsHidden ? 'hidden' : 'shown'}
+      data-fullscreen={fullscreen || undefined}
       className="relative h-full w-full touch-none overflow-hidden select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

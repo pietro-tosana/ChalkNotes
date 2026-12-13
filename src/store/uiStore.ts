@@ -43,6 +43,12 @@ interface UiState {
    * Only while editing: playback and the attempt log always show the drawing.
    */
   drawingsHidden: boolean;
+  /**
+   * Full screen: only the wall, no header and no bars, to look at it. Pinch and pan still move the
+   * view; a tap anywhere brings the bars back. Drops the armed tool and the selection.
+   */
+  fullscreen: boolean;
+  setFullscreen: (v: boolean) => void;
   /** Day the attempt log writes to ("YYYY-MM-DD"); null = today. Back to today when the log closes. */
   diaryDay: string | null;
   setDrawingsHidden: (v: boolean) => void;
@@ -79,7 +85,9 @@ export const useUi = create<UiState>()((set) => ({
   toolsOpen: false,
   barHidden: false,
   drawingsHidden: false,
+  fullscreen: false,
   diaryDay: null,
+  setFullscreen: (fullscreen) => set(fullscreen ? { fullscreen, tool: null, selection: null } : { fullscreen }),
   // Hiding the drawing drops the armed tool and the selection (nothing to place or drag unseen).
   setDrawingsHidden: (drawingsHidden) => set(drawingsHidden ? { drawingsHidden, tool: null, selection: null } : { drawingsHidden }),
   setDiaryDay: (diaryDay) => set({ diaryDay }),
@@ -116,6 +124,7 @@ export const useUi = create<UiState>()((set) => ({
       diary: null,
       toolsOpen: false,
       drawingsHidden: false,
+      fullscreen: false,
       diaryDay: null,
     }),
 }));

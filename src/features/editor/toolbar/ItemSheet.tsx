@@ -10,7 +10,7 @@ import { TrashIcon } from '../../../ui/icons';
 import { Stepper } from '../../../ui/Stepper';
 import { HoldGlyph } from '../../../ui/holdGlyphs';
 import { LimbIcon } from './LimbIcon';
-import { selectedItem } from './selected';
+import { markerName, selectedItem } from './selected';
 
 const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 
@@ -40,7 +40,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
       ? edit((p) => updateNode(p, item.node.id, { note: value }))
       : edit((p) => updateMarker(p, item.marker.id, { note: value }));
 
-  const title = item.type === 'node' ? t.limb[item.node.limb] : t.marker[item.marker.kind];
+  const title = item.type === 'node' ? t.limb[item.node.limb] : markerName(project, item.marker);
 
   return (
     <BottomSheet
@@ -153,6 +153,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
             onChange={(move) => edit((p) => updateMarker(p, item.marker.id, { move }))}
           />
         )}
+        {item.type === 'marker' && item.marker.kind === 'fall' && <p className="-mt-3 text-sm text-muted">{t.item.highPointHint}</p>}
 
         <label className="flex flex-col gap-1">
           <span className="flex justify-between text-[13px] font-semibold text-muted">
