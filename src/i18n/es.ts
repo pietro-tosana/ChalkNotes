@@ -228,6 +228,7 @@ export const es: Strings = {
     clip: 'Chapaje',
     rest: 'Reposo',
     breath: 'Respirar',
+    anchor: 'Reunión',
     fall: 'Caída',
     note: 'Nota',
     crux: 'Paso clave',
@@ -239,7 +240,7 @@ export const es: Strings = {
   } satisfies Record<LayerKind, string>,
   layerHint: {
     movement: 'Manos, pies, números y flechas',
-    tactics: 'Chapajes, reposos y respiración',
+    tactics: 'Chapajes, reposos, respiración y reunión',
     crux: 'Puntos de caída, paso clave y notas técnicas',
   } satisfies Record<LayerKind, string>,
   tools: {

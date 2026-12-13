@@ -46,7 +46,7 @@ export const isFoot = (limb: Limb) => limb === 'LF' || limb === 'RF';
 export const holdsFor = (limb: Limb) => (isFoot(limb) ? FOOT_HOLDS : HAND_HOLDS);
 
 export type MarkerKind = TacticalKind | CruxKind;
-export const TACTICAL_KINDS: readonly TacticalKind[] = ['clip', 'rest', 'breath'];
+export const TACTICAL_KINDS: readonly TacticalKind[] = ['clip', 'rest', 'breath', 'anchor'];
 export const CRUX_KINDS: readonly CruxKind[] = ['fall', 'crux', 'note'];
 export const layerOfMarker = (kind: MarkerKind): 'tactics' | 'crux' =>
   (TACTICAL_KINDS as readonly string[]).includes(kind) ? 'tactics' : 'crux';

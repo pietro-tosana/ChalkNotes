@@ -171,7 +171,7 @@ test('markers and layers', async ({ page }) => {
   const { canvas, tap } = await openNewProject(page);
   // Every marker is in the strip, with its name; the strip scrolls sideways to the last one.
   const strip = page.getByTestId('marker-strip');
-  for (const name of ['Clip', 'Rest', 'Breathe', 'Fall', 'Crux', 'Note']) await expect(strip.getByRole('button', { name })).toBeAttached();
+  for (const name of ['Clip', 'Rest', 'Breathe', 'Chain', 'Fall', 'Crux', 'Note']) await expect(strip.getByRole('button', { name })).toBeAttached();
   await strip.getByRole('button', { name: 'Note' }).scrollIntoViewIfNeeded();
   await expect(strip.getByRole('button', { name: 'Note' })).toBeInViewport();
   await strip.getByRole('button', { name: 'Clip' }).click();
@@ -182,6 +182,15 @@ test('markers and layers', async ({ page }) => {
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Clip' }).click(); // disarm
   await expect(strip).toBeVisible();
+
+  // The chain at the top is a tactic, like a clip.
+  await strip.getByRole('button', { name: 'Chain' }).click();
+  await tap(0.5, 0.12);
+  await expect(canvas).toHaveAttribute('data-markers', '2');
+  await expect(inspector(page)).toContainText('Chain');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(canvas).toHaveAttribute('data-markers', '1');
+  await strip.getByRole('button', { name: 'Chain' }).click(); // disarm
 
   // The crux marker (a key) lands on the crux layer.
   await strip.getByRole('button', { name: 'Crux' }).click();

@@ -103,7 +103,7 @@ const markerSchema = z.discriminatedUnion('layer', [
   z.object({
     ...markerBase,
     layer: z.literal('tactics'),
-    kind: z.enum(['clip', 'rest', 'breath']),
+    kind: z.enum(['clip', 'rest', 'breath', 'anchor']),
     afterMove: moveNumber.optional(),
   }),
   z.object({
