@@ -66,9 +66,14 @@ export function playbackFrame(beta: Beta, steps: SequenceStep[], index: number):
   const phase = new Map<ID, ItemPhase>();
   const movePhase = new Map<number, ItemPhase>();
   let move = 0;
+  // A matched hold is in two steps: it takes the brightest phase of the two (active > done > future).
+  const rank: Record<ItemPhase, number> = { future: 0, done: 1, active: 2 };
   steps.forEach((s, i) => {
     const p: ItemPhase = i < index ? 'done' : i === index ? 'active' : 'future';
-    for (const id of stepItemIds(s)) phase.set(id, p);
+    for (const id of stepItemIds(s)) {
+      const was = phase.get(id);
+      if (!was || rank[p] > rank[was]) phase.set(id, p);
+    }
     if (s.kind === 'move') {
       movePhase.set(s.move, p);
       if (i <= index) move = s.move;

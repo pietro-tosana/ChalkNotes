@@ -30,8 +30,6 @@ interface UiState {
   saveError: boolean;
   tool: Tool | null;
   selection: Selection | null;
-  /** One-shot: the next node shares the last move number (hand and foot together). */
-  sameMove: boolean;
   playback: Playback | null;
   diary: Diary | null;
   /** Kept when playback stops, for the next one. */
@@ -47,7 +45,6 @@ interface UiState {
   setSaveError: (v: boolean) => void;
   setTool: (tool: Tool | null) => void;
   select: (s: Selection | null) => void;
-  setSameMove: (v: boolean) => void;
   /** Enters playback from the first step (clears tool and selection), or leaves it with null. */
   startPlayback: () => void;
   stopPlayback: () => void;
@@ -67,7 +64,6 @@ export const useUi = create<UiState>()((set) => ({
   saveError: false,
   tool: null,
   selection: null,
-  sameMove: false,
   playback: null,
   diary: null,
   speed: 'normal',
@@ -80,16 +76,15 @@ export const useUi = create<UiState>()((set) => ({
   setSaveError: (saveError) => set({ saveError }),
   setTool: (tool) => set({ tool }),
   select: (selection) => set({ selection }),
-  setSameMove: (sameMove) => set({ sameMove }),
   startPlayback: () =>
-    set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null, sameMove: false }),
+    set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null }),
   stopPlayback: () => set({ playback: null }),
   setPlayback: (playback) => set({ playback }),
   setSpeed: (speed) => set({ speed }),
   setDiary: (diary) =>
     set((s) =>
       diary && !s.diary
-        ? { diary, playback: null, tool: null, selection: null, sameMove: false }
+        ? { diary, playback: null, tool: null, selection: null }
         : { diary, selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null },
     ),
   reset: () =>
@@ -98,7 +93,6 @@ export const useUi = create<UiState>()((set) => ({
       saveError: false,
       tool: null,
       selection: null,
-      sameMove: false,
       playback: null,
       diary: null,
       toolsOpen: false,

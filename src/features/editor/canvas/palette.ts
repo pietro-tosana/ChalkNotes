@@ -21,6 +21,8 @@ export interface CanvasPalette {
   veil: string;
   markerFill: Record<Marker['kind'], string>;
   markerInk: Record<Marker['kind'], string>;
+  /** Border of the fall badge: black and yellow, unlike any hand colour or other marker. */
+  fallRing: string;
   /** The two sides' colours. */
   left: string;
   right: string;
@@ -35,8 +37,9 @@ const LIGHT_BASE = {
   hatch: '#b8ae9c',
   ink: '#1f2a3c',
   veil: '#fdfaf299',
-  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#b5532a', note: '#f1d27a' },
-  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#fdfaf2', rest: '#fdfaf2', breath: '#dbe8f7', fall: '#16191f', note: '#f1d27a' },
+  markerInk: { clip: '#1f2a3c', rest: '#1f2a3c', breath: '#1f2a3c', fall: '#ffd43b', note: '#1f2a3c' },
+  fallRing: '#16191f',
 } as const;
 
 const DARK_BASE = {
@@ -48,8 +51,9 @@ const DARK_BASE = {
   hatch: '#4b5158',
   ink: '#ece6db',
   veil: '#1d232b99',
-  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#d0683c', note: '#f1d27a' },
-  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffffff', note: '#1f2a3c' },
+  markerFill: { clip: '#2b333d', rest: '#2b333d', breath: '#28405e', fall: '#0e1014', note: '#f1d27a' },
+  markerInk: { clip: '#ece6db', rest: '#ece6db', breath: '#ece6db', fall: '#ffd43b', note: '#1f2a3c' },
+  fallRing: '#ffd43b',
 } as const;
 
 export function canvasPalette(theme: Theme = getPrefs().theme, prefs: Prefs = getPrefs()): CanvasPalette {

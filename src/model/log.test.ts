@@ -12,9 +12,9 @@ const nextDay = new Date(2026, 11, 12, 10, 0);
 
 function wall(): Project {
   let p = newProject({ name: 'A', style: 'lead' });
-  p = addNode(p, 'LH', { x: 0.2, y: 0.8 }, false, 'a');
-  p = addNode(p, 'RH', { x: 0.5, y: 0.5 }, false, 'b');
-  p = addNode(p, 'LH', { x: 0.4, y: 0.2 }, false, 'c');
+  p = addNode(p, 'LH', { x: 0.2, y: 0.8 }, 'a');
+  p = addNode(p, 'RH', { x: 0.5, y: 0.5 }, 'b');
+  p = addNode(p, 'LH', { x: 0.4, y: 0.2 }, 'c');
   return p;
 }
 const fall = (p: Project, nodeId: string, move: number) => ({

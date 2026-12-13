@@ -1,9 +1,12 @@
-import type { HoldType } from '../model/types';
+import type { HoldType, Limb } from '../model/types';
 
 /**
  * Hold symbols, drawn in a 24×24 box like the sketches of a climbing topo.
  * One rule: the thick line is the edge you hold (crimp flat, sidepull upright,
  * undercling facing down). Sloper is a dome, pockets are dark holes (dots = fingers).
+ *
+ * Feet have their own, simpler set (`FOOT_GLYPHS`): dots and short lines, drawn smaller
+ * than the hands. Sidepull and gaston are one symbol, mirrored by hand (`glyphFor`).
  *
  * The same primitives feed the SVG icons (sheets, legend) and the Konva canvas, so a
  * hold looks the same everywhere. 'generic' has no glyph: it stays a dot or a square.
@@ -24,6 +27,17 @@ const pocket = (dots: number[]): GlyphPart[] => [
   ...dots.map((cx) => ({ kind: 'dot' as const, cx, cy: 12.5, r: 1.9 })),
 ];
 
+/**
+ * A vertical edge facing left (thick line on the left, the body of the hold on the right).
+ * That is a left-hand sidepull (edge away from the body) and a right-hand gaston (edge towards
+ * the body, pushed outwards); mirrored, it is the right-hand sidepull and the left-hand gaston.
+ */
+const VERTICAL_EDGE: GlyphPart[] = [
+  { kind: 'stroke', d: 'M8 4 V20', width: 3.2 },
+  { kind: 'stroke', d: 'M12.5 6.5 V17.5', width: 1.3 },
+  { kind: 'stroke', d: 'M16 9 V15', width: 1.1 },
+];
+
 export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
   jug: [
     { kind: 'stroke', d: 'M4 5.5 Q4 19.5 12 19.5 Q20 19.5 20 5.5', width: 3.4 },
@@ -34,6 +48,11 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M6.5 14.5 H17.5', width: 1.3 },
     { kind: 'stroke', d: 'M9 18 H15', width: 1.1 },
   ],
+  // A short edge, and only one line of hold under it.
+  microcrimp: [
+    { kind: 'stroke', d: 'M7.5 11 H16.5', width: 2.4 },
+    { kind: 'stroke', d: 'M10 14.5 H14', width: 1.1 },
+  ],
   sloper: [
     { kind: 'stroke', d: 'M3.5 18 Q12 1.5 20.5 18', width: 2.8 },
     { kind: 'stroke', d: 'M2.5 18.5 H21.5', width: 1.1 },
@@ -43,18 +62,26 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M9 4 V20 M15 4 V20', width: 2.8 },
     { kind: 'stroke', d: 'M2.5 12 H6.5 M4.8 9.8 L6.8 12 L4.8 14.2 M21.5 12 H17.5 M19.2 9.8 L17.2 12 L19.2 14.2', width: 1.7 },
   ],
+  // A round cap on a short neck: funghetto, gnocco, patata.
+  knob: [
+    { kind: 'fill', d: 'M4.5 12.5 Q4.5 4 12 4 Q19.5 4 19.5 12.5 Z', soft: true },
+    { kind: 'stroke', d: 'M4.5 12.5 Q4.5 4 12 4 Q19.5 4 19.5 12.5 Z', width: 2.6 },
+    { kind: 'stroke', d: 'M9.5 12.5 V17 Q12 20 14.5 17 V12.5', width: 1.6 },
+  ],
   pocket: pocket([]),
   'two-finger-pocket': pocket([9.3, 14.7]),
   'three-finger-pocket': pocket([7.6, 12, 16.4]),
-  sidepull: [
-    { kind: 'stroke', d: 'M10 4 V20', width: 3.2 },
-    { kind: 'stroke', d: 'M14.5 6.5 V17.5', width: 1.3 },
-    { kind: 'stroke', d: 'M18 9 V15', width: 1.1 },
-  ],
+  sidepull: VERTICAL_EDGE,
+  gaston: VERTICAL_EDGE,
   undercling: [
     { kind: 'stroke', d: 'M4 7 H20', width: 3.2 },
     { kind: 'stroke', d: 'M6.5 3.5 H17.5', width: 1.3 },
     { kind: 'stroke', d: 'M12 20.5 V12 M8.8 15 L12 11.6 L15.2 15', width: 1.8 },
+  ],
+  // A dark crack in the rock, jagged, between its two lips.
+  crack: [
+    { kind: 'fill', d: 'M10.6 3 L13.4 3 L12.6 8 L14.2 13 L13 21 L10.8 21 L11.6 13 L9.9 8 Z' },
+    { kind: 'stroke', d: 'M7.5 4.5 L6.8 9 L8 13.5 L7 19.5 M16.5 4.5 L17.3 9.5 L16 14 L17 19.5', width: 1.2 },
   ],
   smear: [
     { kind: 'stroke', d: 'M3 15 Q7.5 11 12 15 T21 15', width: 2.6 },
@@ -71,35 +98,73 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
   ],
 };
 
-export const glyphOf = (hold: HoldType): GlyphPart[] | null => (hold === 'generic' ? null : HOLD_GLYPHS[hold]);
+/**
+ * Foot holds: simple marks, smaller than the hands' symbols, so a wall reads hands first.
+ * A dot is something you stand on, a line an edge, a wave a smear, a hook a hook.
+ */
+type FootHold = 'jug' | 'crimp' | 'microcrimp' | 'knob' | 'smear' | 'pocket' | 'heel-hook' | 'toe-hook';
+
+export const FOOT_GLYPHS: Record<FootHold, GlyphPart[]> = {
+  jug: [{ kind: 'stroke', d: 'M6 8.5 Q6 16 12 16 Q18 16 18 8.5', width: 3.6 }],
+  crimp: [{ kind: 'stroke', d: 'M5 12 H19', width: 3.8 }],
+  microcrimp: [{ kind: 'stroke', d: 'M8.5 12 H15.5', width: 2.6 }],
+  knob: [{ kind: 'fill', d: ellipse(12, 12, 5.5, 5.5) }],
+  smear: [{ kind: 'stroke', d: 'M4 12.5 Q8 8.5 12 12.5 T20 12.5', width: 3.2 }],
+  pocket: [
+    { kind: 'fill', d: ellipse(12, 12, 6, 4.6) },
+    { kind: 'dot', cx: 12, cy: 12, r: 1.8 },
+  ],
+  'heel-hook': [{ kind: 'stroke', d: 'M8 4.5 V12 Q8 17.5 13.5 17.5 H18.5', width: 3.4 }],
+  'toe-hook': [{ kind: 'stroke', d: 'M5.5 17.5 V13 Q5.5 7.5 11 7.5 H18.5', width: 3.4 }],
+};
+
+const isFootLimb = (limb: Limb) => limb === 'LF' || limb === 'RF';
+
+/** The symbol of a hold for a limb (feet: the simple set), and whether to draw it mirrored. */
+export function glyphFor(hold: HoldType, limb: Limb): { parts: GlyphPart[]; mirror: boolean } | null {
+  if (hold === 'generic') return null;
+  if (isFootLimb(limb)) {
+    const foot = FOOT_GLYPHS[hold as FootHold];
+    if (foot) return { parts: foot, mirror: false };
+  }
+  const mirror = (hold === 'sidepull' && limb === 'RH') || (hold === 'gaston' && limb === 'LH');
+  return { parts: HOLD_GLYPHS[hold], mirror };
+}
 
 /** SVG icon of a hold type, for sheets and the legend. `generic` draws a plain dot. */
 export function HoldGlyph({
   hold,
+  limb = 'LH',
   color = 'currentColor',
   paper = 'var(--color-paper)',
   size = 28,
   className,
 }: {
   hold: HoldType;
+  /** Feet get the simple set, sidepull and gaston are mirrored by hand. */
+  limb?: Limb;
   color?: string;
   paper?: string;
   size?: number;
   className?: string;
 }) {
-  const parts = glyphOf(hold);
+  const glyph = glyphFor(hold, limb);
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      {parts ? (
-        parts.map((p, i) =>
-          p.kind === 'stroke' ? (
-            <path key={i} d={p.d} fill="none" stroke={color} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round" />
-          ) : p.kind === 'fill' ? (
-            <path key={i} d={p.d} fill={color} opacity={p.soft ? 0.3 : 1} />
-          ) : (
-            <circle key={i} cx={p.cx} cy={p.cy} r={p.r} fill={paper} />
-          ),
-        )
+      {glyph ? (
+        <g transform={glyph.mirror ? 'translate(24 0) scale(-1 1)' : undefined}>
+          {glyph.parts.map((p, i) =>
+            p.kind === 'stroke' ? (
+              <path key={i} d={p.d} fill="none" stroke={color} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round" />
+            ) : p.kind === 'fill' ? (
+              <path key={i} d={p.d} fill={color} opacity={p.soft ? 0.3 : 1} />
+            ) : (
+              <circle key={i} cx={p.cx} cy={p.cy} r={p.r} fill={paper} />
+            ),
+          )}
+        </g>
+      ) : isFootLimb(limb) ? (
+        <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="none" stroke={color} strokeWidth="2.6" />
       ) : (
         <circle cx="12" cy="12" r="7" fill={color} />
       )}

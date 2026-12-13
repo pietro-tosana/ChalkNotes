@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { deleteMarker, deleteNode, holdsFor, NOTE_MAX, updateMarker, updateNode } from '../../../model/edit';
+import { deleteMarker, deleteNode, holdsFor, isFoot, NOTE_MAX, updateMarker, updateNode } from '../../../model/edit';
 import type { Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { beginBatch, endBatch, useDocument } from '../../../store/documentStore';
@@ -94,6 +94,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                   >
                     <HoldGlyph
                       hold={hold}
+                      limb={item.node.limb}
                       size={30}
                       color={`var(--color-limb-${item.node.limb[0] === 'L' ? 'l' : 'r'})`}
                       paper={item.node.hold === hold ? 'var(--color-accent-soft)' : 'var(--color-panel)'}
@@ -111,6 +112,33 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
               increaseLabel={t.item.increase}
               onChange={(move) => edit((p) => updateNode(p, item.node.id, { move }))}
             />
+            {!isFoot(item.node.limb) && (
+              <section className="flex flex-col gap-2">
+                <label className="flex min-h-11 items-center justify-between gap-3">
+                  <span className="flex flex-col">
+                    <span className="text-[15px] font-semibold">{t.item.match}</span>
+                    <span className="text-sm text-muted">{t.item.matchHint}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    className="size-7 shrink-0 accent-accent"
+                    checked={item.node.match !== undefined}
+                    onChange={(e) => edit((p) => updateNode(p, item.node.id, { match: e.target.checked ? item.node.move + 1 : 0 }))}
+                  />
+                </label>
+                {item.node.match !== undefined && (
+                  <Stepper
+                    label={t.item.matchMove}
+                    value={item.node.match}
+                    min={item.node.move + 1}
+                    decreaseLabel={t.item.decrease}
+                    increaseLabel={t.item.increase}
+                    onChange={(match) => edit((p) => updateNode(p, item.node.id, { match }))}
+                  />
+                )}
+              </section>
+            )}
           </>
         )}
 
