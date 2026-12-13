@@ -45,7 +45,7 @@ import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } fr
 import { BackgroundLayer } from './BackgroundLayer';
 import { hitTest, itemBoost, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
-import { canvasPalette } from './palette';
+import { canvasPalette, rockOf } from './palette';
 import { edgesAt, PULL_TO_ADD } from './sheetEdges';
 import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
 
@@ -84,7 +84,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
   // The theme is a device setting, changed in Profile; the side colours can be the route's own.
   const limbColors = project.limbColors;
-  const pal = useMemo(() => canvasPalette(undefined, undefined, limbColors), [limbColors]);
+  const rock = rockOf(background);
+  const pal = useMemo(() => canvasPalette(undefined, undefined, limbColors, rock), [limbColors, rock]);
   const diary = useUi((s) => s.diary);
   const fullscreen = useUi((s) => s.fullscreen);
   // The eye on the wall hides the drawing while editing; playback and the log always show it.
@@ -451,6 +452,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-mode={background.mode}
       data-pattern={background.blueprint.pattern}
       data-sides={background.blueprint.sides}
+      data-rock={background.blueprint.rock ?? 'none'}
       data-ratio={background.aspectRatio.toFixed(4)}
       data-scale={viewport?.scale.toFixed(4)}
       data-vx={viewport?.x.toFixed(1)}

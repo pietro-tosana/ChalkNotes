@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 11 as const;
+export const SCHEMA_VERSION = 12 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -160,6 +160,13 @@ export interface PhotoAdjustments {
 
 export type BlueprintPattern = 'grid' | 'dots' | 'blank';
 
+/**
+ * (v12) The rock of the route, drawn on the blueprint as a tint of the paper and a very light
+ * texture (granite speckles, gneiss bands, limestone cracks, sandy blotches). Decorative only.
+ */
+export const ROCK_KINDS = ['granite', 'gneiss', 'limestone', 'limestoneRed', 'limestoneYellow', 'boulders'] as const;
+export type RockKind = (typeof ROCK_KINDS)[number];
+
 export interface BlueprintStyle {
   pattern: BlueprintPattern;
   /** Fraction of the background width (0.05 = 20 columns). */
@@ -169,6 +176,8 @@ export interface BlueprintStyle {
    * Decorative only, they do not claim to match the real wall; the shape comes from the project id.
    */
   sides: boolean;
+  /** (v12) Rock tint and texture of the sheet; missing = plain paper. */
+  rock?: RockKind;
 }
 
 /* ─────────────────────────── Beta and layers ─────────────────────────── */

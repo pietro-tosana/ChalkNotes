@@ -289,3 +289,17 @@ describe('migration v8 → v9', () => {
     expect(() => parseProject({ ...withCrux, limbColors: { left: '#ff0000', right: 'red' } })).toThrow();
   });
 });
+
+describe('migration v11 → v12', () => {
+  it('only bumps the version, then accepts a rock on the blueprint', () => {
+    const v12 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v11 = { ...JSON.parse(JSON.stringify(v12)), schemaVersion: 11 };
+    expect(parseProject(v11)).toEqual(v12);
+    expect(v12.background.blueprint.rock).toBeUndefined();
+
+    const granite = { ...v12, background: { ...v12.background, blueprint: { ...v12.background.blueprint, rock: 'granite' } } };
+    expect(parseProject(JSON.parse(JSON.stringify(granite))).background.blueprint.rock).toBe('granite');
+    const basalt = { ...v12, background: { ...v12.background, blueprint: { ...v12.background.blueprint, rock: 'basalt' } } };
+    expect(() => parseProject(basalt)).toThrow();
+  });
+});

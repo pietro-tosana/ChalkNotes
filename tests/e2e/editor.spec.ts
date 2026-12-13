@@ -51,6 +51,35 @@ test('the sides of the route are on by default and can be hidden', async ({ page
   await expect(canvas).toHaveAttribute('data-sides', 'true');
 });
 
+test('pick the rock of the blueprint, undo it, leave it out of the shared image', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  await expect(canvas).toHaveAttribute('data-rock', 'none');
+  await openTools(page);
+  await page.getByRole('button', { name: 'Background' }).click();
+  const rocks = page.getByRole('radiogroup', { name: 'Rock' });
+  await expect(rocks.getByRole('radio', { name: 'None' })).toBeChecked();
+  await rocks.getByRole('radio', { name: 'Red limestone' }).click();
+  await expect(canvas).toHaveAttribute('data-rock', 'limestoneRed');
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(canvas).toHaveAttribute('data-rock', 'none');
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(canvas).toHaveAttribute('data-rock', 'limestoneRed');
+
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(page.getByTestId('canvas')).toHaveAttribute('data-rock', 'limestoneRed');
+
+  await page.getByRole('button', { name: 'Export' }).click();
+  const section = page.getByRole('region', { name: 'Image (PNG)' });
+  await expect(section.getByTestId('export-png-name')).toBeVisible();
+  const texture = section.getByRole('switch', { name: 'Rock texture' });
+  await expect(texture).toBeChecked();
+  await texture.click();
+  await expect(texture).not.toBeChecked();
+  await expect(section.getByTestId('export-png-name')).toBeVisible();
+});
+
 test('import a photo, adjust it, switch back to blueprint', async ({ page }) => {
   const canvas = await openNewProject(page);
   await openTools(page);

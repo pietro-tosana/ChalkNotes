@@ -9,11 +9,12 @@ import { Button } from '../../../ui/Button';
 import { ImageIcon } from '../../../ui/icons';
 import { Segmented } from '../../../ui/Segmented';
 import { importPhoto } from '../photo/importPhoto';
+import { RockPicker } from './RockPicker';
 
 const PATTERNS: readonly BlueprintPattern[] = ['grid', 'dots', 'blank'];
 
 export function BackgroundSheet({ open, onClose, project }: { open: boolean; onClose: () => void; project: Project }) {
-  const { setBackgroundMode, setBlueprintPattern, setBlueprintSides, setPhoto, setPhotoAdjust } = useDocument.getState();
+  const { setBackgroundMode, setBlueprintPattern, setBlueprintRock, setBlueprintSides, setPhoto, setPhotoAdjust } = useDocument.getState();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -70,6 +71,14 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
               onChange={setBlueprintPattern}
               options={PATTERNS.map((p) => ({ value: p, label: t.bg.patterns[p] }))}
             />
+          </section>
+        )}
+
+        {bg.mode === 'blueprint' && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-[13px] font-semibold text-muted">{t.bg.rock}</h3>
+            <RockPicker value={bg.blueprint.rock} onChange={setBlueprintRock} />
+            <p className="text-sm text-muted">{t.bg.rockHint}</p>
           </section>
         )}
 

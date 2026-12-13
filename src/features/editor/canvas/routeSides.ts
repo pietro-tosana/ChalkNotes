@@ -41,7 +41,7 @@ export function hashSeed(s: string): number {
 }
 
 /** A deterministic number in [0, 1) for (seed, a, b): the same input always gives the same jitter. */
-function rand(seed: number, a: number, b = 0): number {
+export function rand(seed: number, a: number, b = 0): number {
   let h = seed ^ Math.imul(a + 0x9e37, 0x85ebca6b) ^ Math.imul(b + 0x7f4a, 0xc2b2ae35);
   h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);

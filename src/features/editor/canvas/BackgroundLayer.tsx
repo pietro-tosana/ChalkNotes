@@ -6,6 +6,7 @@ import { boxSize, photoRect } from '../../../model/geometry';
 import type { Background, BlueprintStyle, PhotoSource } from '../../../model/types';
 import { routeSides, hashSeed } from './routeSides';
 import type { CanvasPalette } from './palette';
+import { rockTexture, traceBlob } from './rockTexture';
 import { useImageElement } from './useImageElement';
 
 /**
@@ -37,6 +38,9 @@ export function BackgroundLayer({
         <Photo background={background} photo={background.photo!} onReady={onReady} />
       ) : (
         <>
+          {background.blueprint.rock && (
+            <Rock width={box.width} height={box.height} style={background.blueprint} seed={seed} pal={pal} />
+          )}
           <Blueprint width={box.width} height={box.height} style={background.blueprint} pal={pal} />
           {background.blueprint.sides && (
             <Sides width={box.width} height={box.height} cell={box.width * background.blueprint.cellSize} seed={seed} pal={pal} />
@@ -99,6 +103,60 @@ function Blueprint({ width, height, style, pal }: { width: number; height: numbe
       <Shape stroke={pal.minor} strokeWidth={1} strokeScaleEnabled={false} sceneFunc={lines(false)} />
       <Shape stroke={pal.major} strokeWidth={1.5} strokeScaleEnabled={false} sceneFunc={lines(true)} />
     </>
+  );
+}
+
+/**
+ * The rock texture (`rockTexture`), faint and under the ruling. One path per kind of mark, so
+ * it costs three draw calls whatever the size of the sheet.
+ */
+function Rock({ width, height, style, seed, pal }: { width: number; height: number; style: BlueprintStyle; seed: string; pal: CanvasPalette }) {
+  const cell = width * style.cellSize;
+  const tex = useMemo(
+    () => rockTexture({ width, height }, cell, hashSeed(seed), style.rock),
+    [width, height, cell, seed, style.rock],
+  );
+  return (
+    <Group clipX={0} clipY={0} clipWidth={width} clipHeight={height} opacity={pal.textureOpacity}>
+      {tex.blobs.length > 0 && (
+        <Shape
+          fill={pal.texture}
+          opacity={0.45}
+          sceneFunc={(ctx, shape) => {
+            ctx.beginPath();
+            for (const blob of tex.blobs) traceBlob(ctx, blob);
+            ctx.fillShape(shape);
+          }}
+        />
+      )}
+      {tex.dots.length > 0 && (
+        <Shape
+          fill={pal.texture}
+          sceneFunc={(ctx, shape) => {
+            ctx.beginPath();
+            for (const d of tex.dots) {
+              ctx.moveTo(d.x + d.r, d.y);
+              ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            }
+            ctx.fillShape(shape);
+          }}
+        />
+      )}
+      {tex.lines.length > 0 && (
+        <Shape
+          stroke={pal.texture}
+          strokeWidth={1}
+          strokeScaleEnabled={false}
+          lineJoin="round"
+          lineCap="round"
+          sceneFunc={(ctx, shape) => {
+            ctx.beginPath();
+            for (const line of tex.lines) line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+            ctx.strokeShape(shape);
+          }}
+        />
+      )}
+    </Group>
   );
 }
 

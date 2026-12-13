@@ -52,6 +52,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // notes of a diary day (`sessions[].voiceNotes`). Nothing to convert; the bump makes older apps
   // refuse v11 files instead of silently dropping the cover and the recordings.
   10: (doc) => ({ ...doc, schemaVersion: 11 }),
+  // v11 → v12: optional `background.blueprint.rock`, the rock tint and texture of the sheet.
+  // Nothing to convert; the bump makes older apps refuse v12 files instead of dropping the rock.
+  11: (doc) => ({ ...doc, schemaVersion: 12 }),
 };
 
 export class ProjectParseError extends Error {

@@ -9,7 +9,7 @@ import type { Project } from '../../model/types';
 import { BackgroundLayer } from '../editor/canvas/BackgroundLayer';
 import { itemBoost } from '../editor/canvas/items';
 import { ItemsLayers } from '../editor/canvas/ItemsLayers';
-import { canvasPalette } from '../editor/canvas/palette';
+import { canvasPalette, rockOf } from '../editor/canvas/palette';
 import type { Theme } from '../../store/prefs';
 
 /**
@@ -88,7 +88,8 @@ function SnapshotStage({
   const stageRef = useRef<Konva.Stage>(null);
   const fired = useRef(false);
   const layout = useMemo(() => snapshotLayout(project.background.aspectRatio, options), [project, options]);
-  const pal = useMemo(() => canvasPalette(options.theme, undefined, project.limbColors), [options.theme, project.limbColors]);
+  const rock = rockOf(project.background);
+  const pal = useMemo(() => canvasPalette(options.theme, undefined, project.limbColors, rock), [options.theme, project.limbColors, rock]);
 
   const fire = useCallback(() => {
     if (fired.current) return;
