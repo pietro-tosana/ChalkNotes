@@ -13,7 +13,8 @@ import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { attemptText, dayLabel } from '../editor/diary/summary';
 import { startImport } from '../library/LibrarySheets';
-import { GradeChip, metaLine, MoreButton, progressOf, ProgressBar, SentChip, Thumb } from '../library/ProjectCard';
+import { GradeChip, metaLine, MoreButton, progressOf, ProgressBar, SentChip } from '../library/ProjectCard';
+import { ProjectPicture } from '../library/Cover';
 
 /**
  * Home: what to pick up again (one tap to the wall or the diary), this month's numbers and the latest days.
@@ -86,7 +87,7 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[16px] font-semibold">{project.meta.name}</span>
                           <span className="block truncate text-[13px] text-muted">
-                            {last ? t.home.session(session.attempts.length, attemptText(project, last)) : session.note}
+                            {last ? t.home.session(session.attempts.length, attemptText(project, last)) : (session.note ?? (session.voiceNotes?.length ? t.voice.count(session.voiceNotes.length) : ''))}
                           </span>
                         </span>
                         <ChevronRightIcon className="size-4 shrink-0 text-muted" />
@@ -141,7 +142,7 @@ function ContinueCard({ project: p, thumbUrl }: { project: Project; thumbUrl?: s
     <div className="card" data-testid="continue">
       <div className="flex gap-3 p-3">
         <button type="button" onClick={() => navigate.editor(p.id)} className="flex min-w-0 flex-1 gap-3 text-left" aria-label={`${t.home.open} ${p.meta.name}`}>
-          <Thumb url={thumbUrl} className="h-[106px] w-[84px]" />
+          <ProjectPicture project={p} thumbUrl={thumbUrl} className="h-[106px] w-[84px]" size="md" />
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
             <span className="flex min-w-0 items-center gap-2">
               <span className="truncate font-serif text-[23px] leading-tight font-semibold">{p.meta.name}</span>

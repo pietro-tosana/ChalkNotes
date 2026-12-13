@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newProject } from '../model/defaults';
+import { addVoiceNote } from '../model/log';
 import { ChalkNotesDB } from './database';
 import { projectsRepo } from './projects';
 
@@ -117,7 +118,7 @@ describe('projectsRepo import', () => {
   it('imports a new project keeping its id and storing the photo under a new image id', async () => {
     const src = newProject({ name: 'Imp', style: 'lead' });
     const project = { ...src, background: { ...src.background, mode: 'photo' as const, photo: photoOf('img-file') } };
-    const stored = await repo.importBundle({ project, image: { blob: new Blob(['jpg']), mime: 'image/jpeg' } }, 'replace');
+    const stored = await repo.importBundle({ project, assets: { 'img-file': { blob: new Blob(['jpg']), mime: 'image/jpeg' } } }, 'replace');
     expect(stored.id).toBe(src.id);
     expect(await repo.exists(src.id)).toBe(true);
     const imageId = stored.background.photo!.imageId;
@@ -126,7 +127,7 @@ describe('projectsRepo import', () => {
     expect(row?.mime).toBe('image/jpeg');
     expect(row?.width).toBe(4);
     const bundle = await repo.bundle(src.id);
-    expect(await bundle?.image?.blob.text()).toBe('jpg');
+    expect(await bundle?.assets[imageId]?.blob.text()).toBe('jpg');
   });
 
   it('replaces an existing project and drops its old photo, thumb and viewport', async () => {
@@ -137,7 +138,7 @@ describe('projectsRepo import', () => {
     await db.uiState.add({ key: `viewport:${a.id}`, value: {} });
 
     const incoming = { ...a, meta: { ...a.meta, name: 'A dal file' } };
-    await repo.importBundle({ project: incoming }, 'replace');
+    await repo.importBundle({ project: incoming, assets: {} }, 'replace');
     const { projects } = await repo.list();
     expect(projects.map((p) => p.meta.name)).toEqual(['A dal file']);
     expect(await db.images.count()).toBe(0);
@@ -147,17 +148,46 @@ describe('projectsRepo import', () => {
 
   it('keeps both as a copy with new ids', async () => {
     const a = await repo.create({ name: 'A', style: 'boulder' });
-    const copy = await repo.importBundle({ project: a }, 'copy', 'A (copia)');
+    const copy = await repo.importBundle({ project: a, assets: {} }, 'copy', 'A (copia)');
     expect(copy.id).not.toBe(a.id);
     expect(copy.activeBetaId).not.toBe(a.activeBetaId);
     const { projects } = await repo.list();
     expect(projects.map((p) => p.meta.name).sort()).toEqual(['A', 'A (copia)']);
   });
 
+  it('imports the cover photo and the voice notes under new ids, and deletes them with the project', async () => {
+    let src = newProject({ name: 'Voce', style: 'lead' });
+    src = { ...src, meta: { ...src.meta, cover: { kind: 'photo', imageId: 'cov', width: 3, height: 4 } } };
+    src = addVoiceNote(src, '2026-12-13', { audioId: 'aud', durationMs: 1200 });
+    const stored = await repo.importBundle(
+      {
+        project: src,
+        assets: {
+          cov: { blob: new Blob(['c']), mime: 'image/jpeg' },
+          aud: { blob: new Blob(['a']), mime: 'audio/mp4' },
+        },
+      },
+      'copy',
+      'Voce (copia)',
+    );
+    const cover = stored.meta.cover;
+    expect(cover?.kind === 'photo' && cover.imageId).not.toBe('cov');
+    const audioId = stored.sessions[0]!.voiceNotes![0]!.audioId;
+    expect(audioId).not.toBe('aud');
+    expect((await db.audio.get(audioId))?.durationMs).toBe(1200);
+    const bundle = await repo.bundle(stored.id);
+    expect(Object.keys(bundle!.assets)).toHaveLength(2);
+    expect(await bundle!.assets[audioId]!.blob.text()).toBe('a');
+
+    await repo.remove(stored.id);
+    expect(await db.images.count()).toBe(0);
+    expect(await db.audio.count()).toBe(0);
+  });
+
   it('refuses a bundle whose photo is missing', async () => {
     const src = newProject({ name: 'X', style: 'lead' });
     const project = { ...src, background: { ...src.background, mode: 'photo' as const, photo: photoOf('nope') } };
-    await expect(repo.importBundle({ project }, 'replace')).rejects.toThrow();
+    await expect(repo.importBundle({ project, assets: {} }, 'replace')).rejects.toThrow();
     expect(await repo.exists(src.id)).toBe(false);
   });
 });

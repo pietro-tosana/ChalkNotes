@@ -1,13 +1,14 @@
-import type { ProjectBundle } from '../../db/projects';
+import type { MediaBlob, ProjectBundle } from '../../db/projects';
+import { mediaOf } from '../../model/media';
 import { parseProject, ProjectParseError } from '../../model/migrations';
 import { fileEnvelopeSchema } from '../../model/schema';
-import { FILE_FORMAT, SCHEMA_VERSION, type ChalkNotesFile, type Project } from '../../model/types';
+import { FILE_FORMAT, SCHEMA_VERSION, type ChalkNotesFile, type ID, type Project } from '../../model/types';
 import { t } from '../../i18n';
 import { base64ToBlob, blobToBase64 } from './base64';
 
 /**
- * The `.chalknotes.json` backup file: the project document plus its photo in base64,
- * so one file is enough to rebuild the project on another device.
+ * The `.chalknotes.json` backup file: the project document plus its photos (wall, cover) and
+ * voice notes in base64, so one file is enough to rebuild the project on another device.
  */
 
 export const FILE_EXTENSION = '.chalknotes.json';
@@ -21,11 +22,12 @@ export class ProjectFileError extends Error {
 }
 
 export async function toChalkNotesFile(bundle: ProjectBundle, now = new Date()): Promise<ChalkNotesFile> {
-  const { project, image } = bundle;
+  const { project } = bundle;
   const assets: ChalkNotesFile['assets'] = {};
-  const imageId = project.background.photo?.imageId;
-  if (imageId && image) {
-    assets[imageId] = { mime: image.mime, base64: await blobToBase64(image.blob) };
+  const refs = mediaOf(project);
+  for (const id of [...refs.images, ...refs.audio]) {
+    const asset = bundle.assets[id];
+    if (asset && !assets[id]) assets[id] = { mime: asset.mime, base64: await blobToBase64(asset.blob) };
   }
   return { format: FILE_FORMAT, schemaVersion: SCHEMA_VERSION, exportedAt: now.toISOString(), project, assets };
 }
@@ -52,12 +54,15 @@ export function exportFileName(project: Project, now = new Date(), ext = FILE_EX
 
 /**
  * Reads a backup file. The project goes through parseProject (migrations + zod) like
- * everything that comes from outside. A photo whose data is missing or unreadable
- * does not block the import: the project falls back to the blueprint.
+ * everything that comes from outside. A Blob whose data is missing or unreadable does not
+ * block the import: without its wall photo the project falls back to the blueprint, without
+ * its cover photo it shows the drawing, and a voice note without its sound is left out.
  */
 export interface ParsedFile extends ProjectBundle {
   /** The project had a photo but the file did not carry a readable copy of it. */
   photoMissing?: boolean;
+  /** A cover photo or a voice note was not in the file (left out). */
+  mediaMissing?: boolean;
 }
 
 export function parseChalkNotesFile(text: string): ParsedFile {
@@ -77,17 +82,48 @@ export function parseChalkNotesFile(text: string): ParsedFile {
     throw new ProjectFileError(err instanceof ProjectParseError && err.kind === 'newer' ? t.io.newerVersion : t.io.invalid);
   }
 
-  const photo = project.background.photo;
-  if (!photo) return { project };
-  const asset = envelope.data.assets[photo.imageId];
-  if (asset && asset.mime.startsWith('image/')) {
+  const assets: Record<ID, MediaBlob> = {};
+  const read = (id: ID, kind: 'image/' | 'audio/'): boolean => {
+    if (assets[id]) return true;
+    const asset = envelope.data.assets[id];
+    if (!asset || !asset.mime.startsWith(kind)) return false;
     try {
-      return { project, image: { blob: base64ToBlob(asset.base64, asset.mime), mime: asset.mime } };
+      assets[id] = { blob: base64ToBlob(asset.base64, asset.mime), mime: asset.mime };
+      return true;
     } catch {
-      // Corrupted base64: fall through and drop the photo.
+      return false; // corrupted base64
     }
+  };
+
+  let photoMissing = false;
+  let mediaMissing = false;
+  const photo = project.background.photo;
+  if (photo && !read(photo.imageId, 'image/')) {
+    const { photo: _dropped, ...background } = project.background;
+    void _dropped;
+    project = { ...project, background: { ...background, mode: 'blueprint' } };
+    photoMissing = true;
   }
-  const { photo: _dropped, ...background } = project.background;
-  void _dropped;
-  return { project: { ...project, background: { ...background, mode: 'blueprint' } }, photoMissing: true };
+  const cover = project.meta.cover;
+  if (cover?.kind === 'photo' && !read(cover.imageId, 'image/')) {
+    const { cover: _dropped, ...meta } = project.meta;
+    void _dropped;
+    project = { ...project, meta };
+    mediaMissing = true;
+  }
+  if (project.sessions.some((s) => s.voiceNotes?.length)) {
+    project = {
+      ...project,
+      sessions: project.sessions.map((s) => {
+        if (!s.voiceNotes) return s;
+        const kept = s.voiceNotes.filter((v) => read(v.audioId, 'audio/'));
+        if (kept.length === s.voiceNotes.length) return s;
+        mediaMissing = true;
+        const { voiceNotes: _dropped, ...rest } = s;
+        void _dropped;
+        return kept.length > 0 ? { ...rest, voiceNotes: kept } : rest;
+      }),
+    };
+  }
+  return { project, assets, ...(photoMissing ? { photoMissing } : {}), ...(mediaMissing ? { mediaMissing } : {}) };
 }
