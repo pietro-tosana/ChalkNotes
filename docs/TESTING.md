@@ -4,8 +4,10 @@
 
 | Link | Built from | For |
 |---|---|---|
-| **https://pietro-tosana.github.io/chalknotes/** | `main` | testers: the beta, changes only when a new beta is released |
-| **https://pietro-tosana.github.io/chalknotes/dev/** | `dev` | the owner: every push, to follow progress |
+| **https://pietro-tosana.github.io/ChalkNotes/** | `main` | testers: the beta, changes only when a new beta is released |
+| **https://pietro-tosana.github.io/ChalkNotes/dev/** | `dev` | the owner: every push, to follow progress |
+
+The path is case-sensitive: `/ChalkNotes/` like the repository name; `/chalknotes/` is a 404.
 
 A push to `main` or `dev` runs `.github/workflows/deploy.yml`: checks (typecheck and unit tests)
 on the pushed branch, then both apps are built and published together in about 2–3 minutes.
@@ -70,8 +72,8 @@ Data stays on the device only: projects on the PC and on the iPhone are separate
 ## B. Locally on the PC (VS Code)
 
 ```bash
-git clone -b dev https://github.com/pietro-tosana/chalknotes.git
-cd chalknotes
+git clone -b dev https://github.com/pietro-tosana/ChalkNotes.git
+cd ChalkNotes
 npm install
 npm run dev
 ```
