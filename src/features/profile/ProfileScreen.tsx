@@ -10,7 +10,7 @@ import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
 import { SettingsSection } from './SettingsSection';
-import { FEEDBACK_TO } from '../../app/release';
+import { FEEDBACK_KEY, FEEDBACK_TO } from '../../app/release';
 import { FeedbackSheet, versionLabel } from './FeedbackSheet';
 import { ProfilePhotoField } from './ProfilePhoto';
 
@@ -74,7 +74,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
           </div>
         </section>
 
-        {FEEDBACK_TO && (
+        {(FEEDBACK_KEY || FEEDBACK_TO) && (
           <section>
             <SectionTitle>{t.profile.feedback}</SectionTitle>
             <p className="mb-2 text-[13px] text-muted">{t.profile.feedbackText}</p>

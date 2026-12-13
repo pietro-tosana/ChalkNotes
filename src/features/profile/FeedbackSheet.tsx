@@ -5,8 +5,10 @@ import {
   deviceLines,
   FEEDBACK_KINDS,
   FEEDBACK_MAX,
+  FEEDBACK_ENDPOINT,
+  FEEDBACK_KEY,
+  FEEDBACK_TIMEOUT_MS,
   FEEDBACK_TO,
-  feedbackEndpoint,
   feedbackMailto,
   feedbackPayload,
   releaseName,
@@ -37,8 +39,9 @@ function device(): string {
 }
 
 /**
- * The testers' form: a message goes to the owner's mailbox through FormSubmit, with the version
- * and the phone added. Offline, or to attach a screenshot, the same text opens as an email.
+ * The testers' form: a message goes to the owner's mailbox through Web3Forms, with the version
+ * and the phone added. Offline, to attach a screenshot, or when no form key is set, the same
+ * text opens as an email.
  */
 export function FeedbackSheet({ open, onClose, name }: { open: boolean; onClose: () => void; name: string }) {
   const [kind, setKind] = useState<FeedbackKind>('bug');
@@ -55,24 +58,34 @@ export function FeedbackSheet({ open, onClose, name }: { open: boolean; onClose:
     onClose();
   };
 
-  const send = async () => {
-    setStatus('sending');
-    try {
-      const res = await fetch(feedbackEndpoint(FEEDBACK_TO), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(feedbackPayload({ kind, message, from: sender }, versionLabel(), device())),
-      });
-      const body = (await res.json().catch(() => ({}))) as { success?: string | boolean };
-      setStatus(res.ok && String(body.success) !== 'false' ? 'sent' : 'failed');
-    } catch {
-      setStatus('failed');
-    }
-  };
-
   const byMail = /^\S+@\S+\.\S+$/.test(FEEDBACK_TO)
     ? feedbackMailto(FEEDBACK_TO, t.profile.feedbackSubject(versionLabel()), `${message.trim()}\n\n—\n${device()}`)
     : undefined;
+
+  const send = async () => {
+    if (!FEEDBACK_KEY) {
+      if (byMail) window.location.href = byMail;
+      return;
+    }
+    setStatus('sending');
+    // A service that does not answer must not keep the button spinning: give up after a while.
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), FEEDBACK_TIMEOUT_MS);
+    try {
+      const res = await fetch(FEEDBACK_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(feedbackPayload(FEEDBACK_KEY, { kind, message, from: sender }, versionLabel(), device())),
+        signal: abort.signal,
+      });
+      const body = (await res.json().catch(() => ({}))) as { success?: string | boolean };
+      setStatus(res.ok && body.success !== false && String(body.success) !== 'false' ? 'sent' : 'failed');
+    } catch {
+      setStatus('failed');
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
 
   return (
     <BottomSheet

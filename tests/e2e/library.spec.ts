@@ -221,9 +221,9 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
 
 test('Profile shows the release, and the feedback form sends the message with version and phone', async ({ page }) => {
   let sent: Record<string, string> | undefined;
-  await page.route('https://formsubmit.co/**', async (route) => {
+  await page.route('https://api.web3forms.com/**', async (route) => {
     sent = route.request().postDataJSON();
-    await route.fulfill({ json: { success: 'true' } });
+    await route.fulfill({ json: { success: true, message: 'Email sent successfully!' } });
   });
   await page.goto('/#/profile');
   await expect(page.getByTestId('build-id')).toContainText('Version Beta 1');
@@ -240,11 +240,12 @@ test('Profile shows the release, and the feedback form sends the message with ve
   await expect(sheet.getByRole('status')).toHaveText('Thank you! Your message has arrived.');
   expect(sent).toMatchObject({ kind: 'idea', from: 'Anna', message: 'A button to share the beta with a friend', version: expect.stringContaining('Beta 1') });
   expect(sent?.device).toContain('Screen ');
-  expect(sent?._subject).toContain('ChalkNotes Beta 1');
+  expect(sent?.subject).toContain('ChalkNotes Beta 1');
+  expect(sent?.access_key).toBe('test-key');
 });
 
 test('a feedback that cannot be sent says so and keeps the text', async ({ page }) => {
-  await page.route('https://formsubmit.co/**', (route) => route.abort());
+  await page.route('https://api.web3forms.com/**', (route) => route.abort());
   await page.goto('/#/profile');
   await page.getByRole('button', { name: 'Send feedback' }).click();
   const sheet = page.getByRole('dialog', { name: 'Send feedback' });
