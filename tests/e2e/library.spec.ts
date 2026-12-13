@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
+
+const icon = fileURLToPath(new URL('../../public/pwa-512.png', import.meta.url));
 
 async function createProject(page: Page, name: string, grade: string) {
   await page.getByRole('button', { name: 'New project' }).click();
@@ -249,4 +252,24 @@ test('a feedback that cannot be sent says so and keeps the text', async ({ page 
   await sheet.getByRole('button', { name: 'Send feedback' }).click();
   await expect(sheet.getByRole('alert')).toContainText('could not be sent');
   await expect(sheet.getByLabel('Your message')).toHaveValue('The map is empty');
+});
+
+test('a profile photo: picked in Profile, kept after a reload, then removed', async ({ page }) => {
+  await page.goto('/#/profile');
+  await expect(page.getByTestId('profile-photo')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a profile photo' })).toBeVisible();
+
+  await page.getByTestId('profile-photo-input').setInputFiles(icon);
+  const photo = page.getByTestId('profile-photo');
+  await expect(photo).toBeVisible();
+  // The centred square, small: the photo is cropped and downscaled before it is stored.
+  expect(await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256]);
+
+  await page.reload();
+  await expect(page.getByTestId('profile-photo')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change profile photo' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Remove photo' }).click();
+  await expect(page.getByTestId('profile-photo')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add a profile photo' })).toBeVisible();
 });
