@@ -7,6 +7,7 @@ import { activeBeta } from '../../model/edit';
 import { boxSize, WORLD_WIDTH } from '../../model/geometry';
 import type { Project } from '../../model/types';
 import { BackgroundLayer } from '../editor/canvas/BackgroundLayer';
+import { itemBoost } from '../editor/canvas/items';
 import { ItemsLayers } from '../editor/canvas/ItemsLayers';
 import { canvasPalette } from '../editor/canvas/palette';
 import type { Theme } from '../../store/prefs';
@@ -106,7 +107,14 @@ function SnapshotStage({
   return (
     <Stage ref={stageRef} width={layout.width} height={layout.height} scaleX={layout.scale} scaleY={layout.scale} listening={false}>
       <BackgroundLayer background={project.background} seed={project.id} pal={pal} onReady={fire} />
-      <ItemsLayers beta={beta} aspectRatio={project.background.aspectRatio} scale={layout.scale} selection={null} pal={pal} />
+      <ItemsLayers
+        beta={beta}
+        aspectRatio={project.background.aspectRatio}
+        scale={layout.scale}
+        selection={null}
+        pal={pal}
+        boost={itemBoost(project.background.mode)}
+      />
       {options.caption && (
         <Layer y={layout.wallHeight / layout.scale} scaleX={1 / layout.scale} scaleY={1 / layout.scale}>
           <Caption project={project} width={layout.width} />

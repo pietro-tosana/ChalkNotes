@@ -4,7 +4,7 @@ import type { MarkerKind } from '../model/edit';
 /**
  * Marker symbols, drawn on a 24×24 grid as strokes: the same paths on the wall (Konva) and in the
  * toolbar (SVG), so the button shows exactly what lands on the wall.
- *   clip   an X, as bolts and quickdraws are marked on alpine topos
+ *   clip   a quickdraw: two carabiners and the sling between them
  *   rest   pause bars
  *   breath wind lines
  *   fall   an arrow down, in a red badge; the highest fall of the route is the high point (a flag)
@@ -15,13 +15,17 @@ export interface MarkerGlyph {
   /** Stroked outline. */
   d: string;
   width: number;
-  /** Optional filled part (the high point's flag). */
+  /** Optional filled part (the quickdraw's sling, the high point's flag). */
   fill?: string;
 }
 
 export const MARKER_GLYPHS: Record<MarkerKind, MarkerGlyph> = {
-  // The X of alpine topo notation.
-  clip: { d: 'M6.5 6.5l11 11 M17.5 6.5l-11 11', width: 3.4 },
+  clip: {
+    // Two carabiners with their gates open on opposite sides, joined by the dogbone.
+    d: 'M15.5 8.2V5.5a3 3 0 0 0-3-3h-1a3 3 0 0 0-3 3v1.5a3 3 0 0 0 3 3 M8.5 15.8v2.7a3 3 0 0 0 3 3h1a3 3 0 0 0 3-3V17a3 3 0 0 0-3-3',
+    width: 2.2,
+    fill: 'M10.3 8.3h3.4v7.4h-3.4z',
+  },
   rest: { d: 'M8.5 5.5v13 M15.5 5.5v13', width: 3.4 },
   breath: { d: 'M3.5 9h11a3 3 0 1 0-3-3 M3.5 13.5h15a3 3 0 1 1-3 3 M3.5 18h6', width: 2.3 },
   fall: { d: 'M12 3.5v16 M6 13.5l6 6 6-6', width: 3 },

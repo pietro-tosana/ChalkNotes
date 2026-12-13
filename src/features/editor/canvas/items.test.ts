@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newBeta } from '../../../model/defaults';
 import type { Beta } from '../../../model/types';
-import { hitTest, MIN_NODE_FACTOR, nodeFactor, selectedHit, trimSegment } from './items';
+import { BLUEPRINT_BOOST, hitTest, itemBoost, MIN_NODE_FACTOR, nodeFactor, selectedHit, trimSegment } from './items';
 
 function beta(): Beta {
   const b = newBeta();
@@ -73,5 +73,13 @@ describe('nodeFactor', () => {
     expect(nodeFactor(0.9)).toBe(1);
     expect(nodeFactor(0.5)).toBeCloseTo(0.6);
     expect(nodeFactor(0.05)).toBe(MIN_NODE_FACTOR);
+  });
+});
+
+describe('itemBoost', () => {
+  it('draws holds and markers bigger on the blueprint only', () => {
+    expect(itemBoost('blueprint')).toBe(BLUEPRINT_BOOST);
+    expect(BLUEPRINT_BOOST).toBeGreaterThan(1);
+    expect(itemBoost('photo')).toBe(1);
   });
 });
