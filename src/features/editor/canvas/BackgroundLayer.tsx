@@ -108,7 +108,7 @@ function Blueprint({ width, height, style, pal }: { width: number; height: numbe
 
 /**
  * The rock texture (`rockTexture`), faint and under the ruling. One path per kind of mark, so
- * it costs at most four draw calls whatever the size of the sheet.
+ * it costs at most five draw calls whatever the size of the sheet.
  */
 function Rock({ width, height, style, seed, pal }: { width: number; height: number; style: BlueprintStyle; seed: string; pal: CanvasPalette }) {
   const cell = width * style.cellSize;
@@ -121,17 +121,21 @@ function Rock({ width, height, style, seed, pal }: { width: number; height: numb
     <>
       {tex.streaks.length > 0 && (
         <Group {...clip} opacity={pal.streakOpacity}>
-          <Shape
-            fill={pal.streak}
-            sceneFunc={(ctx, shape) => {
-              ctx.beginPath();
-              for (const band of tex.streaks) {
-                band.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-                ctx.closePath();
-              }
-              ctx.fillShape(shape);
-            }}
-          />
+          {[tex.streaks, tex.streakCores].map((shapes, i) => (
+            <Shape
+              key={i}
+              fill={pal.streak}
+              opacity={0.55}
+              sceneFunc={(ctx, shape) => {
+                ctx.beginPath();
+                for (const band of shapes) {
+                  band.forEach((p, j) => (j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+                  ctx.closePath();
+                }
+                ctx.fillShape(shape);
+              }}
+            />
+          ))}
         </Group>
       )}
       <Group {...clip} opacity={pal.textureOpacity}>
