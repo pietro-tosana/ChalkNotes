@@ -2,17 +2,24 @@ import { useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { t } from '../i18n';
 import { Button } from '../ui/Button';
+import { watchForUpdates } from './swUpdates';
 
 /**
  * Updates are never applied by themselves: reloading mid-edit at the crag would be
- * terrible. The user decides when.
+ * terrible. The user decides when. New releases are looked for when the app comes back to
+ * the foreground (`swUpdates.ts`), so the prompt also reaches the installed app.
  */
 export function PwaPrompt() {
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    // The Home Screen app is resumed, not reloaded: look for a new release on the way back.
+    onRegisteredSW(_url, registration) {
+      if (registration) watchForUpdates(registration);
+    },
+  });
 
   // "Offline ready" is informational: it goes away by itself.
   useEffect(() => {
