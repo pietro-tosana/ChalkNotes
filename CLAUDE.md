@@ -78,6 +78,13 @@ tests/e2e/      Playwright specs (mobile viewport)
 14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
     two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
 15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
+16. `background.blueprint.rock` (v11, optional, `ROCK_KINDS`): the rock of the route, picked by hand in
+    tools › Background. It tints the paper (`ROCK_PAPER` in `editor/canvas/palette.ts`, light and night,
+    so the halos follow) and adds a faint vector texture under the grid (`rockTexture.ts`: granite
+    speckles, gneiss bands, limestone cracks, sandy blotches on boulders), drawn at ~10% opacity
+    (`pal.textureOpacity`). The texture is derived from the project id in tiles of cells from the
+    bottom-left, never stored; only on the blueprint (`rockOf`). The export sheet can leave it out
+    of the shared image (a switch, on by default, not remembered).
 
 ## UX rules (crag ergonomics)
 

@@ -6,6 +6,7 @@ import type {
   PhotoAdjustments,
   PhotoSource,
   Project,
+  RockKind,
 } from '../model/types';
 
 /**
@@ -22,6 +23,8 @@ interface DocumentState {
   setBlueprintPattern: (pattern: BlueprintPattern) => void;
   /** Shows or hides the drawn sides of the route on the blueprint. */
   setBlueprintSides: (sides: boolean) => void;
+  /** Sets the rock tint and texture of the blueprint; undefined = plain paper. */
+  setBlueprintRock: (rock: RockKind | undefined) => void;
   /** Sets a new photo and shows it. The box takes the photo ratio while the project is empty. */
   setPhoto: (photo: Omit<PhotoSource, 'adjust'> & { adjust?: PhotoAdjustments }) => void;
   setPhotoAdjust: (patch: Partial<PhotoAdjustments>) => void;
@@ -77,6 +80,12 @@ export const useDocument = create<DocumentState>()(
               ? p
               : { ...p, background: { ...p.background, blueprint: { ...p.background.blueprint, sides } } },
           ),
+        setBlueprintRock: (rock) =>
+          update((p) => {
+            if (p.background.blueprint.rock === rock) return p;
+            const { rock: _old, ...blueprint } = p.background.blueprint;
+            return { ...p, background: { ...p.background, blueprint: rock ? { ...blueprint, rock } : blueprint } };
+          }),
         setPhoto: ({ adjust, ...photo }) =>
           update((p) => {
             const keep = adjust ?? p.background.photo?.adjust;

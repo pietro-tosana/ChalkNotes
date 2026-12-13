@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FILE_FORMAT, LIMB_PALETTE, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
+import { FILE_FORMAT, LIMB_PALETTE, ROCK_KINDS, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
 
 /**
  * Runtime mirror of types.ts, used on every document that comes from outside the
@@ -56,6 +56,7 @@ const backgroundSchema = z.object({
     pattern: z.enum(['grid', 'dots', 'blank']),
     cellSize: z.number().positive().max(1),
     sides: z.boolean(),
+    rock: z.enum(ROCK_KINDS).optional(),
   }),
 });
 

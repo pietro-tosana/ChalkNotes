@@ -30,6 +30,19 @@ describe('documentStore', () => {
     expect(doc().project?.background.blueprint.pattern).toBe('dots');
   });
 
+  it('sets and removes the rock of the blueprint, one undo step each, and stays valid', () => {
+    doc().load(newProject({ name: 'A', style: 'boulder' }));
+    doc().setBlueprintRock('gneiss');
+    expect(doc().project?.background.blueprint.rock).toBe('gneiss');
+    expect(parseProject(doc().project).background.blueprint.rock).toBe('gneiss');
+    doc().setBlueprintRock(undefined);
+    expect('rock' in doc().project!.background.blueprint).toBe(false);
+    undo();
+    expect(doc().project?.background.blueprint.rock).toBe('gneiss');
+    undo();
+    expect(doc().project?.background.blueprint.rock).toBeUndefined();
+  });
+
   it('cannot show a photo that does not exist', () => {
     doc().load(newProject({ name: 'A', style: 'boulder' }));
     const before = doc().project;

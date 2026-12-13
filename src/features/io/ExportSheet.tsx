@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n';
 import type { Project } from '../../model/types';
@@ -6,6 +6,7 @@ import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { DownloadIcon, ShareIcon } from '../../ui/icons';
 import { exportFileName, FILE_MIME, serializeFile, toChalkNotesFile } from './projectFile';
+import { rockOf } from '../editor/canvas/palette';
 import { renderSnapshot } from './snapshot';
 import { canShareFile, downloadFile, shareFile } from './share';
 
@@ -31,12 +32,18 @@ export function ExportSheet({ open, onClose, project, flush, only }: Props) {
   const [json, setJson] = useState<Prepared>({ status: 'preparing' });
   const [png, setPng] = useState<Prepared>({ status: 'preparing' });
   const [error, setError] = useState(false);
+  /** The stored project once flushed (the image is drawn from it), or the open one if that failed. */
+  const [source, setSource] = useState<Project | null>(null);
+  /** The rock texture of the blueprint in the image: on by default, the climber can leave it out. */
+  const [withRock, setWithRock] = useState(true);
+  const hasRock = !!rockOf(project.background);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setJson({ status: 'preparing' });
     setPng({ status: 'preparing' });
+    setSource(null);
     setError(false);
     void (async () => {
       const now = new Date();
@@ -55,11 +62,22 @@ export function ExportSheet({ open, onClose, project, flush, only }: Props) {
         console.error('Export failed', err);
         if (!cancelled) setJson({ status: 'error' });
       }
-      if (!wantPng) return;
+      if (!cancelled) setSource(stored ?? project);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // The sheet covers the canvas: the project cannot change while it is open.
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !wantPng || !source) return;
+    let cancelled = false;
+    setPng({ status: 'preparing' });
+    void (async () => {
       try {
-        const source = stored ?? project;
-        const blob = await renderSnapshot(source, PNG_OPTIONS);
-        const out = new File([blob], exportFileName(source, now, '.png'), { type: 'image/png' });
+        const blob = await renderSnapshot(withRock ? source : withoutRock(source), PNG_OPTIONS);
+        const out = new File([blob], exportFileName(source, new Date(), '.png'), { type: 'image/png' });
         if (!cancelled) setPng({ status: 'ready', file: out });
       } catch (err) {
         console.error('PNG export failed', err);
@@ -69,8 +87,7 @@ export function ExportSheet({ open, onClose, project, flush, only }: Props) {
     return () => {
       cancelled = true;
     };
-    // The sheet covers the canvas: the project cannot change while it is open.
-  }, [open]);
+  }, [open, wantPng, source, withRock]);
 
   const share = (file: File) => {
     shareFile(file, project.meta.name).catch((err: unknown) => {
@@ -82,7 +99,22 @@ export function ExportSheet({ open, onClose, project, flush, only }: Props) {
   return (
     <BottomSheet open={open} title={only === 'png' ? t.actions.share : only === 'json' ? t.actions.export : t.io.exportTitle} onClose={onClose}>
       <div className="flex flex-col gap-4 pt-1">
-        {wantPng && <ExportSection title={t.io.image} hint={t.io.imageHint} prepared={png} testId="png" onShare={share} />}
+        {wantPng && (
+          <ExportSection title={t.io.image} hint={t.io.imageHint} prepared={png} testId="png" onShare={share}>
+            {hasRock && (
+              <label className="flex min-h-11 items-center justify-between gap-3 text-[15px] font-semibold">
+                {t.io.rockInImage}
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="size-7 accent-accent"
+                  checked={withRock}
+                  onChange={(e) => setWithRock(e.target.checked)}
+                />
+              </label>
+            )}
+          </ExportSection>
+        )}
         {wantJson && <ExportSection title={t.io.backup} hint={t.io.backupHint} prepared={json} testId="json" onShare={share} />}
         {error && (
           <p role="alert" className="text-base font-semibold text-danger">
@@ -100,18 +132,22 @@ function ExportSection({
   prepared,
   testId,
   onShare,
+  children,
 }: {
   title: string;
   hint: string;
   prepared: Prepared;
   testId: string;
   onShare: (file: File) => void;
+  /** Options of this file, between the hint and the file. */
+  children?: ReactNode;
 }) {
   const shareable = prepared.status === 'ready' && canShareFile(prepared.file);
   return (
     <section className="flex flex-col gap-2 rounded-xl border border-line bg-paper p-3" aria-label={title}>
       <h3 className="text-lg font-semibold">{title}</h3>
       <p className="text-sm text-muted">{hint}</p>
+      {children}
       {prepared.status === 'preparing' && (
         <p role="status" className="min-h-11 content-center text-base">
           {t.io.preparing}
@@ -153,4 +189,10 @@ function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** The same project on plain paper: the image without the rock tint and texture. */
+function withoutRock(p: Project): Project {
+  const { rock: _rock, ...blueprint } = p.background.blueprint;
+  return { ...p, background: { ...p.background, blueprint } };
 }

@@ -48,6 +48,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v9 → v10: the 'anchor' tactical marker (the chain at the top). Nothing to convert; the bump
   // makes older apps refuse v10 files instead of failing on the new marker.
   9: (doc) => ({ ...doc, schemaVersion: 10 }),
+  // v10 → v11: optional `background.blueprint.rock`, the rock tint and texture of the sheet.
+  // Nothing to convert; the bump makes older apps refuse v11 files instead of dropping the rock.
+  10: (doc) => ({ ...doc, schemaVersion: 11 }),
 };
 
 export class ProjectParseError extends Error {
