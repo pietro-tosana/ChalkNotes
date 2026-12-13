@@ -1,8 +1,8 @@
 name: Deploy (GitHub Pages)
 
 # One site, two apps:
-# - https://pietro-tosana.github.io/chalknotes/      the beta for testers, built from `main`
-# - https://pietro-tosana.github.io/chalknotes/dev/  the preview, built from `dev` on every push
+# - https://pietro-tosana.github.io/ChalkNotes/      the beta for testers, built from `main`
+# - https://pietro-tosana.github.io/ChalkNotes/dev/  the preview, built from `dev` on every push
 # A push to either branch rebuilds both, so neither link loses the other. Until `main` holds the
 # app, the root serves the `dev` build as before.
 on:
