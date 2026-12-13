@@ -213,6 +213,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   installed, so the user-facing backup is the JSON export.
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
   applied (iOS canvas memory limits).
+- The profile name and photo (Profile card) are device data in `uiState` (`profile:name`,
+  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG), never part of a
+  project or of the export; the media garbage collection does not touch them.
 
 ## Releases
 

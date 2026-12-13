@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWithin } from './importPhoto';
+import { centerSquare, fitWithin } from './importPhoto';
 
 describe('fitWithin', () => {
   it('caps the long side and keeps the ratio', () => {
@@ -8,5 +8,15 @@ describe('fitWithin', () => {
   });
   it('never upscales', () => {
     expect(fitWithin({ width: 800, height: 600 })).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe('centerSquare', () => {
+  it('takes the middle of a landscape or portrait photo', () => {
+    expect(centerSquare({ width: 4032, height: 3024 })).toEqual({ x: 504, y: 0, side: 3024 });
+    expect(centerSquare({ width: 3000, height: 4001 })).toEqual({ x: 0, y: 501, side: 3000 });
+  });
+  it('keeps a square as it is', () => {
+    expect(centerSquare({ width: 500, height: 500 })).toEqual({ x: 0, y: 0, side: 500 });
   });
 });

@@ -5,13 +5,14 @@ import { t } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { Button } from '../../ui/Button';
-import { ChatIcon, DownloadIcon, UserIcon } from '../../ui/icons';
+import { ChatIcon, DownloadIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
 import { SettingsSection } from './SettingsSection';
 import { FEEDBACK_TO } from '../../app/release';
 import { FeedbackSheet, versionLabel } from './FeedbackSheet';
+import { ProfilePhotoField } from './ProfilePhoto';
 
 type Storage = { persisted?: boolean; usage?: number } | null;
 
@@ -43,10 +44,8 @@ export function ProfileScreen({ list }: { list: Project[] }) {
     <>
       <ScreenHeader title={t.profile.title} />
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-        <section className="card flex items-center gap-3 p-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-            <UserIcon />
-          </span>
+        <section className="card flex items-start gap-4 p-4">
+          <ProfilePhotoField />
           <label className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold text-muted">{t.profile.name}</span>
             <input

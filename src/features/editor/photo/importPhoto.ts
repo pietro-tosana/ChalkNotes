@@ -9,6 +9,18 @@ export function fitWithin(size: Size, max = MAX_PHOTO_SIDE): Size {
   return { width: Math.max(1, Math.round(size.width * k)), height: Math.max(1, Math.round(size.height * k)) };
 }
 
+/**
+ * The largest centred square of an image: what a round profile photo shows. `side` is the
+ * square's size in the source, `x`/`y` its top-left corner.
+ */
+export function centerSquare(size: Size): { x: number; y: number; side: number } {
+  const side = Math.min(size.width, size.height);
+  return { x: Math.round((size.width - side) / 2), y: Math.round((size.height - side) / 2), side };
+}
+
+/** Side of the profile photo: shown at 64 px, sharp on a 3× screen, a few tens of KB. */
+export const AVATAR_SIDE = 256;
+
 export interface ImportedPhoto {
   blob: Blob;
   width: number;
@@ -22,20 +34,38 @@ export interface ImportedPhoto {
  * Safari 13.1 / Chrome 81), so drawing the decoded image gives an upright photo.
  */
 export async function importPhoto(file: Blob, max = MAX_PHOTO_SIDE): Promise<ImportedPhoto> {
+  return encode(file, (img) => {
+    const size = fitWithin({ width: img.naturalWidth, height: img.naturalHeight }, max);
+    return { size, source: { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight } };
+  });
+}
+
+/** The profile photo: the centred square of the picked photo, `side` px, upright, as JPEG. */
+export async function importSquarePhoto(file: Blob, side = AVATAR_SIDE): Promise<ImportedPhoto> {
+  return encode(file, (img) => {
+    const sq = centerSquare({ width: img.naturalWidth, height: img.naturalHeight });
+    const out = Math.min(side, sq.side);
+    return { size: { width: out, height: out }, source: { x: sq.x, y: sq.y, width: sq.side, height: sq.side } };
+  });
+}
+
+type Plan = (img: HTMLImageElement) => { size: Size; source: { x: number; y: number; width: number; height: number } };
+
+async function encode(file: Blob, plan: Plan): Promise<ImportedPhoto> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.decoding = 'async';
     img.src = url;
     await img.decode();
-    const size = fitWithin({ width: img.naturalWidth, height: img.naturalHeight }, max);
+    const { size, source } = plan(img);
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('2D canvas not available');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, size.width, size.height);
+    ctx.drawImage(img, source.x, source.y, source.width, source.height, 0, 0, size.width, size.height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
     // Release the canvas memory right away (iOS keeps a global budget).
     canvas.width = 0;
