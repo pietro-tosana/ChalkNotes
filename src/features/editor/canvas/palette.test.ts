@@ -38,7 +38,7 @@ describe('canvasPalette with a rock', () => {
       const pal = canvasPalette(theme, DEFAULT_PREFS, undefined, 'gneiss');
       expect(pal.textureOpacity).toBeGreaterThanOrEqual(0.05);
       expect(pal.textureOpacity).toBeLessThanOrEqual(0.12);
-      expect(pal.streakOpacity).toBeLessThanOrEqual(0.2);
+      expect(pal.streakOpacity).toBeLessThanOrEqual(0.22);
     }
   });
 

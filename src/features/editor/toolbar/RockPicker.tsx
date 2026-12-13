@@ -60,14 +60,20 @@ function Swatch({ rock }: { rock: RockKind | undefined }) {
       for (const b of shapes) traceBlob(path, b);
       return d;
     };
-    const polygons = tex.streaks.map((band) => `M${band.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`).join('');
-    return { blobs: smooth(tex.blobs), outlines: smooth(tex.outlines), streaks: polygons };
+    const polygons = (bands: { x: number; y: number }[][]) =>
+      bands.map((band) => `M${band.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}Z`).join('');
+    return { blobs: smooth(tex.blobs), outlines: smooth(tex.outlines), streaks: polygons(tex.streaks), cores: polygons(tex.streakCores) };
   }, [tex]);
   const opacity = Math.min(1, pal.textureOpacity * 2.5);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="block h-12 w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
       <rect width={W} height={H} fill={pal.paper} />
-      {paths.streaks && <path d={paths.streaks} fill={pal.streak} opacity={Math.min(1, pal.streakOpacity * 1.5)} />}
+      {paths.streaks && (
+        <g fill={pal.streak} opacity={Math.min(1, pal.streakOpacity * 2)}>
+          <path d={paths.streaks} opacity={0.55} />
+          <path d={paths.cores} opacity={0.55} />
+        </g>
+      )}
       <g opacity={opacity} fill={pal.texture}>
         {paths.blobs && <path d={paths.blobs} opacity={0.45} />}
         {paths.outlines && <path d={paths.outlines} fill="none" stroke={pal.texture} strokeWidth={1} />}
