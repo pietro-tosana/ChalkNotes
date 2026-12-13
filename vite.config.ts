@@ -34,6 +34,7 @@ export default defineConfig({
     __APP_CHANNEL__: JSON.stringify(channel),
     // The preview under /dev/ keeps its own data; whatever is served at the root keeps the original.
     __DB_NAME__: JSON.stringify(channel === 'preview' && !atRoot ? 'chalknotes-dev' : 'chalknotes'),
+    __FEEDBACK_KEY__: JSON.stringify(process.env.FEEDBACK_KEY ?? ''),
     __FEEDBACK_TO__: JSON.stringify(process.env.FEEDBACK_TO ?? ''),
   },
   plugins: [

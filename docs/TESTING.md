@@ -26,20 +26,27 @@ is called **CN dev**.
 
 ### Feedback from testers
 **Profile → Send feedback** opens a short form (problem / idea / other, message, optional name or
-email). It is mailed through [FormSubmit](https://formsubmit.co) to the address in the repository
-variable **`FEEDBACK_TO`** (Settings → Secrets and variables → Actions → *Variables*), with the
-app version and the phone model added. Without the variable the section is hidden.
-The very first message sends an **activation mail** from FormSubmit to that address: confirm it,
-or nothing arrives. FormSubmit then offers a random alias that can replace the address in the
-variable, so it does not show in the app's code. Offline, or to attach a screenshot, the form
-offers to send the same text as an email.
+email). It is mailed through [Web3Forms](https://web3forms.com) (free, 250 messages a month) with
+the app version and the phone model added. Two repository variables (Settings → Secrets and
+variables → Actions → *Variables*) set it up, read at build time, so re-run the deploy after
+changing them:
+
+- **`FEEDBACK_KEY`**: the Web3Forms access key. Get it on web3forms.com by entering the address
+  that should receive the messages: the key arrives by mail. It is an alias of that mailbox, safe
+  to have in the app's code. Without it the form is replaced by "send as an email".
+- **`FEEDBACK_TO`**: the same address, for "Send it as an email instead" (offline, to attach a
+  screenshot, or if the form service is down).
+
+Without either variable the section is hidden. A send that gets no answer in 15 s is given up
+and offers the email instead. (FormSubmit was tried first and dropped: in December 2026 its
+server was often down and sends hung.)
 
 ### Setup (once, from the browser)
 
 1. Repository → **Settings → Pages** → *Build and deployment* → *Source*: **GitHub Actions**.
 2. Repository → **Settings → Environments → github-pages** → *Deployment branches and tags*:
    allow both **`main`** and **`dev`**.
-   Optionally add the **`FEEDBACK_TO`** variable (see *Feedback from testers* below).
+   Optionally add the **`FEEDBACK_KEY`** and **`FEEDBACK_TO`** variables (see *Feedback from testers* below).
 3. **Actions** tab → *Deploy (GitHub Pages)* → **Run workflow** on `dev`
    (or wait for the next push).
 

@@ -209,6 +209,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 ## Persistence
 
 - Autosave is debounced (~400 ms) and flushed on `visibilitychange`/`pagehide`.
+- Updates use the `prompt` service worker: never applied by themselves. The installed app is resumed,
+  not reloaded, so it looks for a new release when it comes back to the foreground (at most once a
+  minute) and hourly while open (`src/app/swUpdates.ts`); the prompt then offers "Update".
 - Call `navigator.storage.persist()` at startup. iOS can evict data of sites that are not
   installed, so the user-facing backup is the JSON export.
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
@@ -225,8 +228,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
   Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted
-  to FormSubmit, mailed to `FEEDBACK_TO` (repository variable, injected at build time; empty = no
-  form) with version and device; offline it offers the same text as a mailto.
+  to Web3Forms with the access key `FEEDBACK_KEY` (repository variable, injected at build time),
+  with version and device; it gives up after 15 s. `FEEDBACK_TO` (the owner's address) powers the
+  mailto path for screenshots and failures; with no key, Send opens that mail. Neither = no section.
 
 ## Gotchas
 
