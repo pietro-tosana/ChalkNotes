@@ -21,6 +21,8 @@ interface Props {
   frame?: PlaybackFrame | null;
   /** Sheet and side colours (`canvasPalette`). */
   pal: CanvasPalette;
+  /** Size multiplier of holds and markers (`itemBoost`: bigger on the blueprint). */
+  boost?: number;
 }
 
 const sideOf = (pal: CanvasPalette, limb: Limb) => (limb === 'LH' || limb === 'LF' ? pal.left : pal.right);
@@ -38,12 +40,13 @@ const opacityOf = (phase: ItemPhase | null) => (phase ? PHASE_OPACITY[phase] : 1
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
 /** One Konva layer per document layer, in the beta's z-order. Hidden layers are not drawn. */
-export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal }: Props) {
+export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal, boost = 1 }: Props) {
   const k = 1 / scale;
   // Movement items shrink when zoomed out so they do not overlap; markers shrink less.
   const factor = nodeFactor(scale);
-  const mk = k * markerFactor(scale);
-  const nk = k * factor;
+  // `boost`: bigger on the blueprint sheet (`itemBoost`).
+  const mk = k * markerFactor(scale) * boost;
+  const nk = k * factor * boost;
   // Move numbers keep a readable size on screen even when the nodes shrink.
   const minFont = SIZE.minFont * k;
   // Device preference (Profile › Settings); the editor and the snapshots mount after any change.

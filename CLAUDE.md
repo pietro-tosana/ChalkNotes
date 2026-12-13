@@ -126,9 +126,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
   share a colour.
 - Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
-  down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px.
+  down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
+  blueprint sheet holds and markers are drawn 20% bigger (`itemBoost`, editor and PNG export alike).
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
-  marker's glyph (`src/ui/markerGlyphs.tsx`: an X for a clip as on alpine topos, pause bars, wind,
+  marker's glyph (`src/ui/markerGlyphs.tsx`: a quickdraw for a clip, pause bars, wind,
   an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
   yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow. With two falls or more,
   the highest (latest move, then higher on the wall: `highPointFallId`, derived) is the high point and

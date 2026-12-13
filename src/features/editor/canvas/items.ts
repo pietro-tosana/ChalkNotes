@@ -1,6 +1,6 @@
 import { getLayer } from '../../../model/edit';
 import { toWorld, type Point } from '../../../model/geometry';
-import type { Beta, ID, LayerKind } from '../../../model/types';
+import type { BackgroundMode, Beta, ID, LayerKind } from '../../../model/types';
 
 /** On-screen sizes in px; the canvas divides them by the zoom so they stay constant. */
 export const SIZE = {
@@ -46,6 +46,13 @@ export function markerFactor(scale: number): number {
   return Math.max(MIN_MARKER_FACTOR, nodeFactor(scale));
 }
 
+/**
+ * On the blueprint sheet (thin grid, no photo detail to keep visible) holds and markers are drawn
+ * this much bigger. Hit areas stay the same; the marker's badge moves up with its size.
+ */
+export const BLUEPRINT_BOOST = 1.2;
+export const itemBoost = (mode: BackgroundMode): number => (mode === 'blueprint' ? BLUEPRINT_BOOST : 1);
+
 export interface Hit {
   type: 'node' | 'marker';
   id: ID;
@@ -56,7 +63,7 @@ export interface Hit {
  * Nearest node or marker under a world point, within the hit radius on screen.
  * Hidden layers are skipped. Pure, so it is unit-tested instead of relying on Konva hit canvases.
  */
-export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number): Hit | null {
+export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number, boost = 1): Hit | null {
   const radius = SIZE.hit / 2 / scale;
   let best: Hit | null = null;
   let bestD = Infinity;
@@ -73,7 +80,7 @@ export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number
   for (const m of beta.markers) {
     if (!getLayer(beta, m.layer).visible) continue;
     const c = toWorld(m.pos, aspectRatio);
-    consider({ type: 'marker', id: m.id, layer: m.layer }, { x: c.x, y: c.y - (SIZE.markerLift * markerFactor(scale)) / scale });
+    consider({ type: 'marker', id: m.id, layer: m.layer }, { x: c.x, y: c.y - (SIZE.markerLift * markerFactor(scale) * boost) / scale });
   }
   return best;
 }
@@ -89,6 +96,7 @@ export function selectedHit(
   p: Point,
   scale: number,
   selection: { type: 'node' | 'marker'; id: ID } | null,
+  boost = 1,
 ): Hit | null {
   if (!selection) return null;
   const radius = SIZE.hit / 2 / scale;
@@ -101,7 +109,7 @@ export function selectedHit(
   const m = beta.markers.find((x) => x.id === selection.id);
   if (!m || !getLayer(beta, m.layer).visible) return null;
   const c = toWorld(m.pos, aspectRatio);
-  return Math.hypot(c.x - p.x, c.y - (p.y + (SIZE.markerLift * markerFactor(scale)) / scale)) <= radius ? { type: 'marker', id: m.id, layer: m.layer } : null;
+  return Math.hypot(c.x - p.x, c.y - (p.y + (SIZE.markerLift * markerFactor(scale) * boost) / scale)) <= radius ? { type: 'marker', id: m.id, layer: m.layer } : null;
 }
 
 /** Segment between two node centers, trimmed so the arrow starts and ends at the node edges. */

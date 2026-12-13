@@ -43,7 +43,7 @@ import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/d
 import { useUi } from '../../../store/uiStore';
 import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } from '../gestures/gestureMachine';
 import { BackgroundLayer } from './BackgroundLayer';
-import { hitTest, selectedHit } from './items';
+import { hitTest, itemBoost, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
 import { canvasPalette } from './palette';
 import { edgesAt, PULL_TO_ADD } from './sheetEdges';
@@ -284,7 +284,7 @@ export function EditorCanvas({ project }: { project: Project }) {
     const doc = useDocument.getState().project;
     if (!v || !doc || readOnly()) return undefined;
     const b = activeBeta(doc);
-    const hit = selectedHit(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale, ui.selection);
+    const hit = selectedHit(b, doc.background.aspectRatio, screenToWorld(p, v), v.scale, ui.selection, itemBoost(doc.background.mode));
     return hit && isEditable(b, hit.layer) ? hit.id : undefined;
   };
 
@@ -349,7 +349,7 @@ export function EditorCanvas({ project }: { project: Project }) {
     const ui = useUi.getState();
     const b = activeBeta(doc);
     const ratio = doc.background.aspectRatio;
-    const hit = hitTest(b, ratio, world, scale);
+    const hit = hitTest(b, ratio, world, scale, itemBoost(doc.background.mode));
     if (ui.diary) {
       // Attempt log: only the hold of a fall can be picked, nothing is edited.
       if (ui.diary.step === 'pick' && hit?.type === 'node') ui.setDiary({ step: 'details', nodeId: hit.id });
@@ -491,6 +491,7 @@ export function EditorCanvas({ project }: { project: Project }) {
               selection={selection}
               frame={frame}
               pal={pal}
+              boost={itemBoost(background.mode)}
             />
           )}
           <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={grips} />
