@@ -216,7 +216,8 @@ npm run e2e          # test end-to-end su viewport iPhone 11 (build + offline)
 npm run build        # build di produzione in dist/ (PWA)
 ```
 
-Anteprima online dell'ultima versione di `dev`: https://pietro-tosana.github.io/chalknotes/
+Beta per i tester (da `main`): https://pietro-tosana.github.io/chalknotes/
+Anteprima dell'ultima versione di `dev`: https://pietro-tosana.github.io/chalknotes/dev/
 
 Come provarla su PC e iPhone: [`docs/TESTING.md`](./docs/TESTING.md).
 Le regole architetturali del progetto sono in [`CLAUDE.md`](./CLAUDE.md).

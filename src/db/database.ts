@@ -66,4 +66,8 @@ export class ChalkNotesDB extends Dexie {
   }
 }
 
-export const db = new ChalkNotesDB();
+/**
+ * The beta (site root) and the dev preview (/dev/) share one origin, so they would share one
+ * database: the preview keeps its own, and a newer schema there never locks the beta out.
+ */
+export const db = new ChalkNotesDB(__DB_NAME__);

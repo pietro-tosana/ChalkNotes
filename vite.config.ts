@@ -4,6 +4,13 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const version: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+/** 'beta' = the stable link for testers (main), 'preview' = every push to dev (served under /dev/). */
+const channel = process.env.APP_CHANNEL ?? 'local';
+/** The build served at the site root must leave /dev/ to the preview's own service worker. */
+const atRoot = process.env.PAGES_ROOT === '1';
 
 /** Short commit + build time, shown in the app to check which version a device runs. */
 function buildId(): string {
@@ -23,6 +30,11 @@ export default defineConfig({
   base: './',
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),
+    __APP_VERSION__: JSON.stringify(version),
+    __APP_CHANNEL__: JSON.stringify(channel),
+    // The preview under /dev/ keeps its own data; whatever is served at the root keeps the original.
+    __DB_NAME__: JSON.stringify(channel === 'preview' && !atRoot ? 'chalknotes-dev' : 'chalknotes'),
+    __FEEDBACK_TO__: JSON.stringify(process.env.FEEDBACK_TO ?? ''),
   },
   plugins: [
     react(),
@@ -32,8 +44,9 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'ChalkNotes',
-        short_name: 'ChalkNotes',
+        // The dev preview gets its own name, so the two Home Screen icons can be told apart.
+        name: channel === 'preview' ? 'ChalkNotes (dev)' : 'ChalkNotes',
+        short_name: channel === 'preview' ? 'CN dev' : 'ChalkNotes',
         description: 'The digital notebook for working out the beta of your climbing projects.',
         lang: 'en',
         start_url: './',
@@ -51,6 +64,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: atRoot ? [/\/dev\//] : [],
       },
     }),
   ],

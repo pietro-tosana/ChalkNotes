@@ -240,3 +240,8 @@ export const CoverIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="14.5" cy="8" r="1.3" />
   </svg>
 );
+export const ChatIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M21 12a8 8 0 01-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1121 12z" />
+  </svg>
+);

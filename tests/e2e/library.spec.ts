@@ -215,3 +215,38 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   // Community and account are announced, not usable yet.
   await expect(page.getByRole('switch', { name: 'Private profile' })).toBeDisabled();
 });
+
+test('Profile shows the release, and the feedback form sends the message with version and phone', async ({ page }) => {
+  let sent: Record<string, string> | undefined;
+  await page.route('https://formsubmit.co/**', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ json: { success: 'true' } });
+  });
+  await page.goto('/#/profile');
+  await expect(page.getByTestId('build-id')).toContainText('Version Beta 1');
+
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Send feedback' });
+  const send = sheet.getByRole('button', { name: 'Send feedback' });
+  await expect(send).toBeDisabled();
+  await sheet.getByRole('radio', { name: 'Idea' }).click();
+  await sheet.getByLabel('Your message').fill('A button to share the beta with a friend');
+  await sheet.getByLabel('Your name or email (optional)').fill('Anna');
+  await expect(sheet.getByRole('link', { name: /Send it as an email/ })).toHaveAttribute('href', /^mailto:feedback@example\.org\?subject=/);
+  await send.click();
+  await expect(sheet.getByRole('status')).toHaveText('Thank you! Your message has arrived.');
+  expect(sent).toMatchObject({ kind: 'idea', from: 'Anna', message: 'A button to share the beta with a friend', version: expect.stringContaining('Beta 1') });
+  expect(sent?.device).toContain('Screen ');
+  expect(sent?._subject).toContain('ChalkNotes Beta 1');
+});
+
+test('a feedback that cannot be sent says so and keeps the text', async ({ page }) => {
+  await page.route('https://formsubmit.co/**', (route) => route.abort());
+  await page.goto('/#/profile');
+  await page.getByRole('button', { name: 'Send feedback' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Send feedback' });
+  await sheet.getByLabel('Your message').fill('The map is empty');
+  await sheet.getByRole('button', { name: 'Send feedback' }).click();
+  await expect(sheet.getByRole('alert')).toContainText('could not be sent');
+  await expect(sheet.getByLabel('Your message')).toHaveValue('The map is empty');
+});
