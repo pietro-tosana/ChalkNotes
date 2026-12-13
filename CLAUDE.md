@@ -209,6 +209,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 ## Persistence
 
 - Autosave is debounced (~400 ms) and flushed on `visibilitychange`/`pagehide`.
+- Updates use the `prompt` service worker: never applied by themselves. The installed app is resumed,
+  not reloaded, so it looks for a new release when it comes back to the foreground (at most once a
+  minute) and hourly while open (`src/app/swUpdates.ts`); the prompt then offers "Update".
 - Call `navigator.storage.persist()` at startup. iOS can evict data of sites that are not
   installed, so the user-facing backup is the JSON export.
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
