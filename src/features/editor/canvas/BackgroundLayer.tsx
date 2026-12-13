@@ -108,7 +108,7 @@ function Blueprint({ width, height, style, pal }: { width: number; height: numbe
 
 /**
  * The rock texture (`rockTexture`), faint and under the ruling. One path per kind of mark, so
- * it costs three draw calls whatever the size of the sheet.
+ * it costs at most four draw calls whatever the size of the sheet.
  */
 function Rock({ width, height, style, seed, pal }: { width: number; height: number; style: BlueprintStyle; seed: string; pal: CanvasPalette }) {
   const cell = width * style.cellSize;
@@ -116,47 +116,66 @@ function Rock({ width, height, style, seed, pal }: { width: number; height: numb
     () => rockTexture({ width, height }, cell, hashSeed(seed), style.rock),
     [width, height, cell, seed, style.rock],
   );
+  const clip = { clipX: 0, clipY: 0, clipWidth: width, clipHeight: height };
   return (
-    <Group clipX={0} clipY={0} clipWidth={width} clipHeight={height} opacity={pal.textureOpacity}>
-      {tex.blobs.length > 0 && (
-        <Shape
-          fill={pal.texture}
-          opacity={0.45}
-          sceneFunc={(ctx, shape) => {
-            ctx.beginPath();
-            for (const blob of tex.blobs) traceBlob(ctx, blob);
-            ctx.fillShape(shape);
-          }}
-        />
+    <>
+      {tex.streaks.length > 0 && (
+        <Group {...clip} opacity={pal.streakOpacity}>
+          <Shape
+            fill={pal.streak}
+            sceneFunc={(ctx, shape) => {
+              ctx.beginPath();
+              for (const band of tex.streaks) {
+                band.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+                ctx.closePath();
+              }
+              ctx.fillShape(shape);
+            }}
+          />
+        </Group>
       )}
-      {tex.dots.length > 0 && (
-        <Shape
-          fill={pal.texture}
-          sceneFunc={(ctx, shape) => {
-            ctx.beginPath();
-            for (const d of tex.dots) {
-              ctx.moveTo(d.x + d.r, d.y);
-              ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-            }
-            ctx.fillShape(shape);
-          }}
-        />
-      )}
-      {tex.lines.length > 0 && (
-        <Shape
-          stroke={pal.texture}
-          strokeWidth={1}
-          strokeScaleEnabled={false}
-          lineJoin="round"
-          lineCap="round"
-          sceneFunc={(ctx, shape) => {
-            ctx.beginPath();
-            for (const line of tex.lines) line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-            ctx.strokeShape(shape);
-          }}
-        />
-      )}
-    </Group>
+      <Group {...clip} opacity={pal.textureOpacity}>
+        {tex.blobs.length > 0 && (
+          <Shape
+            fill={pal.texture}
+            opacity={0.45}
+            sceneFunc={(ctx, shape) => {
+              ctx.beginPath();
+              for (const blob of tex.blobs) traceBlob(ctx, blob);
+              ctx.fillShape(shape);
+            }}
+          />
+        )}
+        {tex.dots.length > 0 && (
+          <Shape
+            fill={pal.texture}
+            sceneFunc={(ctx, shape) => {
+              ctx.beginPath();
+              for (const d of tex.dots) {
+                ctx.moveTo(d.x + d.r, d.y);
+                ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+              }
+              ctx.fillShape(shape);
+            }}
+          />
+        )}
+        {(tex.lines.length > 0 || tex.outlines.length > 0) && (
+          <Shape
+            stroke={pal.texture}
+            strokeWidth={1}
+            strokeScaleEnabled={false}
+            lineJoin="round"
+            lineCap="round"
+            sceneFunc={(ctx, shape) => {
+              ctx.beginPath();
+              for (const line of tex.lines) line.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+              for (const pebble of tex.outlines) traceBlob(ctx, pebble);
+              ctx.strokeShape(shape);
+            }}
+          />
+        )}
+      </Group>
+    </>
   );
 }
 

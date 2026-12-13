@@ -297,7 +297,7 @@ export const fr: Strings = {
     sidesHint: 'Bords de rocher dessinés de chaque côté de la voie. Juste un croquis : ils ne reproduisent pas forcément la vraie paroi.',
     rock: 'Rocher',
     rockHint: 'Une teinte légère du papier et une texture à peine visible. Les prises et les symboles restent au premier plan.',
-    rocks: { none: 'Aucun', granite: 'Granite', gneiss: 'Gneiss', limestone: 'Calcaire gris', limestoneRed: 'Calcaire rouge', limestoneYellow: 'Calcaire jaune', boulders: 'Blocs' },
+    rocks: { none: 'Aucun', granite: 'Granite', gneiss: 'Gneiss', limestone: 'Calcaire gris', limestoneRed: 'Calcaire rouge', limestoneYellow: 'Calcaire jaune', conglomerate: 'Conglomérat', boulders: 'Blocs' },
     patterns: { grid: 'Grille', dots: 'Points', blank: 'Vierge' },
     pickPhoto: 'Choisir une photo',
     changePhoto: 'Changer de photo',

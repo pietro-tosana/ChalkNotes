@@ -55,6 +55,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v11 → v12: optional `background.blueprint.rock`, the rock tint and texture of the sheet.
   // Nothing to convert; the bump makes older apps refuse v12 files instead of dropping the rock.
   11: (doc) => ({ ...doc, schemaVersion: 12 }),
+  // v12 → v13: the 'conglomerate' rock. Nothing to convert; the bump makes older apps refuse v13
+  // files instead of failing on the new rock.
+  12: (doc) => ({ ...doc, schemaVersion: 13 }),
 };
 
 export class ProjectParseError extends Error {

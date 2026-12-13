@@ -4,8 +4,9 @@ import { rand } from './routeSides';
 
 /**
  * The light texture of a rock on the blueprint: granite speckles, gneiss bands, limestone
- * cracks, sandy blotches on boulders. It is drawn at a few percent of opacity under the grid,
- * so holds and symbols stay in front.
+ * cracks (with pockets on the red Siurana-like limestone, and the blue-grey water streaks of a
+ * Céüse-like yellow wall), the pebbles and holes of conglomerate, sandy blotches on boulders.
+ * It is drawn at a few percent of opacity under the grid, so holds and symbols stay in front.
  *
  * Purely decorative and derived (never stored) from a seed, the project id. Like the sides of
  * the route it is measured in grid cells from the bottom-left corner, in square tiles of
@@ -17,18 +18,22 @@ export interface RockTexture {
   dots: { x: number; y: number; r: number }[];
   /** Open thin lines (gneiss bands, limestone cracks). */
   lines: Point[][];
-  /** Closed soft shapes, filled (blotches on boulders). */
+  /** Closed soft shapes, filled (blotches on boulders, holes in conglomerate). */
   blobs: Point[][];
+  /** Closed soft shapes, outlined (pebbles of conglomerate). */
+  outlines: Point[][];
+  /** Long vertical bands, filled in the streak colour (the blue-grey water streaks of Céüse). */
+  streaks: Point[][];
 }
 
 /** Side of a texture tile, in cells. */
 export const TILE = 3;
 
-const EMPTY: RockTexture = { dots: [], lines: [], blobs: [] };
+const EMPTY: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [] };
 
 export function rockTexture(box: Size, cell: number, seed: number, kind: RockKind | undefined): RockTexture {
   if (!kind || cell <= 0) return EMPTY;
-  const out: RockTexture = { dots: [], lines: [], blobs: [] };
+  const out: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [] };
   const size = TILE * cell;
   const cols = Math.ceil(box.width / size);
   const rows = Math.ceil(box.height / size);
@@ -39,6 +44,7 @@ export function rockTexture(box: Size, cell: number, seed: number, kind: RockKin
     gneiss(out, box, cell, seed, at);
     return out;
   }
+  if (kind === 'limestoneYellow') streaks(out, cols, rows, seed, at);
 
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
@@ -49,7 +55,12 @@ export function rockTexture(box: Size, cell: number, seed: number, kind: RockKin
       const y0 = j * TILE;
       if (kind === 'granite') granite(out, x0, y0, cell, r, at);
       else if (kind === 'boulders') boulders(out, x0, y0, cell, r, at);
-      else limestone(out, x0, y0, r, at);
+      else if (kind === 'conglomerate') conglomerate(out, x0, y0, r, at);
+      else {
+        // Céüse: fewer cracks, the streaks are its mark. Siurana: cracks and small pockets.
+        limestone(out, x0, y0, r, at, kind === 'limestoneYellow' ? 0.25 : 0.45);
+        if (kind === 'limestoneRed') pockets(out, x0, y0, cell, r, at);
+      }
     }
   }
   return out;
@@ -97,8 +108,8 @@ function gneiss(out: RockTexture, box: Size, cell: number, seed: number, at: At)
 }
 
 /** Now and then a thin crack, mostly vertical, sometimes with a short branch. */
-function limestone(out: RockTexture, x0: number, y0: number, r: R, at: At) {
-  if (r(0) > 0.45) return;
+function limestone(out: RockTexture, x0: number, y0: number, r: R, at: At, chance: number) {
+  if (r(0) > chance) return;
   let cx = x0 + 0.3 + r(1) * (TILE - 0.6);
   let cy = y0 + 0.3 + r(2) * (TILE - 0.6);
   // Up, within ±30° of vertical.
@@ -121,6 +132,87 @@ function limestone(out: RockTexture, x0: number, y0: number, r: R, at: At) {
     const a = from.angle + side * (0.5 + r(9) * 0.5);
     const len = 0.4 + r(10) * 0.5;
     out.lines.push([at(from.cx, from.cy), at(from.cx + Math.cos(a) * len, from.cy + Math.sin(a) * len)]);
+  }
+}
+
+/** A few small water pockets (gouttes d'eau), mostly in pairs or threes. */
+function pockets(out: RockTexture, x0: number, y0: number, cell: number, r: R, at: At) {
+  if (r(30) > 0.5) return;
+  const cx = x0 + 0.3 + r(31) * (TILE - 0.6);
+  const cy = y0 + 0.3 + r(32) * (TILE - 0.6);
+  const n = 1 + Math.floor(r(33) * 3);
+  for (let k = 0; k < n; k++) {
+    const p = at(cx + (r(34, k) - 0.5) * 0.8, cy + (r(35, k) - 0.5) * 0.8);
+    out.dots.push({ ...p, r: cell * (0.06 + r(36, k) * 0.07) });
+  }
+}
+
+/**
+ * The blue-grey water streaks of a yellow wall (Céüse, Biographie): in each column of tiles one or
+ * two long thin bands running down the wall, measured from the bottom like everything else,
+ * narrowing to a drip at their lower end.
+ */
+function streaks(out: RockTexture, cols: number, rows: number, seed: number, at: At) {
+  const height = rows * TILE + 1;
+  for (let i = 0; i < cols; i++) {
+    for (let lane = 0; lane < 2; lane++) {
+      const s = (seed ^ Math.imul(i * 2 + lane + 1, 0x2c1b3c6d)) >>> 0;
+      if (lane === 1 && rand(s, 0) < 0.5) continue;
+      const cx = i * TILE + 0.4 + rand(s, 1) * (TILE - 0.8);
+      const ph = rand(s, 3) * Math.PI * 2;
+      // Alternate gaps and streaks up the column.
+      let y = rand(s, 4) * 4;
+      for (let k = 0; y < height; k++) {
+        const len = 5 + rand(s, 5, k) * 10;
+        const width = 0.3 + rand(s, 6, k) * 0.5;
+        const top = Math.min(height, y + len);
+        streak(out, cx, y, top, width, ph + k, at);
+        y = top + 1 + rand(s, 7, k) * 5;
+      }
+    }
+  }
+}
+
+function streak(out: RockTexture, cx: number, bottom: number, top: number, width: number, ph: number, at: At) {
+  const left: Point[] = [];
+  const right: Point[] = [];
+  const steps = Math.max(4, Math.round((top - bottom) / 0.5));
+  for (let k = 0; k <= steps; k++) {
+    const y = bottom + ((top - bottom) * k) / steps;
+    const f = k / steps;
+    // A thin drip at the bottom, full width from a quarter up, softly closed under the ledge.
+    const shape = Math.min(1, f * 4) * Math.min(1, (1 - f) * 10);
+    const half = (width / 2) * (0.2 + 0.8 * shape) * (1 + 0.2 * Math.sin(y / 1.3 + ph));
+    const mid = cx + 0.2 * Math.sin(y / 3.7 + ph);
+    left.push(at(mid - half, y));
+    right.push(at(mid + half, y));
+  }
+  out.streaks.push([...left, ...right.reverse()]);
+}
+
+/** Rounded pebbles of many sizes set in the rock, and here and there the hole of a lost one. */
+function conglomerate(out: RockTexture, x0: number, y0: number, r: R, at: At) {
+  const placed: { x: number; y: number; rad: number }[] = [];
+  const n = 5 + Math.floor(r(0) * 4);
+  for (let k = 0; k < n; k++) {
+    const rad = 0.12 + r(1, k) ** 2 * 0.4;
+    const x = x0 + r(2, k) * TILE;
+    const y = y0 + r(3, k) * TILE;
+    if (placed.some((p) => Math.hypot(p.x - x, p.y - y) < (p.rad + rad) * 0.9)) continue;
+    placed.push({ x, y, rad });
+    const hole = r(4, k) < 0.2;
+    const stretch = 0.75 + r(5, k) * 0.5;
+    const tilt = r(6, k) * Math.PI;
+    const pts: Point[] = [];
+    const m = 8;
+    for (let q = 0; q < m; q++) {
+      const a = (q / m) * Math.PI * 2;
+      const wob = 1 + (r(7 + q, k) - 0.5) * 0.2;
+      const ex = Math.cos(a) * rad * stretch * wob;
+      const ey = Math.sin(a) * (rad / stretch) * wob;
+      pts.push(at(x + ex * Math.cos(tilt) - ey * Math.sin(tilt), y + ex * Math.sin(tilt) + ey * Math.cos(tilt)));
+    }
+    (hole ? out.blobs : out.outlines).push(pts);
   }
 }
 

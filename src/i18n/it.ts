@@ -297,7 +297,7 @@ export const it: Strings = {
     sidesHint: 'Bordi di roccia disegnati ai lati della via. Sono solo uno schizzo, non devono per forza corrispondere alla parete vera.',
     rock: 'Roccia',
     rockHint: 'Una tinta leggera della carta e una trama appena visibile. Prese e simboli restano in primo piano.',
-    rocks: { none: 'Nessuna', granite: 'Granito', gneiss: 'Gneiss', limestone: 'Calcare grigio', limestoneRed: 'Calcare rosso', limestoneYellow: 'Calcare giallo', boulders: 'Blocchi' },
+    rocks: { none: 'Nessuna', granite: 'Granito', gneiss: 'Gneiss', limestone: 'Calcare grigio', limestoneRed: 'Calcare rosso', limestoneYellow: 'Calcare giallo', conglomerate: 'Conglomerato', boulders: 'Blocchi' },
     patterns: { grid: 'Griglia', dots: 'Punti', blank: 'Vuota' },
     pickPhoto: 'Scegli una foto',
     changePhoto: 'Cambia foto',

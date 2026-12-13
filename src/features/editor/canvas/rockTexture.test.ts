@@ -9,6 +9,8 @@ const allPoints = (tex: ReturnType<typeof rockTexture>) => [
   ...tex.dots,
   ...tex.lines.flat(),
   ...tex.blobs.flat(),
+  ...tex.outlines.flat(),
+  ...tex.streaks.flat(),
 ];
 
 describe('rockTexture', () => {
@@ -27,12 +29,12 @@ describe('rockTexture', () => {
   it('stays light: a bounded number of marks for a whole sheet', () => {
     for (const kind of ROCK_KINDS) {
       const tex = rockTexture(box, cell, 7, kind);
-      expect(tex.dots.length + tex.lines.length + tex.blobs.length).toBeLessThan(1500);
+      expect(tex.dots.length + tex.lines.length + tex.blobs.length + tex.outlines.length + tex.streaks.length).toBeLessThan(1500);
     }
   });
 
   it('keeps what is drawn when the sheet is extended upwards', () => {
-    for (const kind of ['granite', 'limestone', 'boulders'] as const) {
+    for (const kind of ['granite', 'limestone', 'limestoneRed', 'conglomerate', 'boulders'] as const) {
       const before = rockTexture(box, cell, 9, kind);
       const added = TILE * cell * 3;
       const after = rockTexture({ width: box.width, height: box.height + added }, cell, 9, kind);
@@ -41,5 +43,25 @@ describe('rockTexture', () => {
       const now = allPoints(after).map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`);
       for (const p of shifted) expect(now).toContain(`${p.x.toFixed(3)},${p.y.toFixed(3)}`);
     }
+  });
+});
+
+describe('rockTexture by crag', () => {
+  it('gives the yellow (Céüse) wall long vertical water streaks', () => {
+    const tex = rockTexture(box, cell, 5, 'limestoneYellow');
+    expect(tex.streaks.length).toBeGreaterThan(2);
+    for (const band of tex.streaks) {
+      const ys = band.map((p) => p.y);
+      const xs = band.map((p) => p.x);
+      // Taller than wide.
+      expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(Math.max(...xs) - Math.min(...xs));
+    }
+    expect(rockTexture(box, cell, 5, 'limestoneRed').streaks).toHaveLength(0);
+  });
+
+  it('gives conglomerate outlined pebbles and a few holes', () => {
+    const tex = rockTexture(box, cell, 5, 'conglomerate');
+    expect(tex.outlines.length).toBeGreaterThan(tex.blobs.length);
+    expect(tex.blobs.length).toBeGreaterThan(0);
   });
 });
