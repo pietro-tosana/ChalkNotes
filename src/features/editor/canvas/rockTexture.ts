@@ -4,8 +4,8 @@ import { rand } from './routeSides';
 
 /**
  * The light texture of a rock on the blueprint: granite speckles, gneiss bands, limestone
- * cracks (with pockets on the red Siurana-like limestone, and the blue-grey water streaks of a
- * Céüse-like yellow wall), the pebbles and holes of conglomerate, sandy blotches on boulders.
+ * cracks (with pockets on the red Siurana-like limestone, and the broad slanting blue-grey
+ * bands of a Céüse-like yellow wall), the pebbles and holes of conglomerate, sandy blotches on boulders.
  * It is drawn at a few percent of opacity under the grid, so holds and symbols stay in front.
  *
  * Purely decorative and derived (never stored) from a seed, the project id. Like the sides of
@@ -22,18 +22,22 @@ export interface RockTexture {
   blobs: Point[][];
   /** Closed soft shapes, outlined (pebbles of conglomerate). */
   outlines: Point[][];
-  /** Long vertical bands, filled in the streak colour (the blue-grey water streaks of Céüse). */
+  /**
+   * Broad slanting bands, filled in the streak colour (the blue-grey bands of Céüse). Each band is
+   * drawn twice, its full width here and its middle in `streakCores`, so its edges are soft.
+   */
   streaks: Point[][];
+  streakCores: Point[][];
 }
 
 /** Side of a texture tile, in cells. */
 export const TILE = 3;
 
-const EMPTY: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [] };
+const EMPTY: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [], streakCores: [] };
 
 export function rockTexture(box: Size, cell: number, seed: number, kind: RockKind | undefined): RockTexture {
   if (!kind || cell <= 0) return EMPTY;
-  const out: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [] };
+  const out: RockTexture = { dots: [], lines: [], blobs: [], outlines: [], streaks: [], streakCores: [] };
   const size = TILE * cell;
   const cols = Math.ceil(box.width / size);
   const rows = Math.ceil(box.height / size);
@@ -44,7 +48,7 @@ export function rockTexture(box: Size, cell: number, seed: number, kind: RockKin
     gneiss(out, box, cell, seed, at);
     return out;
   }
-  if (kind === 'limestoneYellow') streaks(out, cols, rows, seed, at);
+  if (kind === 'limestoneYellow') bands(out, box, cell, seed, at);
 
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
@@ -57,7 +61,7 @@ export function rockTexture(box: Size, cell: number, seed: number, kind: RockKin
       else if (kind === 'boulders') boulders(out, x0, y0, cell, r, at);
       else if (kind === 'conglomerate') conglomerate(out, x0, y0, r, at);
       else {
-        // Céüse: fewer cracks, the streaks are its mark. Siurana: cracks and small pockets.
+        // Céüse: fewer cracks, the bands are its mark. Siurana: cracks and small pockets.
         limestone(out, x0, y0, r, at, kind === 'limestoneYellow' ? 0.25 : 0.45);
         if (kind === 'limestoneRed') pockets(out, x0, y0, cell, r, at);
       }
@@ -148,46 +152,56 @@ function pockets(out: RockTexture, x0: number, y0: number, cell: number, r: R, a
 }
 
 /**
- * The blue-grey water streaks of a yellow wall (Céüse, Biographie): in each column of tiles one or
- * two long thin bands running down the wall, measured from the bottom like everything else,
- * narrowing to a drip at their lower end.
+ * The blue-grey bands of a yellow wall (Céüse, Biographie): broad soft bands that flow down the
+ * wall on a slant, from upper left to lower right, with a gentle sway, alternating with the
+ * yellow rock, and fine striations running along them.
  */
-function streaks(out: RockTexture, cols: number, rows: number, seed: number, at: At) {
-  const height = rows * TILE + 1;
-  for (let i = 0; i < cols; i++) {
-    for (let lane = 0; lane < 2; lane++) {
-      const s = (seed ^ Math.imul(i * 2 + lane + 1, 0x2c1b3c6d)) >>> 0;
-      if (lane === 1 && rand(s, 0) < 0.5) continue;
-      const cx = i * TILE + 0.4 + rand(s, 1) * (TILE - 0.8);
-      const ph = rand(s, 3) * Math.PI * 2;
-      // Alternate gaps and streaks up the column.
-      let y = rand(s, 4) * 4;
-      for (let k = 0; y < height; k++) {
-        const len = 5 + rand(s, 5, k) * 10;
-        const width = 0.3 + rand(s, 6, k) * 0.5;
-        const top = Math.min(height, y + len);
-        streak(out, cx, y, top, width, ph + k, at);
-        y = top + 1 + rand(s, 7, k) * 5;
+function bands(out: RockTexture, box: Size, cell: number, seed: number, at: At) {
+  const width = box.width / cell;
+  const height = box.height / cell;
+  // Going up the wall the bands drift left: x = x0 - slope * y (cells from the bottom-left).
+  const slope = 0.45 + rand(seed, 50) * 0.2;
+  // The whole wall bows a little, so the bands curve together.
+  const bow = 1.5 + rand(seed, 56) * 2;
+  const bowPh = rand(seed, 57) * Math.PI;
+  const first = -6;
+  const last = width + slope * height + 6;
+  let x0 = first;
+  for (let k = 0; x0 < last; k++) {
+    x0 += 3 + rand(seed, 51, k) * 3.5;
+    const w = 0.8 + rand(seed, 52, k) ** 1.5 * 2.8;
+    const ph = rand(seed, 53, k) * Math.PI * 2;
+    const ph2 = rand(seed, 54, k) * Math.PI * 2;
+    const start = x0;
+    const centre = (y: number) => start - slope * y + bow * Math.sin((y / Math.max(height, 20)) * Math.PI + bowPh) + 0.4 * Math.sin(y / 7 + ph);
+    // Each edge wobbles on its own: the band swells and thins.
+    const leftHalf = (y: number) => (w / 2) * (1 + 0.4 * Math.sin(y / 4.7 + ph2));
+    const rightHalf = (y: number) => (w / 2) * (1 + 0.4 * Math.sin(y / 6.1 + ph * 1.3));
+    const half = (y: number) => (leftHalf(y) + rightHalf(y)) / 2;
+    const band = (f: number) => {
+      const left: Point[] = [];
+      const right: Point[] = [];
+      for (let y = -1; y <= height + 1; y += 0.5) {
+        left.push(at(centre(y) - leftHalf(y) * f, y));
+        right.push(at(centre(y) + rightHalf(y) * f, y));
+      }
+      return [...left, ...right.reverse()];
+    };
+    out.streaks.push(band(1));
+    out.streakCores.push(band(0.55));
+    // Fine striations along the band and in the rock beside it, in pieces.
+    for (let q = 0; q < 3; q++) {
+      const off = (rand(seed, 55 + q, k) - 0.5) * (w + 1.5);
+      let y = -1 + rand(seed, 58 + q, k) * 4;
+      for (let n = 0; y < height + 1; n++) {
+        const len = 3 + rand(seed, 60 + q * 50 + n, k) * 7;
+        const line: Point[] = [];
+        for (let s = y; s <= Math.min(height + 1, y + len); s += 0.5) line.push(at(centre(s) + off * (half(s) / (w / 2)), s));
+        if (line.length > 1) out.lines.push(line);
+        y += len + 1.5 + rand(seed, 61 + q * 50 + n, k) * 5;
       }
     }
   }
-}
-
-function streak(out: RockTexture, cx: number, bottom: number, top: number, width: number, ph: number, at: At) {
-  const left: Point[] = [];
-  const right: Point[] = [];
-  const steps = Math.max(4, Math.round((top - bottom) / 0.5));
-  for (let k = 0; k <= steps; k++) {
-    const y = bottom + ((top - bottom) * k) / steps;
-    const f = k / steps;
-    // A thin drip at the bottom, full width from a quarter up, softly closed under the ledge.
-    const shape = Math.min(1, f * 4) * Math.min(1, (1 - f) * 10);
-    const half = (width / 2) * (0.2 + 0.8 * shape) * (1 + 0.2 * Math.sin(y / 1.3 + ph));
-    const mid = cx + 0.2 * Math.sin(y / 3.7 + ph);
-    left.push(at(mid - half, y));
-    right.push(at(mid + half, y));
-  }
-  out.streaks.push([...left, ...right.reverse()]);
 }
 
 /** Rounded pebbles of many sizes set in the rock, and here and there the hole of a lost one. */

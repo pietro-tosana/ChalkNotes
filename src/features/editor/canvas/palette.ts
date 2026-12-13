@@ -27,7 +27,7 @@ export interface CanvasPalette {
   /** Rock texture on the blueprint (`rockTexture`): its ink and how faint it is drawn. */
   texture: string;
   textureOpacity: number;
-  /** Water streaks on a yellow wall (Céüse): blue-grey bands, a bit stronger than the texture. */
+  /** The blue-grey bands of a yellow wall (Céüse), a bit stronger than the texture. */
   streak: string;
   streakOpacity: number;
 }
@@ -51,8 +51,8 @@ const LIGHT_BASE = {
   markerInk: { clip: '#1f2a3c', rest: '#1f4a33', breath: '#1f2a3c', anchor: '#fdfaf2', fall: '#ffffff', crux: '#1f2a3c', note: '#1f2a3c' },
   texture: '#2b2620',
   textureOpacity: 0.09,
-  streak: '#34598f',
-  streakOpacity: 0.17,
+  streak: '#4a5f8c',
+  streakOpacity: 0.13,
 } as const;
 
 const DARK_BASE = {
@@ -68,8 +68,8 @@ const DARK_BASE = {
   markerInk: { clip: '#ece6db', rest: '#e3f1e6', breath: '#ece6db', anchor: '#1d232b', fall: '#ffffff', crux: '#1d232b', note: '#ece6db' },
   texture: '#ece6db',
   textureOpacity: 0.1,
-  streak: '#8fb0dc',
-  streakOpacity: 0.15,
+  streak: '#9db2d6',
+  streakOpacity: 0.11,
 } as const;
 
 /**

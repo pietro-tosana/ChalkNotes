@@ -11,6 +11,7 @@ const allPoints = (tex: ReturnType<typeof rockTexture>) => [
   ...tex.blobs.flat(),
   ...tex.outlines.flat(),
   ...tex.streaks.flat(),
+  ...tex.streakCores.flat(),
 ];
 
 describe('rockTexture', () => {
@@ -29,7 +30,7 @@ describe('rockTexture', () => {
   it('stays light: a bounded number of marks for a whole sheet', () => {
     for (const kind of ROCK_KINDS) {
       const tex = rockTexture(box, cell, 7, kind);
-      expect(tex.dots.length + tex.lines.length + tex.blobs.length + tex.outlines.length + tex.streaks.length).toBeLessThan(1500);
+      expect(tex.dots.length + tex.lines.length + tex.blobs.length + tex.outlines.length + tex.streaks.length + tex.streakCores.length).toBeLessThan(1500);
     }
   });
 
@@ -47,14 +48,15 @@ describe('rockTexture', () => {
 });
 
 describe('rockTexture by crag', () => {
-  it('gives the yellow (Céüse) wall long vertical water streaks', () => {
+  it('gives the yellow (Céüse) wall broad bands slanting from upper left to lower right, soft-edged and striated', () => {
     const tex = rockTexture(box, cell, 5, 'limestoneYellow');
-    expect(tex.streaks.length).toBeGreaterThan(2);
+    expect(tex.streaks.length).toBeGreaterThan(3);
+    expect(tex.streakCores).toHaveLength(tex.streaks.length);
+    expect(tex.lines.length).toBeGreaterThan(tex.streaks.length);
     for (const band of tex.streaks) {
-      const ys = band.map((p) => p.y);
-      const xs = band.map((p) => p.x);
-      // Taller than wide.
-      expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(Math.max(...xs) - Math.min(...xs));
+      // The first half is the left edge, bottom to top: going up, it moves left.
+      const edge = band.slice(0, band.length / 2);
+      expect(edge[edge.length - 1]!.x).toBeLessThan(edge[0]!.x);
     }
     expect(rockTexture(box, cell, 5, 'limestoneRed').streaks).toHaveLength(0);
   });

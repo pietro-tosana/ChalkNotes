@@ -92,7 +92,7 @@ tests/e2e/      Playwright specs (mobile viewport)
     tools › Background. It tints the paper (`ROCK_PAPER` in `editor/canvas/palette.ts`, light and night,
     so the halos follow) and adds a faint vector texture under the grid (`rockTexture.ts`: granite
     speckles, gneiss bands, limestone cracks; the red limestone is Siurana's orange-red with small
-    pockets, the yellow is Céüse with long blue-grey water streaks (`pal.streak`); conglomerate (v13)
+    pockets, the yellow is Céüse with broad soft blue-grey bands slanting from upper left to lower right, with fine striations (`pal.streak`, like Biographie); conglomerate (v13)
     has outlined pebbles and a few holes; sandy blotches on boulders), drawn at ~10% opacity
     (`pal.textureOpacity`, streaks a little more). The texture is derived from the project id in tiles of cells from the
     bottom-left, never stored; only on the blueprint (`rockOf`). The export sheet can leave it out
