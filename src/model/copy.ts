@@ -36,6 +36,7 @@ export function cloneWithNewIds(project: Project, name = project.meta.name): Pro
     sessions: project.sessions.map((s) => ({
       ...s,
       id: newId(),
+      ...(s.voiceNotes ? { voiceNotes: s.voiceNotes.map((v) => ({ ...v, id: newId() })) } : {}),
       attempts: s.attempts.map((a) => {
         const node = a.fellAtNodeId && nodeIds.get(a.fellAtNodeId);
         const { fellAtNodeId: _old, ...rest } = a;

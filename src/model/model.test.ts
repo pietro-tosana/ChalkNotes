@@ -239,6 +239,27 @@ describe('migration v7 → v8', () => {
   });
 });
 
+describe('migration v10 → v11', () => {
+  it('only bumps the version, then keeps a cover and voice notes through a round trip', () => {
+    const v11 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v10 = { ...JSON.parse(JSON.stringify(v11)), schemaVersion: 10 };
+    expect(parseProject(v10)).toEqual(v11);
+
+    const voice = { id: 'v1', audioId: 'a1', durationMs: 4200, createdAt: v11.createdAt };
+    const withMedia = {
+      ...v11,
+      meta: { ...v11.meta, cover: { kind: 'emoji' as const, emoji: '🧗' } },
+      sessions: [{ id: 's1', day: '2026-12-13', startedAt: v11.createdAt, voiceNotes: [voice], attempts: [] }],
+    };
+    const back = parseProject(JSON.parse(JSON.stringify(withMedia)));
+    expect(back.meta.cover).toEqual({ kind: 'emoji', emoji: '🧗' });
+    expect(back.sessions[0]!.voiceNotes).toEqual([voice]);
+    const photo = { ...v11, meta: { ...v11.meta, cover: { kind: 'photo', imageId: 'i1', width: 600, height: 800 } } };
+    expect(parseProject(photo).meta.cover).toEqual(photo.meta.cover);
+    expect(() => parseProject({ ...v11, meta: { ...v11.meta, cover: { kind: 'emoji', emoji: '' } } })).toThrow();
+  });
+});
+
 describe('migration v9 → v10', () => {
   it('only bumps the version, then accepts the anchor marker', () => {
     const v10 = newProject({ name: 'Bimbaluna', style: 'lead' });
@@ -269,16 +290,16 @@ describe('migration v8 → v9', () => {
   });
 });
 
-describe('migration v10 → v11', () => {
+describe('migration v11 → v12', () => {
   it('only bumps the version, then accepts a rock on the blueprint', () => {
-    const v11 = newProject({ name: 'Bimbaluna', style: 'lead' });
-    const v10 = { ...JSON.parse(JSON.stringify(v11)), schemaVersion: 10 };
-    expect(parseProject(v10)).toEqual(v11);
-    expect(v11.background.blueprint.rock).toBeUndefined();
+    const v12 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v11 = { ...JSON.parse(JSON.stringify(v12)), schemaVersion: 11 };
+    expect(parseProject(v11)).toEqual(v12);
+    expect(v12.background.blueprint.rock).toBeUndefined();
 
-    const granite = { ...v11, background: { ...v11.background, blueprint: { ...v11.background.blueprint, rock: 'granite' } } };
+    const granite = { ...v12, background: { ...v12.background, blueprint: { ...v12.background.blueprint, rock: 'granite' } } };
     expect(parseProject(JSON.parse(JSON.stringify(granite))).background.blueprint.rock).toBe('granite');
-    const basalt = { ...v11, background: { ...v11.background, blueprint: { ...v11.background.blueprint, rock: 'basalt' } } };
+    const basalt = { ...v12, background: { ...v12.background, blueprint: { ...v12.background.blueprint, rock: 'basalt' } } };
     expect(() => parseProject(basalt)).toThrow();
   });
 });

@@ -13,9 +13,12 @@ import { BackIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/ico
 import { DayBadge } from '../../ui/DayBadge';
 import { DayField } from '../../ui/DayField';
 import { attemptText, timeLabel } from '../editor/diary/summary';
+import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
+import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 
-type Edit = (fn: (p: Project) => Project) => void;
+/** Applies a pure edit to the stored project; resolves false when the save failed (the alert shows). */
+type Edit = SaveEdit;
 
 const longDate = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
@@ -35,15 +38,18 @@ export function JournalScreen({ projectId }: { projectId: string }) {
   const project = useLiveQuery(() => projects.get(projectId).then((p) => p ?? null), [projectId]);
   const [failed, setFailed] = useState(false);
 
-  const edit: Edit = (fn) => {
-    void projects.mutate(projectId, fn).then(
-      () => setFailed(false),
+  const edit: Edit = (fn) =>
+    projects.mutate(projectId, fn).then(
+      () => {
+        setFailed(false);
+        return true;
+      },
       (err: unknown) => {
         console.error('Diary save failed', err);
         setFailed(true);
+        return false;
       },
     );
-  };
 
   return (
     <div className="flex h-full flex-col">
@@ -118,7 +124,7 @@ function Overview({ project: p }: { project: Project }) {
   const beta = activeBeta(p);
   const last = lastMove(beta);
   const sent = projectStatus(p) === 'sent';
-  const picture = useSnapshot(p);
+  const picture = useSnapshot(p, !p.meta.cover);
   const high = stats.highPoint ? Math.min(stats.highPoint, last || stats.highPoint) : 0;
   const daysWithAttempts = p.sessions.filter((s) => s.attempts.length > 0).length;
 
@@ -129,9 +135,15 @@ function Overview({ project: p }: { project: Project }) {
           type="button"
           onClick={() => navigate.editor(p.id)}
           aria-label={t.journal.openWall}
-          className="h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-paper"
+          className="h-32 w-24 shrink-0 overflow-hidden rounded-xl"
         >
-          {picture && <img src={picture} alt="" className="size-full object-cover" data-testid="journal-picture" />}
+          {p.meta.cover ? (
+            <ProjectPicture project={p} className="size-full rounded-xl!" size="lg" />
+          ) : (
+            <span className="block size-full overflow-hidden rounded-xl border border-line bg-paper">
+              {picture && <img src={picture} alt="" className="size-full object-cover" data-testid="journal-picture" />}
+            </span>
+          )}
         </button>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex min-w-0 items-center gap-1.5">
@@ -235,6 +247,8 @@ function Page({
         </button>
       )}
 
+      <VoiceNotes day={day} notes={session?.voiceNotes ?? []} save={edit} />
+
       {attempts.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1.5">
           {attempts.map((a, i) => (
@@ -268,7 +282,7 @@ function DayNote({
     if (pending.current !== null) window.clearTimeout(pending.current);
     pending.current = null;
     const value = latest.current;
-    edit((p) => setDayNote(p, day, value));
+    void edit((p) => setDayNote(p, day, value));
   };
 
   useEffect(
@@ -346,7 +360,7 @@ function AttemptRow({
               label={t.journal.attemptDay}
               value={day}
               todayLabel={t.journal.today}
-              onChange={(d) => edit((p) => moveAttempt(p, a.id, d))}
+              onChange={(d) => void edit((p) => moveAttempt(p, a.id, d))}
             />
           </div>
           {fall && (
@@ -357,7 +371,7 @@ function AttemptRow({
                   type="button"
                   role="radio"
                   aria-checked={a.reason === r}
-                  onClick={() => edit((p) => updateAttempt(p, a.id, { reason: a.reason === r ? undefined : r }))}
+                  onClick={() => void edit((p) => updateAttempt(p, a.id, { reason: a.reason === r ? undefined : r }))}
                   className={`min-h-11 rounded-xl border-2 px-1 text-sm font-semibold ${
                     a.reason === r ? 'border-accent bg-accent text-on-accent' : 'border-line bg-panel text-fg'
                   }`}
@@ -376,10 +390,10 @@ function AttemptRow({
               placeholder={t.log.notePlaceholder}
               className="rounded-xl border border-line bg-paper p-2.5 text-fg placeholder:text-muted"
               onChange={(e) => setNote(e.target.value)}
-              onBlur={() => edit((p) => updateAttempt(p, a.id, { note }))}
+              onBlur={() => void edit((p) => updateAttempt(p, a.id, { note }))}
             />
           </label>
-          <Button variant="danger" onClick={() => edit((p) => deleteAttempt(p, a.id))}>
+          <Button variant="danger" onClick={() => void edit((p) => deleteAttempt(p, a.id))}>
             <TrashIcon />
             {t.log.deleteAttempt}
           </Button>
@@ -390,10 +404,11 @@ function AttemptRow({
 }
 
 /** A picture of the whole wall with the beta, redrawn only when the drawing changes. */
-function useSnapshot(p: Project): string | undefined {
+function useSnapshot(p: Project, wanted: boolean): string | undefined {
   const [url, setUrl] = useState<string>();
   const drawing = useMemo(() => JSON.stringify([p.background, activeBeta(p)]), [p]);
   useEffect(() => {
+    if (!wanted) return;
     let cancelled = false;
     let made: string | undefined;
     void (async () => {
@@ -412,7 +427,7 @@ function useSnapshot(p: Project): string | undefined {
       if (made) URL.revokeObjectURL(made);
     };
     // Only the drawing matters: notes and attempts do not change the picture.
-  }, [drawing]);
+  }, [drawing, wanted]);
   return url;
 }
 

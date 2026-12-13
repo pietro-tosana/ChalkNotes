@@ -8,6 +8,7 @@ import type { Project } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { IconButton } from '../../ui/Button';
 import { MoreIcon } from '../../ui/icons';
+import { ProjectPicture } from './Cover';
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
 
@@ -44,14 +45,7 @@ export function ProgressBar({ ratio, className = '' }: { ratio: number; classNam
   );
 }
 
-/** The wall preview, a small rounded sheet of graph paper. */
-export function Thumb({ url, className }: { url?: string; className: string }) {
-  return (
-    <span className={`shrink-0 overflow-hidden rounded-[10px] border border-line bg-paper ${className}`}>
-      {url && <img src={url} alt="" data-testid="thumb" className="size-full object-cover" draggable={false} />}
-    </span>
-  );
-}
+export { Thumb } from './Cover';
 
 export function MoreButton({ project }: { project: Project }) {
   const openSheet = useLibraryUi((s) => s.openSheet);
@@ -78,7 +72,7 @@ export function ProjectCard({ project: p, thumbUrl }: { project: Project; thumbU
         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-2.5 pl-2.5 text-left text-fg active:bg-panel-2"
         onClick={() => navigate.editor(p.id)}
       >
-        <Thumb url={thumbUrl} className="h-[68px] w-[54px]" />
+        <ProjectPicture project={p} thumbUrl={thumbUrl} className="h-[68px] w-[54px]" />
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate font-serif text-[19px] leading-tight font-semibold">{p.meta.name}</span>

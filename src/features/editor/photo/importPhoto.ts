@@ -17,18 +17,18 @@ export interface ImportedPhoto {
 
 /**
  * Decodes a picked file, applies its EXIF orientation and re-encodes it as JPEG
- * with the long side ≤ 2048 px. Browsers apply EXIF orientation when an <img>
+ * with the long side ≤ `max` (2048 px for a wall). Browsers apply EXIF orientation when an <img>
  * is decoded (CSS `image-orientation: from-image`, the default everywhere since
  * Safari 13.1 / Chrome 81), so drawing the decoded image gives an upright photo.
  */
-export async function importPhoto(file: Blob): Promise<ImportedPhoto> {
+export async function importPhoto(file: Blob, max = MAX_PHOTO_SIDE): Promise<ImportedPhoto> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.decoding = 'async';
     img.src = url;
     await img.decode();
-    const size = fitWithin({ width: img.naturalWidth, height: img.naturalHeight });
+    const size = fitWithin({ width: img.naturalWidth, height: img.naturalHeight }, max);
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
     canvas.height = size.height;

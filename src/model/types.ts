@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 11 as const;
+export const SCHEMA_VERSION = 12 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -49,8 +49,16 @@ export interface ProjectMeta {
    * edited. The text fields above stay the ones shown and filtered on; this is the stable link.
    */
   location?: ProjectLocation;
+  /** v11. The picture of the project in lists and in the diary. Missing = the drawing of the wall. */
+  cover?: ProjectCover;
   // [F3] eightANuUrl?: string
 }
+
+/**
+ * v11. The project's picture: a photo of its own (a Blob in the Dexie `images` table, like the wall
+ * photo, small: long side ≤ COVER_SIDE) or an emoji. Without one, lists draw the wall.
+ */
+export type ProjectCover = { kind: 'photo'; imageId: ID; width: number; height: number } | { kind: 'emoji'; emoji: string };
 
 /**
  * Crag catalogs a record can come from. 'osm': OpenStreetMap climbing data (ODbL), id like
@@ -153,7 +161,7 @@ export interface PhotoAdjustments {
 export type BlueprintPattern = 'grid' | 'dots' | 'blank';
 
 /**
- * (v11) The rock of the route, drawn on the blueprint as a tint of the paper and a very light
+ * (v12) The rock of the route, drawn on the blueprint as a tint of the paper and a very light
  * texture (granite speckles, gneiss bands, limestone cracks, sandy blotches). Decorative only.
  */
 export const ROCK_KINDS = ['granite', 'gneiss', 'limestone', 'limestoneRed', 'limestoneYellow', 'boulders'] as const;
@@ -168,7 +176,7 @@ export interface BlueprintStyle {
    * Decorative only, they do not claim to match the real wall; the shape comes from the project id.
    */
   sides: boolean;
-  /** (v11) Rock tint and texture of the sheet; missing = plain paper. */
+  /** (v12) Rock tint and texture of the sheet; missing = plain paper. */
   rock?: RockKind;
 }
 
@@ -286,8 +294,23 @@ export interface Session {
   day: string;
   startedAt: ISODate;
   note?: string;
+  /** v11. Voice notes of the day, oldest first. */
+  voiceNotes?: VoiceNote[];
   /** Oldest first: "Tentativo 4" is attempts[3]. */
   attempts: Attempt[];
+}
+
+/**
+ * v11. A voice note recorded on the diary page of a day. The sound is a Blob in the Dexie `audio`
+ * table (never inside the document); only the export file embeds it (base64, under `assets`).
+ */
+export interface VoiceNote {
+  id: ID;
+  /** Key in the Dexie `audio` table. */
+  audioId: ID;
+  /** Measured while recording: some recorders (WebM) write no duration in the file. */
+  durationMs: number;
+  createdAt: ISODate;
 }
 
 export type AttemptResult = 'fall' | 'send';
@@ -320,6 +343,6 @@ export interface ChalkNotesFile {
   schemaVersion: number;
   exportedAt: ISODate;
   project: Project;
-  /** Self-contained file: the photo travels with it. */
+  /** Self-contained file: the photos (wall and cover) and the voice notes travel with it, by ID. */
   assets: Record<ID, { mime: string; base64: string }>;
 }

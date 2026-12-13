@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
+import { images } from '../../db/images';
 import { projects, type ImportMode } from '../../db/projects';
 import { t } from '../../i18n';
 import { recentPlaces } from '../../catalog/catalog';
@@ -24,6 +25,11 @@ export function startImport() {
 
 const noFlush = async () => {};
 
+const collectMedia = () =>
+  images.collectGarbage().catch((err: unknown) => {
+    console.error('Media cleanup failed', err);
+  });
+
 /**
  * Every sheet of the tab screens (add, project form, ⋯ actions, export, delete),
  * plus the backup import. Mounted once by the tab shell.
@@ -43,7 +49,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
   const store = async (file: ParsedFile, mode: ImportMode) => {
     const name = mode === 'copy' ? t.io.copyName(file.project.meta.name) : file.project.meta.name;
     const p = await projects.importBundle(file, mode, name);
-    setNotice({ kind: 'ok', text: [t.io.imported(p.meta.name), file.photoMissing && t.io.photoMissing].filter(Boolean).join(' ') });
+    setNotice({ kind: 'ok', text: [t.io.imported(p.meta.name), file.photoMissing && t.io.photoMissing, file.mediaMissing && t.io.mediaMissing].filter(Boolean).join(' ') });
   };
 
   const onImportFile = async (picked: File | undefined) => {
@@ -80,6 +86,13 @@ export function LibrarySheets({ list }: { list: Project[] }) {
       close();
       navigate.editor(p.id);
     }
+    void collectMedia(); // a cover photo replaced or removed
+  };
+
+  /** Closing the form without saving: a cover photo picked in it is not used. */
+  const closeForm = () => {
+    close();
+    void collectMedia();
   };
 
   const duplicate = async (p: Project) => {
@@ -203,7 +216,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         knownCrags={knownCrags}
         recentPlaces={recent}
         onSubmit={onSubmit}
-        onClose={close}
+        onClose={closeForm}
       />
 
       <ImportConflictSheet

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, atDay, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
+import { addAttempt, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -147,6 +147,44 @@ describe('day notes', () => {
     p = setDayNote(p, '2026-12-11', '');
     expect(p.sessions[0]).not.toHaveProperty('note');
     expect(p.sessions[0]!.attempts).toHaveLength(1);
+  });
+});
+
+describe('voice notes', () => {
+  it('start the day, keep it while any is left, and go with the day when nothing else is on it', () => {
+    let p = wall();
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a1', durationMs: 4200.4 }, morning, 'v1', 's1');
+    expect(p.sessions).toEqual([
+      {
+        id: 's1',
+        day: '2026-12-11',
+        startedAt: morning.toISOString(),
+        voiceNotes: [{ id: 'v1', audioId: 'a1', durationMs: 4200, createdAt: morning.toISOString() }],
+        attempts: [],
+      },
+    ]);
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a2', durationMs: 1000 }, evening, 'v2');
+    expect(p.sessions[0]!.voiceNotes!.map((v) => v.id)).toEqual(['v1', 'v2']);
+
+    // A day with a voice note survives clearing its text note and deleting its attempts.
+    p = addAttempt(p, fall(p, 'b', 2), evening, 't1');
+    p = setDayNote(p, '2026-12-11', 'ok');
+    p = setDayNote(p, '2026-12-11', '');
+    p = deleteAttempt(p, 't1');
+    expect(p.sessions).toHaveLength(1);
+
+    p = deleteVoiceNote(p, 'v1');
+    expect(p.sessions[0]!.voiceNotes!.map((v) => v.id)).toEqual(['v2']);
+    expect(deleteVoiceNote(p, 'nope')).toBe(p);
+    p = deleteVoiceNote(p, 'v2');
+    expect(p.sessions).toEqual([]);
+  });
+
+  it('keeps the day when its last voice note goes but a note is left', () => {
+    let p = setDayNote(wall(), '2026-12-11', 'caldo', morning, 's1');
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'a1', durationMs: 10 }, morning, 'v1');
+    p = deleteVoiceNote(p, 'v1');
+    expect(p.sessions).toEqual([{ id: 's1', day: '2026-12-11', startedAt: morning.toISOString(), note: 'caldo', attempts: [] }]);
   });
 });
 

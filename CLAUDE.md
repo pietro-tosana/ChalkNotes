@@ -47,8 +47,11 @@ tests/e2e/      Playwright specs (mobile viewport)
    from IndexedDB or from an imported file goes through `parseProject()` (migrate + zod).
 3. Coordinates are **normalized** `NPoint {x,y} ∈ [0,1]` relative to the background box.
    `Background.aspectRatio` is fixed at creation.
-4. Images are **never** inside the project document: they are Blobs in the Dexie `images`
-   table, referenced by `imageId`. Only the export file embeds them (base64).
+4. Images and sounds are **never** inside the project document: photos (wall and cover) are Blobs
+   in the Dexie `images` table, referenced by `imageId`; voice notes are Blobs in the `audio` table,
+   referenced by `audioId`. Only the export file embeds them (base64, under `assets`).
+   `src/model/media.ts` lists what a project points at (`mediaOf`, `mediaOfRaw` for GC) and
+   `images.collectGarbage()` drops photos and sounds no project uses.
 5. Photo adjustments (grayscale/contrast/brightness) are non-destructive parameters.
 6. The move sequence and the per-limb arrows are **derived** (`src/model/sequence.ts`),
    never stored.
@@ -78,7 +81,13 @@ tests/e2e/      Playwright specs (mobile viewport)
 14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
     two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
 15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
-16. `background.blueprint.rock` (v11, optional, `ROCK_KINDS`): the rock of the route, picked by hand in
+16. v11: `meta.cover` is the project's picture: `{kind:'photo', imageId, width, height}` (its own small
+    photo, long side ≤ `COVER_SIDE`) or `{kind:'emoji', emoji}`; missing = the drawing of the wall
+    (`ProjectPicture` in `library/Cover.tsx`; the library skips drawing thumbs for covered projects).
+    `sessions[].voiceNotes` are the voice notes of a diary day (`addVoiceNote`, `deleteVoiceNote` in
+    `log.ts`); a day with only voice notes is kept (`isEmptyDay`). An import whose file lacks a cover
+    photo or a sound drops just that item (`mediaMissing`).
+17. `background.blueprint.rock` (v12, optional, `ROCK_KINDS`): the rock of the route, picked by hand in
     tools › Background. It tints the paper (`ROCK_PAPER` in `editor/canvas/palette.ts`, light and night,
     so the halos follow) and adds a faint vector texture under the grid (`rockTexture.ts`: granite
     speckles, gneiss bands, limestone cracks, sandy blotches on boulders), drawn at ~10% opacity
@@ -185,7 +194,10 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
-  and one page per day (day note + attempts). The log writes to today unless the climber picks an
+  and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
+  use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
+  the duration is measured, the recording is saved (not lost) when the page is hidden, and the
+  sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
   earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
   day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.

@@ -24,6 +24,15 @@ export interface ImageRow {
   createdAt: ISODate;
 }
 
+/** A voice note's sound (v11 documents point at it by `audioId`). */
+export interface AudioRow {
+  id: ID;
+  blob: Blob;
+  mime: string;
+  durationMs: number;
+  createdAt: ISODate;
+}
+
 export interface ThumbRow {
   projectId: ID;
   blob: Blob;
@@ -42,6 +51,7 @@ export class ChalkNotesDB extends Dexie {
   images!: EntityTable<ImageRow, 'id'>;
   thumbs!: EntityTable<ThumbRow, 'projectId'>;
   uiState!: EntityTable<UiStateRow, 'key'>;
+  audio!: EntityTable<AudioRow, 'id'>;
 
   constructor(name = 'chalknotes') {
     super(name);
@@ -51,6 +61,8 @@ export class ChalkNotesDB extends Dexie {
       thumbs: 'projectId',
       uiState: 'key',
     });
+    // Voice notes of the diary.
+    this.version(2).stores({ audio: 'id' });
   }
 }
 
