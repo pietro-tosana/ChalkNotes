@@ -22,7 +22,7 @@ export default defineConfig({
     url: 'http://localhost:4173',
     reuseExistingServer: true,
     // The feedback form only exists when the build knows where to send it.
-    env: { FEEDBACK_TO: 'feedback@example.org' },
+    env: { FEEDBACK_KEY: 'test-key', FEEDBACK_TO: 'feedback@example.org' },
     timeout: 180_000,
   },
 });

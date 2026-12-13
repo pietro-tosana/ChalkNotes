@@ -6,13 +6,18 @@
 export type Channel = 'beta' | 'preview' | 'local';
 
 /**
- * Where the feedback form is delivered: an address or a FormSubmit alias, set at build time
- * (`FEEDBACK_TO`, a repository variable read by the deploy workflow). Empty = no feedback form.
- * FormSubmit (formsubmit.co) turns a POST into a mail with no account and no backend of ours:
- * the first message sends the owner an activation mail, then every message arrives.
- * [M6] feedback moves to our own backend.
+ * Where testers' feedback goes, both set at build time from repository variables read by the
+ * deploy workflow:
+ * - `FEEDBACK_KEY`: a Web3Forms access key (web3forms.com, free, no backend of ours). The key
+ *   is an alias of the owner's mailbox, safe in client code. Empty = no form, only the mail.
+ * - `FEEDBACK_TO`: the owner's address, for the "send it as an email" path (screenshots,
+ *   offline, or the form service down).
+ * Neither set = no feedback section. [M6] feedback moves to our own backend.
  */
+export const FEEDBACK_KEY: string = __FEEDBACK_KEY__;
 export const FEEDBACK_TO: string = __FEEDBACK_TO__;
+/** A form send that takes longer than this is given up, so the button never spins for minutes. */
+export const FEEDBACK_TIMEOUT_MS = 15_000;
 export const FEEDBACK_MAX = 3000;
 
 export const FEEDBACK_KINDS = ['bug', 'idea', 'other'] as const;
@@ -51,27 +56,25 @@ export interface Feedback {
   from: string;
 }
 
-/** The fields FormSubmit mails as a table; the subject says what it is at a glance. */
-export function feedbackPayload(f: Feedback, release: string, device: string): Record<string, string> {
+/** The fields Web3Forms mails; the subject says what it is at a glance. */
+export function feedbackPayload(key: string, f: Feedback, release: string, device: string): Record<string, string> {
   const from = f.from.trim();
   const first = (f.message.trim().split('\n')[0] ?? '').slice(0, 50);
   return {
-    _subject: `ChalkNotes ${release} · ${f.kind}${from ? ` · ${from}` : ''}: ${first}`,
-    _template: 'table',
-    _captcha: 'false',
+    access_key: key,
+    subject: `ChalkNotes ${release} · ${f.kind}${from ? ` · ${from}` : ''}: ${first}`,
+    from_name: 'ChalkNotes',
     kind: f.kind,
     from: from || '—',
     message: f.message.trim(),
     version: release,
     device,
     // Lets the owner answer straight from the mail when the tester left an address.
-    ...(/^\S+@\S+\.\S+$/.test(from) ? { _replyto: from } : {}),
+    ...(/^\S+@\S+\.\S+$/.test(from) ? { replyto: from } : {}),
   };
 }
 
-export function feedbackEndpoint(to: string): string {
-  return `https://formsubmit.co/ajax/${to}`;
-}
+export const FEEDBACK_ENDPOINT = 'https://api.web3forms.com/submit';
 
 /** The same message as a mail (offline, or to attach a screenshot). Spaces as %20, never `+` (iOS Mail). */
 export function feedbackMailto(to: string, subject: string, body: string): string {

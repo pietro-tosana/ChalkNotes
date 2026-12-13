@@ -10,8 +10,10 @@ on:
     branches: [main, dev]
   workflow_dispatch:
 
-# Where Profile › Feedback is mailed: Settings › Secrets and variables › Actions › Variables › FEEDBACK_TO.
+# Profile › Send feedback: Settings › Secrets and variables › Actions › Variables.
+# FEEDBACK_KEY = the Web3Forms access key (the form), FEEDBACK_TO = the address (send by mail).
 env:
+  FEEDBACK_KEY: ${{ vars.FEEDBACK_KEY }}
   FEEDBACK_TO: ${{ vars.FEEDBACK_TO }}
 
 permissions:
