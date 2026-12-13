@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { activeBeta, NOTE_MAX } from '../../../model/edit';
-import { addAttempt, FALL_REASONS } from '../../../model/log';
+import { addAttempt, atDay, FALL_REASONS } from '../../../model/log';
 import { lastMove } from '../../../model/sequence';
 import type { FallReason, Project } from '../../../model/types';
 import { t } from '../../../i18n';
@@ -18,6 +18,7 @@ export function FallSheet({ project }: { project: Project }) {
   const diary = useUi((s) => s.diary);
   const setDiary = useUi((s) => s.setDiary);
   const edit = useDocument((s) => s.edit);
+  const diaryDay = useUi((s) => s.diaryDay);
   const open = diary?.step === 'details';
   const nodeId = open ? diary.nodeId : undefined;
   const beta = activeBeta(project);
@@ -37,7 +38,7 @@ export function FallSheet({ project }: { project: Project }) {
   const save = () => {
     const fellAtMove = node?.move ?? (move || undefined);
     edit((p) =>
-      addAttempt(p, { result: 'fall', betaId: beta.id, fellAtNodeId: node?.id, fellAtMove, reason, note }),
+      addAttempt(p, { result: 'fall', betaId: beta.id, fellAtNodeId: node?.id, fellAtMove, reason, note }, atDay(diaryDay)),
     );
     close();
   };

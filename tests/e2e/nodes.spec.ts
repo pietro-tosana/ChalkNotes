@@ -141,9 +141,7 @@ test('an unselected hold pans the wall; tap it first to drag it, then undo', asy
 
   // A marker (a pin: its head sits 22 px above the point) works the same way once selected.
   await page.getByRole('button', { name: 'Deselect' }).click();
-  await openTools(page);
-  await page.getByRole('button', { name: 'Markers' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Rest' }).click();
+  await page.getByTestId('marker-strip').getByRole('button', { name: 'Rest' }).click();
   await tap(0.7, 0.3);
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Rest' }).click(); // disarm
@@ -171,16 +169,27 @@ test('an unselected hold pans the wall; tap it first to drag it, then undo', asy
 
 test('markers and layers', async ({ page }) => {
   const { canvas, tap } = await openNewProject(page);
-  await openTools(page);
-  await page.getByRole('button', { name: 'Markers' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Clip' }).click();
+  // Every marker is in the strip, with its name; the strip scrolls sideways to the last one.
+  const strip = page.getByTestId('marker-strip');
+  for (const name of ['Clip', 'Rest', 'Breathe', 'Fall', 'Crux', 'Note']) await expect(strip.getByRole('button', { name })).toBeAttached();
+  await strip.getByRole('button', { name: 'Note' }).scrollIntoViewIfNeeded();
+  await expect(strip.getByRole('button', { name: 'Note' })).toBeInViewport();
+  await strip.getByRole('button', { name: 'Clip' }).click();
   await pressed(page.getByRole('button', { name: 'Clip' }));
   await tap(0.5, 0.3);
   await expect(canvas).toHaveAttribute('data-markers', '1');
   await expect(inspector(page)).toContainText('Clip');
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Clip' }).click(); // disarm
-  await expect(page.getByRole('button', { name: 'Markers' })).toBeVisible();
+  await expect(strip).toBeVisible();
+
+  // The crux marker (a key) lands on the crux layer.
+  await strip.getByRole('button', { name: 'Crux' }).click();
+  await tap(0.3, 0.6);
+  await expect(canvas).toHaveAttribute('data-markers', '2');
+  await expect(inspector(page)).toContainText('Crux');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await strip.getByRole('button', { name: 'Crux' }).click(); // disarm
 
   // Hide the tactics layer: the marker can no longer be selected, and clips are disabled.
   await openTools(page);
@@ -194,8 +203,6 @@ test('markers and layers', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Left hand' })).toBeDisabled();
   await tap(0.5, 0.3 - 0.03);
   await expect(inspector(page)).toHaveCount(0);
-  await openTools(page);
-  await page.getByRole('button', { name: 'Markers' }).click();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Clip' })).toBeDisabled();
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Fall' })).toBeEnabled();
+  await expect(strip.getByRole('button', { name: 'Clip' })).toBeDisabled();
+  await expect(strip.getByRole('button', { name: 'Fall' })).toBeEnabled();
 });

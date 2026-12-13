@@ -200,7 +200,7 @@ test('the bottom bar folds away, comes back, and remembers it', async ({ page })
   const before = (await canvas.boundingBox())!.height;
 
   await openTools(page);
-  await page.getByRole('button', { name: 'Hide' }).click();
+  await page.getByRole('button', { name: 'Hide', exact: true }).click();
   await expect(limbs).toHaveCount(0);
   await expect.poll(async () => (await canvas.boundingBox())!.height).toBeGreaterThan(before);
   // Play and Adatta float over the wall.
@@ -211,4 +211,63 @@ test('the bottom bar folds away, comes back, and remembers it', async ({ page })
   await expect(limbs).toHaveCount(0);
   await page.getByRole('button', { name: 'Show tools' }).click();
   await expect(limbs).toBeVisible();
+});
+
+test('the eye hides the whole drawing; arming a limb shows it again', async ({ page }) => {
+  const canvas = await openNewProject(page);
+  const box = (await canvas.boundingBox())!;
+  await page.getByRole('button', { name: 'Left hand' }).click();
+  await page.mouse.click(box.x + box.width * 0.4, box.y + box.height * 0.5);
+  await expect(canvas).toHaveAttribute('data-nodes', '1');
+  await expect(page.getByTestId('inspector')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hide the drawing' }).click();
+  await expect(canvas).toHaveAttribute('data-drawings', 'hidden');
+  // Hiding drops the selection and the armed limb: a tap places nothing.
+  await expect(page.getByTestId('inspector')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Left hand' })).toHaveAttribute('aria-pressed', 'false');
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.4);
+  await expect(canvas).toHaveAttribute('data-nodes', '1');
+  await expect(page.getByRole('button', { name: 'Show the drawing' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByRole('button', { name: 'Right hand' }).click();
+  await expect(canvas).toHaveAttribute('data-drawings', 'shown');
+  await page.getByRole('button', { name: 'Right hand' }).click(); // disarm
+  await page.getByRole('button', { name: 'Hide the drawing' }).click();
+  await page.getByRole('button', { name: 'Show the drawing' }).click();
+  await expect(canvas).toHaveAttribute('data-drawings', 'shown');
+});
+
+test('a route can have its own hand colours, and go back to the defaults', async ({ page }) => {
+  await openNewProject(page);
+  await openTools(page);
+  await page.getByRole('button', { name: 'Background' }).click();
+  const colours = page.getByTestId('route-colors');
+  const left = colours.getByRole('radiogroup', { name: 'Left hand and foot' });
+  await expect(left.getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+  await expect(colours.getByRole('button', { name: 'Use the default colours' })).toHaveCount(0);
+
+  await left.getByRole('radio', { name: 'Green' }).click();
+  await expect(left.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+  // The limb buttons follow the route's colours.
+  const leftHand = page.getByRole('button', { name: 'Left hand' }).locator('circle');
+  const fill = () => leftHand.evaluate((el) => getComputedStyle(el).fill);
+  expect(await fill()).toBe('rgb(31, 138, 76)'); // green
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(800);
+  await page.reload();
+  await openTools(page);
+  await page.getByRole('button', { name: 'Background' }).click();
+  await expect(left.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+
+  // Taking the other side's colour swaps the two.
+  const right = colours.getByRole('radiogroup', { name: 'Right hand and foot' });
+  await right.getByRole('radio', { name: 'Green' }).click();
+  await expect(left.getByRole('radio', { name: 'Orange' })).toHaveAttribute('aria-checked', 'true');
+
+  await colours.getByRole('button', { name: 'Use the default colours' }).click();
+  await expect(left.getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+  await expect(colours.getByRole('button', { name: 'Use the default colours' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  expect(await fill()).toBe('rgb(31, 95, 191)'); // blue, the default
 });

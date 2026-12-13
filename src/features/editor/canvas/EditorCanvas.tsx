@@ -70,9 +70,12 @@ export function EditorCanvas({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
-  // Theme and hand colours are device settings, changed in Profile: fixed while the editor is open.
-  const pal = useMemo(() => canvasPalette(), []);
+  // The theme is a device setting, changed in Profile; the side colours can be the route's own.
+  const limbColors = project.limbColors;
+  const pal = useMemo(() => canvasPalette(undefined, undefined, limbColors), [limbColors]);
   const diary = useUi((s) => s.diary);
+  // The eye on the wall hides the drawing while editing; playback and the log always show it.
+  const drawingsHidden = useUi((s) => s.drawingsHidden) && !playback && !diary;
   const sides = playback || diary ? [] : extendableSides(project);
   const steps = useMemo(() => playbackSteps(beta), [beta]);
   const playIndex = playback?.index ?? null;
@@ -310,6 +313,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       if (ui.diary.step === 'pick' && hit?.type === 'node') ui.setDiary({ step: 'details', nodeId: hit.id });
       return;
     }
+    if (ui.drawingsHidden && !ui.playback) return; // nothing to tap on: the drawing is hidden
     if (ui.playback) {
       // Playback edits nothing: a tap on a played item jumps to its step and pauses there.
       const index = hit ? stepIndexOf(playbackSteps(b), hit.id) : -1;
@@ -412,6 +416,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-extendable={sides.join(' ')}
       data-playback={playIndex ?? undefined}
       data-diary={diary?.step}
+      data-drawings={drawingsHidden ? 'hidden' : 'shown'}
       className="relative h-full w-full touch-none overflow-hidden select-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -432,14 +437,16 @@ export function EditorCanvas({ project }: { project: Project }) {
           listening={false}
         >
           <BackgroundLayer background={background} seed={project.id} pal={pal} />
-          <ItemsLayers
-            beta={beta}
-            aspectRatio={background.aspectRatio}
-            scale={viewport.scale}
-            selection={selection}
-            frame={frame}
-            pal={pal}
-          />
+          {!drawingsHidden && (
+            <ItemsLayers
+              beta={beta}
+              aspectRatio={background.aspectRatio}
+              scale={viewport.scale}
+              selection={selection}
+              frame={frame}
+              pal={pal}
+            />
+          )}
           <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
         </Stage>
       )}

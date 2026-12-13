@@ -192,6 +192,8 @@ export const fr: Strings = {
     undo: 'Annuler',
     redo: 'Rétablir',
     fit: 'Ajuster',
+    hideDrawings: 'Masquer le dessin',
+    showDrawings: 'Afficher le dessin',
     background: 'Fond',
     saveError: 'Échec de l’enregistrement : tes dernières modifications ne sont pas sauvegardées.',
   },
@@ -226,6 +228,7 @@ export const fr: Strings = {
     breath: 'Souffle',
     fall: 'Chute',
     note: 'Note',
+    crux: 'Pas clé',
   } satisfies Record<TacticalKind | CruxKind, string>,
   layer: {
     movement: 'Mouvements',
@@ -235,7 +238,7 @@ export const fr: Strings = {
   layerHint: {
     movement: 'Mains, pieds, numéros et flèches',
     tactics: 'Dégaines, repos et respiration',
-    crux: 'Points de chute et notes techniques',
+    crux: 'Points de chute, pas clé et notes techniques',
   } satisfies Record<LayerKind, string>,
   tools: {
     label: 'Outils',
@@ -244,8 +247,6 @@ export const fr: Strings = {
     show: 'Afficher les outils',
     markers: 'Repères',
     layers: 'Calques',
-    pickMarker: 'Choisis un repère',
-    markerHint: 'Touche un repère, puis touche la paroi pour le placer. Touche encore le bouton pour le désactiver.',
   },
   item: {
     edit: 'Modifier',
@@ -279,6 +280,9 @@ export const fr: Strings = {
     manualHint: 'Les numéros restent exactement comme tu les as définis.',
   },
   bg: {
+    routeColors: 'Couleurs de cette voie',
+    routeColorsHint: 'Choisis des couleurs qui ressortent sur cette paroi. Les couleurs par défaut sont dans Profil › Réglages.',
+    useDefaults: 'Utiliser les couleurs par défaut',
     title: 'Fond',
     mode: 'Type de fond',
     blueprint: 'Croquis',
@@ -352,6 +356,7 @@ export const fr: Strings = {
     empty: 'Place au moins un mouvement pour utiliser la lecture.',
   },
   log: {
+    day: 'Date des essais',
     open: 'Carnet',
     label: 'Carnet des essais',
     exit: 'Quitter le carnet',
@@ -394,6 +399,7 @@ export const fr: Strings = {
     openJournal: 'Ouvrir le carnet',
   },
   journal: {
+    attemptDay: 'Date',
     title: 'Carnet',
     back: 'Retour',
     wall: 'Paroi',

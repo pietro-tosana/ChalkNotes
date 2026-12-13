@@ -195,6 +195,8 @@ export const en = {
     undo: 'Undo',
     redo: 'Redo',
     fit: 'Fit',
+    hideDrawings: 'Hide the drawing',
+    showDrawings: 'Show the drawing',
     background: 'Background',
     saveError: 'Saving failed: your latest changes are not saved.',
   },
@@ -229,6 +231,7 @@ export const en = {
     breath: 'Breathe',
     fall: 'Fall',
     note: 'Note',
+    crux: 'Crux',
   } satisfies Record<TacticalKind | CruxKind, string>,
   layer: {
     movement: 'Moves',
@@ -238,7 +241,7 @@ export const en = {
   layerHint: {
     movement: 'Hands, feet, numbers and arrows',
     tactics: 'Clips, rests and breathing',
-    crux: 'Fall points and technique notes',
+    crux: 'Fall points, the crux and technique notes',
   } satisfies Record<LayerKind, string>,
   tools: {
     label: 'Tools',
@@ -247,8 +250,6 @@ export const en = {
     show: 'Show tools',
     markers: 'Markers',
     layers: 'Layers',
-    pickMarker: 'Pick a marker',
-    markerHint: 'Tap a marker, then tap the wall to place it. Tap the button again to turn it off.',
   },
   item: {
     edit: 'Edit',
@@ -282,6 +283,9 @@ export const en = {
     manualHint: 'Numbers stay exactly as you set them.',
   },
   bg: {
+    routeColors: 'Colours on this route',
+    routeColorsHint: 'Pick colours that stand out on this wall. The defaults for new routes are in Profile › Settings.',
+    useDefaults: 'Use the default colours',
     title: 'Background',
     mode: 'Background type',
     blueprint: 'Blueprint',
@@ -355,6 +359,7 @@ export const en = {
     empty: 'Place at least one move to use playback.',
   },
   log: {
+    day: 'Date of the attempts',
     open: 'Diary',
     label: 'Attempt log',
     exit: 'Exit the log',
@@ -397,6 +402,7 @@ export const en = {
     openJournal: 'Open the diary',
   },
   journal: {
+    attemptDay: 'Date',
     title: 'Diary',
     back: 'Back',
     wall: 'Wall',

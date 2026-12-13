@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { uiState } from '../../../db/uiState';
-import { activeBeta, deleteMarker, deleteNode, isEditable, layerOfMarker, type MarkerKind } from '../../../model/edit';
-import type { Limb, Project } from '../../../model/types';
+import { activeBeta, CRUX_KINDS, deleteMarker, deleteNode, isEditable, layerOfMarker, TACTICAL_KINDS, type MarkerKind } from '../../../model/edit';
+import type { Beta, Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
 import { sameTool, useUi, type Tool } from '../../../store/uiStore';
@@ -9,7 +9,6 @@ import { Button, IconButton } from '../../../ui/Button';
 import {
   ChevronDownIcon,
   CloseIcon,
-  FlagIcon,
   ImageIcon,
   LayersIcon,
   PencilIcon,
@@ -18,16 +17,17 @@ import {
 } from '../../../ui/icons';
 import { LimbIcon } from './LimbIcon';
 import { MarkerIcon } from '../../../ui/markerGlyphs';
+import { canvasPalette } from '../canvas/palette';
 import { selectedItem } from './selected';
 
-export type SheetName = 'background' | 'layers' | 'markers' | 'item';
+export type SheetName = 'background' | 'layers' | 'item';
 
 const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF'];
 
 const toggleCls = (on: boolean) => (on ? 'bg-accent text-on-accent' : 'text-fg');
 
-/** The markers used most at the crag, one tap away; the others live in the Markers sheet. */
-const QUICK_MARKERS: readonly { kind: MarkerKind }[] = [{ kind: 'clip' }, { kind: 'rest' }, { kind: 'fall' }];
+/** Every marker, in the order of the strip: tactics first, then the crux layer. */
+const MARKERS: readonly MarkerKind[] = [...TACTICAL_KINDS, ...CRUX_KINDS];
 
 export function hideBar(hidden: boolean) {
   useUi.getState().setBarHidden(hidden);
@@ -36,7 +36,7 @@ export function hideBar(hidden: boolean) {
 
 /**
  * Bottom thumb zone: the four limbs (tap to arm, tap again to disarm) and the tools switch;
- * above them, the common markers one tap away (clip, rest, fall, more…).
+ * above them, every marker in a strip that scrolls sideways (symbol and name).
  * The tools switch opens layers, background and hide above that; a selected item shows its
  * actions there instead.
  */
@@ -105,24 +105,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
               <ToolButton on={false} onClick={() => hideBar(true)} icon={<ChevronDownIcon />} label={t.tools.hide} />
             </div>
           )}
-          <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t.tools.markers}>
-            {QUICK_MARKERS.map(({ kind }) => (
-              <ToolButton
-                key={kind}
-                on={markerTool?.kind === kind}
-                disabled={!isEditable(beta, layerOfMarker(kind))}
-                onClick={() => toggle({ type: 'marker', kind })}
-                icon={<MarkerIcon kind={kind} />}
-                label={t.marker[kind]}
-              />
-            ))}
-            <ToolButton
-              on={!!markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind)}
-              onClick={() => (markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind) ? setTool(null) : onSheet('markers'))}
-              icon={<FlagIcon />}
-              label={markerTool && !QUICK_MARKERS.some((q) => q.kind === markerTool.kind) ? t.marker[markerTool.kind] : t.tools.markers}
-            />
-          </div>
+          <MarkerStrip beta={beta} active={markerTool?.kind ?? null} onPick={(kind) => toggle({ type: 'marker', kind })} />
         </>
       )}
 
@@ -184,5 +167,43 @@ function ToolButton({
       {icon}
       <span className="truncate">{label}</span>
     </button>
+  );
+}
+
+/**
+ * Every marker in one row that scrolls sideways: the symbol in its wall badge, then the name. The
+ * wall shows only the symbol. Tap to arm (the next taps on the wall place it), tap again to disarm.
+ */
+function MarkerStrip({ beta, active, onPick }: { beta: Beta; active: MarkerKind | null; onPick: (kind: MarkerKind) => void }) {
+  const pal = canvasPalette();
+  return (
+    <div
+      className="-mx-2.5 flex snap-x gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      role="group"
+      aria-label={t.tools.markers}
+      data-testid="marker-strip"
+    >
+      {MARKERS.map((kind) => {
+        const on = active === kind;
+        return (
+          <button
+            key={kind}
+            type="button"
+            aria-pressed={on}
+            disabled={!isEditable(beta, layerOfMarker(kind))}
+            onClick={() => onPick(kind)}
+            className={`flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full py-1 pr-3.5 pl-1.5 text-[14px] font-semibold whitespace-nowrap disabled:opacity-40 ${on ? 'bg-accent text-on-accent' : 'bg-panel-2 text-fg'}`}
+          >
+            <span
+              className="flex size-7 items-center justify-center rounded-full border border-line"
+              style={{ background: pal.markerFill[kind], color: pal.markerInk[kind] }}
+            >
+              <MarkerIcon kind={kind} className="size-4" />
+            </span>
+            {t.marker[kind]}
+          </button>
+        );
+      })}
+    </div>
   );
 }

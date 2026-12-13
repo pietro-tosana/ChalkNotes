@@ -87,7 +87,7 @@ function SnapshotStage({
   const stageRef = useRef<Konva.Stage>(null);
   const fired = useRef(false);
   const layout = useMemo(() => snapshotLayout(project.background.aspectRatio, options), [project, options]);
-  const pal = useMemo(() => canvasPalette(options.theme), [options.theme]);
+  const pal = useMemo(() => canvasPalette(options.theme, undefined, project.limbColors), [options.theme, project.limbColors]);
 
   const fire = useCallback(() => {
     if (fired.current) return;

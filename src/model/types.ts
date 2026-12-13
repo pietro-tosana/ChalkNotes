@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 8 as const;
+export const SCHEMA_VERSION = 9 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -100,7 +100,22 @@ export interface Project {
   activeBetaId: ID;
   /** v3: climbing days on this project, oldest first. */
   sessions: Session[];
+  /**
+   * v9. Colours of the left and right side on this route (a photo of a blue wall wants other
+   * colours than the paper sheet). Missing = the device defaults of Profile › Settings.
+   */
+  limbColors?: LimbColors;
   // [Brainstorm] conditions? (per session), pitches?
+}
+
+/** Colours a side can take: strong enough on the paper sheet and on a black-and-white photo. */
+export const LIMB_PALETTE = ['blue', 'orange', 'green', 'purple', 'red', 'teal', 'pink'] as const;
+export type LimbColorName = (typeof LIMB_PALETTE)[number];
+
+/** The two sides' colours. Always different. */
+export interface LimbColors {
+  left: LimbColorName;
+  right: LimbColorName;
 }
 
 /* ─────────────────────────── Background ─────────────────────────── */
@@ -225,7 +240,8 @@ export interface BetaNode {
 /* ─────────────────────────── Tactical and crux markers ─────────────────────────── */
 
 export type TacticalKind = 'clip' | 'rest' | 'breath';
-export type CruxKind = 'fall' | 'note';
+/** v9 added 'crux' (the key section, drawn as a key). */
+export type CruxKind = 'fall' | 'crux' | 'note';
 
 interface MarkerBase {
   id: ID;
@@ -243,7 +259,7 @@ export interface TacticalMarker extends MarkerBase {
 
 export interface CruxMarker extends MarkerBase {
   layer: 'crux';
-  /** 'fall' = frequent fall point, 'note' = technical note on the section. */
+  /** 'fall' = frequent fall point, 'crux' = the key section, 'note' = technical note on the section. */
   kind: CruxKind;
   /** Move it refers to. */
   move?: number;

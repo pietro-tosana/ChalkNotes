@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
+import { addAttempt, atDay, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -147,5 +147,51 @@ describe('day notes', () => {
     p = setDayNote(p, '2026-12-11', '');
     expect(p.sessions[0]).not.toHaveProperty('note');
     expect(p.sessions[0]!.attempts).toHaveLength(1);
+  });
+});
+
+describe('attempt dates', () => {
+  it('puts a moment on another day at the same time of day', () => {
+    const at = atDay('2026-12-01', evening);
+    expect(dayKey(at)).toBe('2026-12-01');
+    expect([at.getHours(), at.getMinutes()]).toEqual([22, 45]);
+    expect(atDay(null, evening)).toBe(evening);
+    expect(atDay('not a day', evening)).toBe(evening);
+  });
+
+  it('logs an attempt on a past day', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), nextDay, 't1');
+    p = addAttempt(p, fall(p, 'c', 3), atDay('2026-12-11', nextDay), 't2');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-11', '2026-12-12']);
+    expect(sessionOfDay(p, '2026-12-11')!.attempts.map((a) => a.id)).toEqual(['t2']);
+  });
+
+  it('moves an attempt to another day, in time order, and drops the day it leaves when empty', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = addAttempt(p, fall(p, 'c', 3), evening, 't2');
+    p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, nextDay, 't3');
+
+    // t3 (10:00) lands between t1 (9:30) and t2 (22:45) on the 11th; the 12th is gone.
+    p = moveAttempt(p, 't3', '2026-12-11');
+    expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-11']);
+    expect(p.sessions[0]!.attempts.map((a) => a.id)).toEqual(['t1', 't3', 't2']);
+    expect(dayKey(new Date(p.sessions[0]!.attempts[1]!.at))).toBe('2026-12-11');
+
+    // To a day with no session: the day starts; a day with a note stays when emptied.
+    p = setDayNote(p, '2026-12-11', 'umido');
+    p = moveAttempt(p, 't1', '2026-12-05', 's5');
+    p = moveAttempt(p, 't2', '2026-12-05');
+    p = moveAttempt(p, 't3', '2026-12-05');
+    expect(p.sessions.map((s) => [s.day, s.attempts.length])).toEqual([
+      ['2026-12-05', 3],
+      ['2026-12-11', 0],
+    ]);
+    expect(p.sessions[0]!.id).toBe('s5');
+    expect(parseProject(p)).toEqual(p);
+
+    // Same day, unknown attempt or malformed day: nothing changes.
+    expect(moveAttempt(p, 't1', '2026-12-05')).toBe(p);
+    expect(moveAttempt(p, 'nope', '2026-12-01')).toBe(p);
+    expect(moveAttempt(p, 't1', '5/12/2026')).toBe(p);
   });
 });

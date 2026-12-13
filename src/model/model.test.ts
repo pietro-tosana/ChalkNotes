@@ -221,10 +221,10 @@ describe('migration v6 → v7', () => {
 
 describe('migration v7 → v8', () => {
   it('only bumps the version and keeps the new holds and a match through a round trip', () => {
-    const v8 = newProject({ name: 'Bimbaluna', style: 'lead' });
-    const v7 = { ...JSON.parse(JSON.stringify(v8)), schemaVersion: 7 };
-    expect(parseProject(v7)).toEqual(v8);
-    const b = v8.betas[0]!;
+    const v9 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v7 = { ...JSON.parse(JSON.stringify(v9)), schemaVersion: 7 };
+    expect(parseProject(v7)).toEqual(v9);
+    const b = v9.betas[0]!;
     const nodes = (['microcrimp', 'knob', 'gaston', 'crack'] as const).map((hold, i) => ({
       id: `n${i}`,
       limb: 'LH' as const,
@@ -234,7 +234,25 @@ describe('migration v7 → v8', () => {
       ...(i === 0 ? { match: 5 } : {}),
       createdAt: '2026-12-13T10:00:00.000Z',
     }));
-    const p = { ...v8, betas: [{ ...b, nodes }] };
+    const p = { ...v9, betas: [{ ...b, nodes }] };
     expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+});
+
+describe('migration v8 → v9', () => {
+  it('only bumps the version, then accepts the crux marker and per-route colours', () => {
+    const v9 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v8 = { ...JSON.parse(JSON.stringify(v9)), schemaVersion: 8 };
+    expect(parseProject(v8)).toEqual(v9);
+
+    const crux: Marker = { id: 'm1', layer: 'crux', kind: 'crux', pos: { x: 0.5, y: 0.5 }, move: 3, createdAt: v9.createdAt };
+    const withCrux = { ...v9, betas: [{ ...v9.betas[0]!, markers: [crux] }], limbColors: { left: 'green', right: 'pink' } };
+    const parsed = parseProject(JSON.parse(JSON.stringify(withCrux)));
+    expect(parsed.betas[0]!.markers[0]).toEqual(crux);
+    expect(parsed.limbColors).toEqual({ left: 'green', right: 'pink' });
+
+    // The two sides can never share a colour, and only palette colours are accepted.
+    expect(() => parseProject({ ...withCrux, limbColors: { left: 'red', right: 'red' } })).toThrow();
+    expect(() => parseProject({ ...withCrux, limbColors: { left: '#ff0000', right: 'red' } })).toThrow();
   });
 });

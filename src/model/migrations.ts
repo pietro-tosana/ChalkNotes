@@ -42,6 +42,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // node (a hold matched by the other hand). Nothing to convert; the bump makes older apps refuse
   // v8 files instead of failing on an unknown hold type or dropping the match.
   7: (doc) => ({ ...doc, schemaVersion: 8 }),
+  // v8 → v9: the 'crux' marker (a key on the wall) and optional per-route `limbColors`. Nothing to
+  // convert; the bump makes older apps refuse v9 files instead of failing on the new marker.
+  8: (doc) => ({ ...doc, schemaVersion: 9 }),
 };
 
 export class ProjectParseError extends Error {

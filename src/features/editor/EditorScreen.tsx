@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
 import { images } from '../../db/images';
 import { projects } from '../../db/projects';
@@ -6,9 +6,10 @@ import { t } from '../../i18n';
 import { startAutosave } from '../../store/autosave';
 import { editorSession, flushPending, leave, openJournal } from './session';
 import { redo, undo, useDocument } from '../../store/documentStore';
+import { sideColor } from '../../store/prefs';
 import { useUi } from '../../store/uiStore';
 import { IconButton } from '../../ui/Button';
-import { BackIcon, BookIcon, FitIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
+import { BackIcon, BookIcon, EyeIcon, EyeOffIcon, FitIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
 import { uiState } from '../../db/uiState';
 import { activeBeta } from '../../model/edit';
 import { playbackSteps } from '../../model/playback';
@@ -20,7 +21,6 @@ import { BackgroundSheet } from './toolbar/BackgroundSheet';
 import { EditorToolbar, hideBar, type SheetName } from './toolbar/EditorToolbar';
 import { ItemSheet } from './toolbar/ItemSheet';
 import { LayersSheet } from './toolbar/LayersSheet';
-import { MarkerSheet } from './toolbar/MarkerSheet';
 import { DiaryBar } from './diary/DiaryBar';
 import { FallSheet } from './diary/FallSheet';
 import { PlaybackBar } from './playback/PlaybackBar';
@@ -41,6 +41,8 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const tool = useUi((s) => s.tool);
   const requestFit = useUi((s) => s.requestFit);
   const startPlayback = useUi((s) => s.startPlayback);
+  const drawingsHidden = useUi((s) => s.drawingsHidden);
+  const setDrawingsHidden = useUi((s) => s.setDrawingsHidden);
   const close = () => setSheet(null);
   const canPlay = !!project && playbackSteps(activeBeta(project)).length > 0;
   // A selected item always shows its actions, even with the bar folded away.
@@ -100,8 +102,14 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
     };
   }, [projectId]);
 
+  // A route with its own side colours: the toolbar and sheets (CSS variables) follow the canvas.
+  const routeColors = project?.limbColors;
+  const colorVars = routeColors
+    ? ({ '--color-limb-l': sideColor('left', routeColors), '--color-limb-r': sideColor('right', routeColors) } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" style={colorVars}>
       <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1.5 pl-1">
         <IconButton label={t.editor.back} onClick={() => void leave()}>
           <BackIcon />
@@ -161,6 +169,14 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               <IconButton label={t.editor.fit} onClick={requestFit} className="size-12! rounded-full border border-line bg-panel/95 shadow-sm">
                 <FitIcon />
               </IconButton>
+              <IconButton
+                label={drawingsHidden ? t.editor.showDrawings : t.editor.hideDrawings}
+                aria-pressed={drawingsHidden}
+                onClick={() => setDrawingsHidden(!drawingsHidden)}
+                className={`size-12! rounded-full border shadow-sm ${drawingsHidden ? 'border-accent bg-accent text-on-accent!' : 'border-line bg-panel/95'}`}
+              >
+                {drawingsHidden ? <EyeOffIcon /> : <EyeIcon />}
+              </IconButton>
             </div>
             {!showBar && (
               <button
@@ -188,7 +204,6 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           <FallSheet project={project} />
           <BackgroundSheet open={sheet === 'background'} onClose={close} project={project} />
           <LayersSheet open={sheet === 'layers'} onClose={close} project={project} />
-          <MarkerSheet open={sheet === 'markers'} onClose={close} project={project} />
           <ItemSheet open={sheet === 'item'} onClose={close} project={project} />
           <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
         </>

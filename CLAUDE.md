@@ -75,6 +75,8 @@ tests/e2e/      Playwright specs (mobile viewport)
     shown and filtered on; a pick only fills them (`pickFields`). [M6] the shared catalog keeps
     the OSM/OpenBeta ids of what it imports, so these refs map onto it; a project whose first ref
     is not a route becomes a user-added route under that crag.
+14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
+    two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
 
 ## UX rules (crag ergonomics)
 
@@ -87,10 +89,13 @@ tests/e2e/      Playwright specs (mobile viewport)
   of the project card; importing a backup lives in the + of My projects and in Profile.
   Home: the "Continue" card opens the wall or the diary in one tap, and a floating + creates
   a project. My projects has a search field (`matchesQuery`) above the filters.
-- Editor: one slim bottom row (4 limbs, tools switch) with the common markers (clip,
-  rest, fall, "Marker" for the rest) always in a row above it; the tools switch opens Layers,
-  Background and Hide. The bar can be folded to a floating "Show tools"
-  button (preference in `uiState`); a selection always shows it. Play and Fit float on the wall.
+- Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
+  above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
+  opens Layers, Background and Hide. The bar can be folded to a floating "Show tools"
+  button (preference in `uiState`); a selection always shows it. Play, Fit and the eye float on the
+  wall: the eye (`uiStore.drawingsHidden`, transient) hides every hold, arrow and marker to look at
+  the photo, drops the armed tool and the selection, and comes back when a tool is armed. Playback
+  and the attempt log always show the drawing.
 - Explore and Profile are local until M6: no backend, community and account are announced only.
   Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
   offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
@@ -110,14 +115,17 @@ tests/e2e/      Playwright specs (mobile viewport)
   simpler, smaller set (`FOOT_GLYPHS`: dots and short lines). Sidepull and gaston are one symbol
   (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
   the left, and its tag is a pill with each hand's move in that hand's colour.
+  The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`), and a route
+  can have its own (`Project.limbColors`, v9, set in the Background sheet, "Use the default colours"
+  removes them): the canvas reads them from `canvasPalette(…, project.limbColors)`, CSS reads
+  `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
+  share a colour.
 - Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
   down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px.
-  The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`): the canvas
-  reads them from `canvasPalette()`, CSS reads `--color-limb-l/r`, and the two sides can never share a colour.
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
-  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, high point with a drop, pencil).
-  The fall badge is black and yellow, so it never looks like a hand colour or another marker.
-  The toolbar and the Markers sheet use the same glyphs.
+  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, high point with a drop,
+  key for the crux, pencil). The fall badge is black and yellow, so it never looks like a hand colour
+  or another marker; the crux badge is rust. The toolbar strip uses the same glyphs in the same badge.
 - Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
   in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
@@ -156,7 +164,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
-  and one page per day (day note + attempts). It edits the stored project through
+  and one page per day (day note + attempts). The log writes to today unless the climber picks an
+  earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
+  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
 ## Persistence

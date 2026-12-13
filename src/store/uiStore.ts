@@ -38,6 +38,15 @@ interface UiState {
   toolsOpen: boolean;
   /** Bottom bar folded away to a floating button (a preference kept in uiState). */
   barHidden: boolean;
+  /**
+   * The eye on the wall: hides every hold, arrow and marker to look at the photo underneath.
+   * Only while editing: playback and the attempt log always show the drawing.
+   */
+  drawingsHidden: boolean;
+  /** Day the attempt log writes to ("YYYY-MM-DD"); null = today. Back to today when the log closes. */
+  diaryDay: string | null;
+  setDrawingsHidden: (v: boolean) => void;
+  setDiaryDay: (day: string | null) => void;
   setToolsOpen: (v: boolean) => void;
   setBarHidden: (v: boolean) => void;
   setViewport: (v: Viewport | null) => void;
@@ -69,12 +78,18 @@ export const useUi = create<UiState>()((set) => ({
   speed: 'normal',
   toolsOpen: false,
   barHidden: false,
+  drawingsHidden: false,
+  diaryDay: null,
+  // Hiding the drawing drops the armed tool and the selection (nothing to place or drag unseen).
+  setDrawingsHidden: (drawingsHidden) => set(drawingsHidden ? { drawingsHidden, tool: null, selection: null } : { drawingsHidden }),
+  setDiaryDay: (diaryDay) => set({ diaryDay }),
   setToolsOpen: (toolsOpen) => set({ toolsOpen }),
   setBarHidden: (barHidden) => set({ barHidden }),
   setViewport: (viewport) => set({ viewport }),
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   setSaveError: (saveError) => set({ saveError }),
-  setTool: (tool) => set({ tool }),
+  // Arming a tool brings the drawing back: what is placed must be seen.
+  setTool: (tool) => set(tool ? { tool, drawingsHidden: false } : { tool }),
   select: (selection) => set({ selection }),
   startPlayback: () =>
     set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null }),
@@ -85,7 +100,11 @@ export const useUi = create<UiState>()((set) => ({
     set((s) =>
       diary && !s.diary
         ? { diary, playback: null, tool: null, selection: null }
-        : { diary, selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null },
+        : {
+            diary,
+            selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null,
+            ...(diary ? {} : { diaryDay: null }),
+          },
     ),
   reset: () =>
     set({
@@ -96,5 +115,7 @@ export const useUi = create<UiState>()((set) => ({
       playback: null,
       diary: null,
       toolsOpen: false,
+      drawingsHidden: false,
+      diaryDay: null,
     }),
 }));

@@ -192,6 +192,8 @@ export const it: Strings = {
     undo: 'Annulla',
     redo: 'Ripeti',
     fit: 'Adatta',
+    hideDrawings: 'Nascondi i disegni',
+    showDrawings: 'Mostra i disegni',
     background: 'Sfondo',
     saveError: 'Salvataggio non riuscito: le ultime modifiche non sono salvate.',
   },
@@ -226,6 +228,7 @@ export const it: Strings = {
     breath: 'Respiro',
     fall: 'Caduta',
     note: 'Nota',
+    crux: 'Passo chiave',
   } satisfies Record<TacticalKind | CruxKind, string>,
   layer: {
     movement: 'Movimenti',
@@ -235,7 +238,7 @@ export const it: Strings = {
   layerHint: {
     movement: 'Mani, piedi, numeri e frecce',
     tactics: 'Rinvii, riposi e respirazione',
-    crux: 'Punti di caduta e note tecniche',
+    crux: 'Punti di caduta, passo chiave e note tecniche',
   } satisfies Record<LayerKind, string>,
   tools: {
     label: 'Strumenti',
@@ -244,8 +247,6 @@ export const it: Strings = {
     show: 'Mostra strumenti',
     markers: 'Marker',
     layers: 'Layer',
-    pickMarker: 'Scegli un marker',
-    markerHint: 'Tocca un marker, poi tocca la parete per piazzarlo. Tocca di nuovo il pulsante per disattivarlo.',
   },
   item: {
     edit: 'Modifica',
@@ -279,6 +280,9 @@ export const it: Strings = {
     manualHint: 'I numeri restano esattamente come li imposti.',
   },
   bg: {
+    routeColors: 'Colori di questa via',
+    routeColorsHint: 'Scegli colori che risaltino su questa parete. I colori predefiniti sono in Profilo › Impostazioni.',
+    useDefaults: 'Usa i colori predefiniti',
     title: 'Sfondo',
     mode: 'Tipo di sfondo',
     blueprint: 'Blueprint',
@@ -352,6 +356,7 @@ export const it: Strings = {
     empty: 'Piazza almeno una mossa per usare il playback.',
   },
   log: {
+    day: 'Data dei tentativi',
     open: 'Diario',
     label: 'Diario dei tentativi',
     exit: 'Esci dal diario',
@@ -394,6 +399,7 @@ export const it: Strings = {
     openJournal: 'Apri il diario',
   },
   journal: {
+    attemptDay: 'Data',
     title: 'Diario',
     back: 'Indietro',
     wall: 'Parete',

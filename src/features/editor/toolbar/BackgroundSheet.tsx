@@ -9,6 +9,9 @@ import { Button } from '../../../ui/Button';
 import { ImageIcon } from '../../../ui/icons';
 import { Segmented } from '../../../ui/Segmented';
 import { importPhoto } from '../photo/importPhoto';
+import { resetLimbColors, setLimbColor } from '../../../model/edit';
+import { defaultLimbColors, routeLimbColors, usePrefs } from '../../../store/prefs';
+import { ColorRow } from '../../../ui/ColorRow';
 
 const PATTERNS: readonly BlueprintPattern[] = ['grid', 'dots', 'blank'];
 
@@ -135,8 +138,36 @@ export function BackgroundSheet({ open, onClose, project }: { open: boolean; onC
           </p>
         )}
         <input ref={fileRef} type="file" accept="image/*" hidden data-testid="photo-input" onChange={onFile} />
+
+        <RouteColors project={project} />
       </div>
     </BottomSheet>
+  );
+}
+
+/**
+ * The side colours of this route, so the holds stand out on its photo or sheet. They start from
+ * the device defaults (Profile › Settings) and can go back to them.
+ */
+function RouteColors({ project }: { project: Project }) {
+  const prefs = usePrefs();
+  const edit = useDocument((s) => s.edit);
+  const colors = routeLimbColors(project, prefs);
+  const dark = prefs.theme === 'dark';
+  const pick = (side: 'left' | 'right') => (c: (typeof colors)['left']) =>
+    edit((p) => setLimbColor(p, side, c, defaultLimbColors(prefs)));
+  return (
+    <section className="flex flex-col gap-1 border-t border-line pt-4" aria-label={t.bg.routeColors} data-testid="route-colors">
+      <h3 className="text-[13px] font-semibold text-muted">{t.bg.routeColors}</h3>
+      <p className="text-sm text-muted">{t.bg.routeColorsHint}</p>
+      <ColorRow className="pt-2" label={t.settings.leftColor} value={colors.left} other={colors.right} dark={dark} onChange={pick('left')} />
+      <ColorRow className="pt-2" label={t.settings.rightColor} value={colors.right} other={colors.left} dark={dark} onChange={pick('right')} />
+      {project.limbColors && (
+        <Button className="mt-2" onClick={() => edit(resetLimbColors)}>
+          {t.bg.useDefaults}
+        </Button>
+      )}
+    </section>
   );
 }
 

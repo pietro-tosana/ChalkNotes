@@ -6,7 +6,9 @@ import {
   addNode,
   deleteMarker,
   deleteNode,
+  resetLimbColors,
   setLayer,
+  setLimbColor,
   setNumbering,
   updateMarker,
   updateNode,
@@ -112,5 +114,22 @@ describe('edit', () => {
     expect(beta(p).nodes[0]?.move).toBe(5);
     p = setNumbering(p, 'auto');
     expect(beta(p).nodes[0]?.move).toBe(1);
+  });
+});
+
+describe('route colours', () => {
+  const defaults = { left: 'blue', right: 'orange' } as const;
+  it('starts from the device colours, swaps on a clash and resets', () => {
+    const p = base();
+    expect(p.limbColors).toBeUndefined();
+    const green = setLimbColor(p, 'left', 'green', defaults);
+    expect(green.limbColors).toEqual({ left: 'green', right: 'orange' });
+    expect(parseProject(green)).toEqual(green);
+    // Taking the other side's colour swaps the two.
+    expect(setLimbColor(green, 'right', 'green', defaults).limbColors).toEqual({ left: 'orange', right: 'green' });
+    expect(setLimbColor(green, 'left', 'green', defaults)).toBe(green);
+    const reset = resetLimbColors(green);
+    expect(reset.limbColors).toBeUndefined();
+    expect(resetLimbColors(reset)).toBe(reset);
   });
 });

@@ -15,4 +15,9 @@ describe('canvasPalette', () => {
     expect(pal.ink).not.toBe(canvasPalette('light', DEFAULT_PREFS).ink);
     expect([pal.left, pal.right]).toEqual([LIMB_HEX_DARK.blue, LIMB_HEX_DARK.orange]);
   });
+
+  it("uses the route's own colours over the device ones", () => {
+    const pal = canvasPalette('light', DEFAULT_PREFS, { left: 'teal', right: 'red' });
+    expect([pal.left, pal.right]).toEqual([LIMB_HEX.teal, LIMB_HEX.red]);
+  });
 });

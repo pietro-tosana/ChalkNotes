@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FILE_FORMAT, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
+import { FILE_FORMAT, LIMB_PALETTE, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
 
 /**
  * Runtime mirror of types.ts, used on every document that comes from outside the
@@ -109,7 +109,7 @@ const markerSchema = z.discriminatedUnion('layer', [
   z.object({
     ...markerBase,
     layer: z.literal('crux'),
-    kind: z.enum(['fall', 'note']),
+    kind: z.enum(['fall', 'crux', 'note']),
     move: moveNumber.optional(),
   }),
 ]);
@@ -153,10 +153,15 @@ export const projectSchema = z
     betas: z.array(betaSchema).min(1),
     activeBetaId: id,
     sessions: z.array(sessionSchema),
+    limbColors: z.object({ left: z.enum(LIMB_PALETTE), right: z.enum(LIMB_PALETTE) }).optional(),
   })
   .refine((p) => p.betas.some((b) => b.id === p.activeBetaId), {
     message: 'activeBetaId does not match any beta',
     path: ['activeBetaId'],
+  })
+  .refine((p) => !p.limbColors || p.limbColors.left !== p.limbColors.right, {
+    message: 'the two sides share a colour',
+    path: ['limbColors'],
   });
 
 export const fileEnvelopeSchema = z.object({
