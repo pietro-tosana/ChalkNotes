@@ -45,6 +45,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v8 → v9: the 'crux' marker (a key on the wall) and optional per-route `limbColors`. Nothing to
   // convert; the bump makes older apps refuse v9 files instead of failing on the new marker.
   8: (doc) => ({ ...doc, schemaVersion: 9 }),
+  // v9 → v10: the 'anchor' tactical marker (the chain at the top). Nothing to convert; the bump
+  // makes older apps refuse v10 files instead of failing on the new marker.
+  9: (doc) => ({ ...doc, schemaVersion: 10 }),
 };
 
 export class ProjectParseError extends Error {

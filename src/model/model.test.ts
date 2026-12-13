@@ -239,6 +239,18 @@ describe('migration v7 → v8', () => {
   });
 });
 
+describe('migration v9 → v10', () => {
+  it('only bumps the version, then accepts the anchor marker', () => {
+    const v10 = newProject({ name: 'Bimbaluna', style: 'lead' });
+    const v9 = { ...JSON.parse(JSON.stringify(v10)), schemaVersion: 9 };
+    expect(parseProject(v9)).toEqual(v10);
+
+    const anchor: Marker = { id: 'm1', layer: 'tactics', kind: 'anchor', pos: { x: 0.5, y: 0.05 }, afterMove: 12, createdAt: v10.createdAt };
+    const withAnchor = { ...v10, betas: [{ ...v10.betas[0]!, markers: [anchor] }] };
+    expect(parseProject(JSON.parse(JSON.stringify(withAnchor))).betas[0]!.markers[0]).toEqual(anchor);
+  });
+});
+
 describe('migration v8 → v9', () => {
   it('only bumps the version, then accepts the crux marker and per-route colours', () => {
     const v9 = newProject({ name: 'Bimbaluna', style: 'lead' });

@@ -228,6 +228,7 @@ export const fr: Strings = {
     clip: 'Dégaine',
     rest: 'Repos',
     breath: 'Souffle',
+    anchor: 'Relais',
     fall: 'Chute',
     note: 'Note',
     crux: 'Pas clé',
@@ -239,7 +240,7 @@ export const fr: Strings = {
   } satisfies Record<LayerKind, string>,
   layerHint: {
     movement: 'Mains, pieds, numéros et flèches',
-    tactics: 'Dégaines, repos et respiration',
+    tactics: 'Dégaines, repos, respiration et relais',
     crux: 'Points de chute, pas clé et notes techniques',
   } satisfies Record<LayerKind, string>,
   tools: {

@@ -77,6 +77,7 @@ tests/e2e/      Playwright specs (mobile viewport)
     is not a route becomes a user-added route under that crag.
 14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
     two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
+15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
 
 ## UX rules (crag ergonomics)
 
@@ -126,12 +127,13 @@ tests/e2e/      Playwright specs (mobile viewport)
   `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
   share a colour.
 - Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
-  down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
+  down to 75%; a badge is bigger than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
   blueprint sheet holds and markers are drawn 20% bigger (`itemBoost`, editor and PNG export alike).
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
   marker's glyph (`src/ui/markerGlyphs.tsx`: a quickdraw for a clip, pause bars, wind,
-  an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
-  yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow. With two falls or more,
+  two bolts chained to a ring for the anchor (chain), an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
+  yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow; rest is
+  sage green, breathing pale blue, the anchor an inverted ink badge, clip and note plain paper. With two falls or more,
   the highest (latest move, then higher on the wall: `highPointFallId`, derived) is the high point and
   shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
   Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,

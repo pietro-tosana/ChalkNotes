@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 9 as const;
+export const SCHEMA_VERSION = 10 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -239,7 +239,8 @@ export interface BetaNode {
 
 /* ─────────────────────────── Tactical and crux markers ─────────────────────────── */
 
-export type TacticalKind = 'clip' | 'rest' | 'breath';
+/** v10 added 'anchor' (the chain / lower-off at the top of a route). */
+export type TacticalKind = 'clip' | 'rest' | 'breath' | 'anchor';
 /** v9 added 'crux' (the key section, drawn as a key). */
 export type CruxKind = 'fall' | 'crux' | 'note';
 

@@ -231,6 +231,7 @@ export const en = {
     clip: 'Clip',
     rest: 'Rest',
     breath: 'Breathe',
+    anchor: 'Chain',
     fall: 'Fall',
     note: 'Note',
     crux: 'Crux',
@@ -242,7 +243,7 @@ export const en = {
   } satisfies Record<LayerKind, string>,
   layerHint: {
     movement: 'Hands, feet, numbers and arrows',
-    tactics: 'Clips, rests and breathing',
+    tactics: 'Clips, rests, breathing and the chain',
     crux: 'Fall points, the crux and technique notes',
   } satisfies Record<LayerKind, string>,
   tools: {

@@ -20,9 +20,9 @@ export const SIZE = {
   /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
   hit: 48,
   /** Markers are pins: their badge's center sits this far above the pinned point. */
-  markerLift: 24,
-  /** Radius of a marker badge. */
-  markerR: 15,
+  markerLift: 29,
+  /** Radius of a marker badge: bigger than a hand, so the tactics read before the holds. */
+  markerR: 18,
 } as const;
 
 /**
@@ -40,7 +40,7 @@ export function nodeFactor(scale: number): number {
 }
 
 /** Markers shrink less than holds, so a pin stays easy to spot on a zoomed-out wall. */
-export const MIN_MARKER_FACTOR = 0.65;
+export const MIN_MARKER_FACTOR = 0.75;
 
 export function markerFactor(scale: number): number {
   return Math.max(MIN_MARKER_FACTOR, nodeFactor(scale));
