@@ -41,6 +41,7 @@ export const it: Strings = {
     close: 'Chiudi',
     journal: 'Diario',
     edit: 'Modifica dettagli',
+    cover: 'Modifica anteprima',
     share: 'Condividi immagine',
     export: 'Esporta backup',
     duplicate: 'Duplica',
@@ -412,7 +413,7 @@ export const it: Strings = {
     openJournal: 'Apri il diario',
   },
   cover: {
-    label: 'Immagine',
+    label: 'Anteprima',
     hint: 'Si vede tra i tuoi progetti e nel diario.',
     kinds: { drawing: 'Schema', photo: 'Foto', emoji: 'Emoji' },
     pickPhoto: 'Scegli una foto',

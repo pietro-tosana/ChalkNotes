@@ -9,10 +9,11 @@ import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { BookIcon, CloseIcon, CopyIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { ExportSheet } from '../io/ExportSheet';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
 import { FILE_MIME, parseChalkNotesFile, ProjectFileError, type ParsedFile } from '../io/projectFile';
+import { CoverSheet } from './CoverSheet';
 import { ProjectForm } from './ProjectForm';
 
 type Conflict = { file: ParsedFile; existing: Project } | null;
@@ -86,11 +87,10 @@ export function LibrarySheets({ list }: { list: Project[] }) {
       close();
       navigate.editor(p.id);
     }
-    void collectMedia(); // a cover photo replaced or removed
   };
 
-  /** Closing the form without saving: a cover photo picked in it is not used. */
-  const closeForm = () => {
+  /** Closing the picture sheet, saved or not: drops a cover photo replaced, removed or picked and not used. */
+  const closeCover = () => {
     close();
     void collectMedia();
   };
@@ -156,6 +156,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
               }}
             />
             <ActionRow icon={<PencilIcon />} label={t.actions.edit} onClick={() => openSheet({ mode: 'edit', project: sheet.project })} />
+            <ActionRow icon={<CoverIcon />} label={t.actions.cover} onClick={() => openSheet({ mode: 'cover', project: sheet.project })} />
             <ActionRow
               icon={<ImageIcon />}
               label={t.actions.share}
@@ -176,6 +177,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
           </div>
         </BottomSheet>
       )}
+
+      {sheet.mode === 'cover' && <CoverSheet project={sheet.project} onDone={closeCover} onClose={closeCover} />}
 
       {sheet.mode === 'delete' && (
         <BottomSheet
@@ -216,7 +219,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         knownCrags={knownCrags}
         recentPlaces={recent}
         onSubmit={onSubmit}
-        onClose={closeForm}
+        onClose={close}
       />
 
       <ImportConflictSheet
