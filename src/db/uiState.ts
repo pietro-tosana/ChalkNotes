@@ -3,6 +3,7 @@ import type { ID } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';
 
 const PROFILE_NAME_KEY = 'profile:name';
+const PROFILE_PHOTO_KEY = 'profile:photo';
 const BAR_HIDDEN_KEY = 'editor:barHidden';
 const viewportKey = (projectId: ID) => `viewport:${projectId}`;
 
@@ -35,6 +36,18 @@ export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
     },
     async setProfileName(name: string): Promise<void> {
       await db.uiState.put({ key: PROFILE_NAME_KEY, value: name.slice(0, 40) });
+    },
+    /**
+     * The climber's photo (a small square JPEG), local to this device like the name. It lives
+     * here and not in `images`, so the garbage collection of project media never touches it.
+     */
+    async getProfilePhoto(): Promise<Blob | undefined> {
+      const value = (await db.uiState.get(PROFILE_PHOTO_KEY))?.value;
+      return value instanceof Blob ? value : undefined;
+    },
+    async setProfilePhoto(photo: Blob | null): Promise<void> {
+      if (photo) await db.uiState.put({ key: PROFILE_PHOTO_KEY, value: photo });
+      else await db.uiState.delete(PROFILE_PHOTO_KEY);
     },
   };
 }

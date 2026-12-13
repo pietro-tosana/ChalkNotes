@@ -50,4 +50,17 @@ describe('uiStateRepo', () => {
     await db.uiState.put({ key: 'viewport:q', value: { x: 'a' } });
     expect(await ui.getViewport('q')).toBeUndefined();
   });
+
+  it('keeps the profile photo out of the media garbage collection', async () => {
+    const db = new ChalkNotesDB('ui-state-photo');
+    const ui = uiStateRepo(db);
+    expect(await ui.getProfilePhoto()).toBeUndefined();
+    await ui.setProfilePhoto(new Blob(['jpeg'], { type: 'image/jpeg' }));
+    await imagesRepo(db).collectGarbage();
+    const photo = await ui.getProfilePhoto();
+    expect(photo).toBeInstanceOf(Blob);
+    expect(photo!.type).toBe('image/jpeg');
+    await ui.setProfilePhoto(null);
+    expect(await ui.getProfilePhoto()).toBeUndefined();
+  });
 });
