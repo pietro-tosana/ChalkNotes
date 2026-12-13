@@ -70,8 +70,8 @@ describe('trimSegment', () => {
 describe('nodeFactor', () => {
   it('shrinks nodes when zoomed out, within limits', () => {
     expect(nodeFactor(2)).toBe(1);
-    expect(nodeFactor(0.6)).toBe(1);
-    expect(nodeFactor(0.36)).toBeCloseTo(0.6);
+    expect(nodeFactor(0.9)).toBe(1);
+    expect(nodeFactor(0.5)).toBeCloseTo(0.6);
     expect(nodeFactor(0.05)).toBe(MIN_NODE_FACTOR);
   });
 });

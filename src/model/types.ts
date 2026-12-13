@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 7 as const;
+export const SCHEMA_VERSION = 8 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -188,13 +188,17 @@ export type HoldType =
   | 'generic' // default: place first, choose the type later
   | 'jug' // maniglia (v5)
   | 'crimp' // tacca
+  | 'microcrimp' // microtacca (v8)
   | 'sloper' // svaso
   | 'pinch' // pinza
+  | 'knob' // funghetto / gnocco / patata (v8)
   | 'pocket' // buco
   | 'two-finger-pocket' // bidito (v5)
   | 'three-finger-pocket' // tridito (v5)
   | 'sidepull' // verticale / laterale
+  | 'gaston' // spallata (v8)
   | 'undercling' // rovescio
+  | 'crack' // fessura / incastro (v8)
   | 'smear' // spalmo / appoggio (feet)
   | 'heel-hook' // tallonaggio (feet only in the UI)
   | 'toe-hook'; // aggancio di punta (feet only in the UI)
@@ -206,6 +210,11 @@ export interface BetaNode {
   pos: NPoint;
   /** Move number ≥ 1. Several nodes can share a move (hand and foot together). */
   move: number;
+  /**
+   * (v8) Matched hold, hands only: the other hand joins this hold at move `match` (> move).
+   * The node then belongs to both hands' paths: `limb` at `move`, the other hand at `match`.
+   */
+  match?: number;
   /** Micro-note, about 140 characters at most. */
   note?: string;
   createdAt: ISODate;

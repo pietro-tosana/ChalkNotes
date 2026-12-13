@@ -60,10 +60,15 @@ tests/e2e/      Playwright specs (mobile viewport)
    Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
    are tags that group projects (filters, Explore); `meta.sector` is free text.
 10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
-11. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
+11. `BetaNode.match` (v8): a matched hold. Hands only: the other hand joins the same hold at move
+    `match` (always > `move`). The node is then in two moves of the sequence and in both hands'
+    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too.
+    There is no "same move" tool: every new node opens the next move, and hand and foot together
+    are set with the move stepper of the item sheet.
+12. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
     ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
     in grid cells from the bottom, so extending the sheet keeps them), never stored.
-12. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
+13. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
     parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
     the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
     position because nothing was listed). The text fields (name, area, crag, sector) stay what is
@@ -82,7 +87,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   of the project card; importing a backup lives in the + of My projects and in Profile.
   Home: the "Continue" card opens the wall or the diary in one tap, and a floating + creates
   a project. My projects has a search field (`matchesQuery`) above the filters.
-- Editor: one slim bottom row (4 limbs, "Same move", tools switch) with the common markers (clip,
+- Editor: one slim bottom row (4 limbs, tools switch) with the common markers (clip,
   rest, fall, "Marker" for the rest) always in a row above it; the tools switch opens Layers,
   Background and Hide. The bar can be folded to a floating "Show tools"
   button (preference in `uiState`); a selection always shows it. Play and Fit float on the wall.
@@ -99,13 +104,19 @@ tests/e2e/      Playwright specs (mobile viewport)
   The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
-  feet = thick-outlined square. A node with a hold type is drawn as its hold symbol
+  feet = thick-outlined square, smaller than the hands. A node with a hold type is drawn as its hold symbol
   (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
-  shape moves to its move-number tag. A 'generic' node is the plain circle or square.
+  shape moves to its move-number tag. A 'generic' node is the plain circle or square. Feet use their own
+  simpler, smaller set (`FOOT_GLYPHS`: dots and short lines). Sidepull and gaston are one symbol
+  (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
+  the left, and its tag is a pill with each hand's move in that hand's colour.
+- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
+  down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px.
   The side colours are a device preference (Profile › Settings, `src/store/prefs.ts`): the canvas
   reads them from `canvasPalette()`, CSS reads `--color-limb-l/r`, and the two sides can never share a colour.
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
-  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, falling zigzag, pencil).
+  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, high point with a drop, pencil).
+  The fall badge is black and yellow, so it never looks like a hand colour or another marker.
   The toolbar and the Markers sheet use the same glyphs.
 - Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
   in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
@@ -117,7 +128,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux
-  (`rust`, `rust-soft`). The system font for everything you read or tap; the serif (`font-serif`)
+  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is black and yellow. The system font for everything you read or tap; the serif (`font-serif`)
   only for titles, big figures and, in italic, the climber's own notes. No handwriting fonts, no
   all-caps labels.
 - No double-tap gestures (they delay tap-to-place).

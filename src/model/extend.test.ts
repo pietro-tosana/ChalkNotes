@@ -7,7 +7,7 @@ import { parseProject } from './migrations';
 
 function sample() {
   let p = newProject({ name: 'A', style: 'boulder' }); // 3:4, cell 0.05
-  p = addNode(p, 'LH', { x: 0.2, y: 0.1 }, false, 'n');
+  p = addNode(p, 'LH', { x: 0.2, y: 0.1 }, 'n');
   p = addMarker(p, 'clip', { x: 0.9, y: 0.95 }, 'm');
   return p;
 }
