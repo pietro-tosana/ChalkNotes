@@ -1,19 +1,44 @@
 # How to try ChalkNotes (PC and iPhone/iPad)
 
-## A. Online preview (recommended): always the latest `dev`
+## A. Online: the beta and the dev preview
 
-Address: **https://pietro-tosana.github.io/chalknotes/**
+| Link | Built from | For |
+|---|---|---|
+| **https://pietro-tosana.github.io/chalknotes/** | `main` | testers: the beta, changes only when a new beta is released |
+| **https://pietro-tosana.github.io/chalknotes/dev/** | `dev` | the owner: every push, to follow progress |
 
-Every push to the `dev` branch runs the `.github/workflows/deploy.yml` workflow: checks
-(typecheck and unit tests), build and publishing to GitHub Pages in about 1–2 minutes.
-Progress shows in the repository's **Actions** tab.
+A push to `main` or `dev` runs `.github/workflows/deploy.yml`: checks (typecheck and unit tests)
+on the pushed branch, then both apps are built and published together in about 2–3 minutes.
+Progress shows in the repository's **Actions** tab. Until `main` holds the app, the root link
+serves the `dev` build as before.
+
+The two apps share the site, but not their data: the preview keeps its projects in its own
+database (`chalknotes-dev`), so a newer schema on `dev` never locks the beta out. To move a
+project across, export it from one and import it in the other. On the Home Screen the preview
+is called **CN dev**.
+
+### Releasing a beta
+1. Set `version` in `package.json` (`1.0.0-beta.2` shows as **Beta 2** in Profile).
+2. Open a pull request `dev` → `main` and merge it: the root link updates, testers get
+   **"New version available → Update"**.
+
+### Feedback from testers
+**Profile → Send feedback** opens a short form (problem / idea / other, message, optional name or
+email). It is mailed through [FormSubmit](https://formsubmit.co) to the address in the repository
+variable **`FEEDBACK_TO`** (Settings → Secrets and variables → Actions → *Variables*), with the
+app version and the phone model added. Without the variable the section is hidden.
+The very first message sends an **activation mail** from FormSubmit to that address: confirm it,
+or nothing arrives. FormSubmit then offers a random alias that can replace the address in the
+variable, so it does not show in the app's code. Offline, or to attach a screenshot, the form
+offers to send the same text as an email.
 
 ### Setup (once, from the browser)
 
 1. Repository → **Settings → Pages** → *Build and deployment* → *Source*: **GitHub Actions**.
 2. Repository → **Settings → Environments → github-pages** → *Deployment branches and tags*:
-   add a rule for the **`dev`** branch (by default only `main` is allowed).
-3. **Actions** tab → *Deploy preview (GitHub Pages)* → **Run workflow** on `dev`
+   allow both **`main`** and **`dev`**.
+   Optionally add the **`FEEDBACK_TO`** variable (see *Feedback from testers* below).
+3. **Actions** tab → *Deploy (GitHub Pages)* → **Run workflow** on `dev`
    (or wait for the next push).
 
 ### On a PC
@@ -31,8 +56,9 @@ The app starts in English. **Profile → Language** switches it to Français, Es
 Italiano straight away; the choice is kept on the device.
 
 ### How to tell you are on the latest version
-**Profile** ends with **Version `abc1234 · date`**: it must match the latest commit on `dev`
-(see it on GitHub or with `git log -1 --oneline`).
+**Profile** ends with **Version Beta 1 · `abc1234 · date`** (on the preview: **Beta 1 (dev
+preview)**): the commit must match the latest one on that branch (see it on GitHub or with
+`git log -1 --oneline`).
 
 When a new version is out, the app shows **"New version available → Update"**.
 On iPhone the check runs when the app opens: if it does not show up, close the app from the

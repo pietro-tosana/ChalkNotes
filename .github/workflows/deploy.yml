@@ -1,11 +1,18 @@
-name: Deploy preview (GitHub Pages)
+name: Deploy (GitHub Pages)
 
-# Every push to `dev` runs the checks and publishes the app, so progress can be
-# followed on PC and iPhone at https://pietro-tosana.github.io/chalknotes/
+# One site, two apps:
+# - https://pietro-tosana.github.io/chalknotes/      the beta for testers, built from `main`
+# - https://pietro-tosana.github.io/chalknotes/dev/  the preview, built from `dev` on every push
+# A push to either branch rebuilds both, so neither link loses the other. Until `main` holds the
+# app, the root serves the `dev` build as before.
 on:
   push:
-    branches: [dev]
+    branches: [main, dev]
   workflow_dispatch:
+
+# Where Profile › Feedback is mailed: Settings › Secrets and variables › Actions › Variables › FEEDBACK_TO.
+env:
+  FEEDBACK_TO: ${{ vars.FEEDBACK_TO }}
 
 permissions:
   contents: read
@@ -21,17 +28,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev-src
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+
+      # The checks run on the branch that was pushed.
+      - name: Checks (${{ github.ref_name }})
+        working-directory: ${{ github.ref_name == 'main' && 'main-src' || 'dev-src' }}
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+      - name: Build the beta (main) at the root
+        if: hashFiles('main-src/package.json') != ''
+        working-directory: main-src
+        env:
+          APP_CHANNEL: beta
+          PAGES_ROOT: '1'
+        run: |
+          [ -d node_modules ] || npm ci
+          npm run build
+
+      - name: Build the preview (dev)
+        working-directory: dev-src
+        env:
+          APP_CHANNEL: preview
+        run: |
+          [ -d node_modules ] || npm ci
+          npm run build
+
+      - name: Put the site together
+        run: |
+          mkdir site
+          if [ -f main-src/package.json ]; then
+            cp -r main-src/dist/. site/
+          else
+            # No app on main yet: the root keeps serving dev, as before this workflow.
+            (cd dev-src && PAGES_ROOT=1 APP_CHANNEL=preview npx vite build --outDir ../root-dist)
+            cp -r root-dist/. site/
+          fi
+          mkdir site/dev
+          cp -r dev-src/dist/. site/dev/
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     needs: build

@@ -5,11 +5,13 @@ import { t } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
 import { Button } from '../../ui/Button';
-import { DownloadIcon, UserIcon } from '../../ui/icons';
+import { ChatIcon, DownloadIcon, UserIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
 import { startImport } from '../library/LibrarySheets';
 import { SettingsSection } from './SettingsSection';
+import { FEEDBACK_TO } from '../../app/release';
+import { FeedbackSheet, versionLabel } from './FeedbackSheet';
 
 type Storage = { persisted?: boolean; usage?: number } | null;
 
@@ -19,6 +21,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
   const [name, setName] = useState<string | undefined>(undefined);
   const all = totals(list);
   const [storage, setStorage] = useState<Storage>(null);
+  const [feedback, setFeedback] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -72,6 +75,18 @@ export function ProfileScreen({ list }: { list: Project[] }) {
           </div>
         </section>
 
+        {FEEDBACK_TO && (
+          <section>
+            <SectionTitle>{t.profile.feedback}</SectionTitle>
+            <p className="mb-2 text-[13px] text-muted">{t.profile.feedbackText}</p>
+            <Button variant="primary" block onClick={() => setFeedback(true)}>
+              <ChatIcon />
+              {t.profile.feedbackSend}
+            </Button>
+            <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} name={stored ?? ''} />
+          </section>
+        )}
+
         <SettingsSection />
 
         <section>
@@ -98,7 +113,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
         </section>
 
         <p className="text-center text-xs text-muted" data-testid="build-id">
-          {t.profile.version} {__BUILD_ID__}
+          {t.profile.version} {versionLabel()} · {__BUILD_ID__}
         </p>
       </div>
     </>

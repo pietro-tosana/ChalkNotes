@@ -214,6 +214,17 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
   applied (iOS canvas memory limits).
 
+## Releases
+
+- `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
+  (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
+  `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
+- The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
+- `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
+  Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted
+  to FormSubmit, mailed to `FEEDBACK_TO` (repository variable, injected at build time; empty = no
+  form) with version and device; offline it offers the same text as a mailto.
+
 ## Gotchas
 
 - Tailwind v4 theme color names become utilities: never name a color after an existing
