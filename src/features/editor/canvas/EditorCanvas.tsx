@@ -11,7 +11,17 @@ import {
   updateMarker,
   updateNode,
 } from '../../../model/edit';
-import { canExtend, extendSheet, extensionSize, viewportAfterExtend, type Side } from '../../../model/extend';
+import {
+  canExtend,
+  canShrink,
+  extendSheet,
+  extensionSize,
+  shrinkSheet,
+  stripOccupied,
+  viewportAfterExtend,
+  viewportAfterShrink,
+  type Side,
+} from '../../../model/extend';
 import {
   boxSize,
   fitViewport,
@@ -41,6 +51,8 @@ import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
 
 const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
 const extendableSides = (p: Project) => SIDES.filter((side) => canExtend(p, side));
+/** Sides that can give back a strip (empty or not: a full strip shows why it stays). */
+const shrinkableSides = (p: Project) => SIDES.filter((side) => canShrink(p, side));
 
 /** Playback keeps the current step this far (px) from the screen edges. */
 const FOLLOW_MARGIN = 40;
@@ -78,6 +90,8 @@ export function EditorCanvas({ project }: { project: Project }) {
   // The eye on the wall hides the drawing while editing; playback and the log always show it.
   const drawingsHidden = useUi((s) => s.drawingsHidden) && !playback && !diary;
   const sides = playback || diary ? [] : extendableSides(project);
+  const shrinkSides = playback || diary ? [] : shrinkableSides(project);
+  const grips = SIDES.filter((side) => sides.includes(side) || shrinkSides.includes(side));
   const steps = useMemo(() => playbackSteps(beta), [beta]);
   const playIndex = playback?.index ?? null;
   const frame = useMemo(
@@ -244,12 +258,15 @@ export function EditorCanvas({ project }: { project: Project }) {
             endDrag(fx.type === 'dragCancel');
             break;
           case 'stretch':
-            showStretch(fx.side, fx.pull, current);
+            showStretch(fx.side, fx.pull, current, !!fx.inward);
             break;
           case 'stretchEnd':
           case 'stretchCancel':
             edgesRef.current?.hide();
-            if (fx.type === 'stretchEnd' && fx.pull >= PULL_TO_ADD) addSheet(fx.side, current);
+            if (fx.type === 'stretchEnd' && fx.pull >= PULL_TO_ADD) {
+              if (fx.inward) removeStrip(fx.side, current);
+              else addSheet(fx.side, current);
+            }
             break;
         }
       }
@@ -271,16 +288,23 @@ export function EditorCanvas({ project }: { project: Project }) {
     return hit && isEditable(b, hit.layer) ? hit.id : undefined;
   };
 
-  /** Sheet edges under the finger that can still grow: pulling one outwards adds a sheet. */
-  const edgesUnder = (p: Point): Side[] | undefined => {
+  /**
+   * Sheet edges under the finger: pulling one that can grow outwards adds a sheet, pushing one
+   * that can shrink inwards takes a strip away.
+   */
+  const edgesUnder = (p: Point): { edges?: Side[]; shrinkEdges?: Side[] } => {
     const v = useUi.getState().viewport;
     const doc = useDocument.getState().project;
-    if (!v || !doc || readOnly()) return undefined;
-    const found = edgesAt(p, v, boxSize(doc.background.aspectRatio), extendableSides(doc));
-    return found.length ? found : undefined;
+    if (!v || !doc || readOnly()) return {};
+    const grow = extendableSides(doc);
+    const shrink = shrinkableSides(doc);
+    const found = edgesAt(p, v, boxSize(doc.background.aspectRatio), SIDES.filter((s) => grow.includes(s) || shrink.includes(s)));
+    const edges = found.filter((s) => grow.includes(s));
+    const shrinkEdges = found.filter((s) => shrink.includes(s));
+    return { edges: edges.length ? edges : undefined, shrinkEdges: shrinkEdges.length ? shrinkEdges : undefined };
   };
 
-  const showStretch = (side: Side, pull: number, v: Viewport) => {
+  const showStretch = (side: Side, pull: number, v: Viewport, inward: boolean) => {
     const doc = useDocument.getState().project;
     const el = containerRef.current;
     if (!doc || !el) return;
@@ -291,6 +315,8 @@ export function EditorCanvas({ project }: { project: Project }) {
       side,
       pull,
       strip: extensionSize(doc, side),
+      inward,
+      blocked: inward && stripOccupied(doc, side),
       visible: { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y },
     });
   };
@@ -304,6 +330,16 @@ export function EditorCanvas({ project }: { project: Project }) {
     lastRatio.current = next.background.aspectRatio;
     useDocument.getState().edit((p) => (p === doc ? next : extendSheet(p, side)));
     setViewport(viewportAfterExtend(v, doc, side));
+  };
+
+  /** Takes a strip away from `side` if nothing is drawn on it, keeping the rest still on screen. One undo step. */
+  const removeStrip = (side: Side, v: Viewport) => {
+    const doc = useDocument.getState().project;
+    if (!doc || !canShrink(doc, side) || stripOccupied(doc, side)) return;
+    const next = shrinkSheet(doc, side);
+    lastRatio.current = next.background.aspectRatio;
+    useDocument.getState().edit((p) => (p === doc ? next : shrinkSheet(p, side)));
+    setViewport(viewportAfterShrink(v, doc, side));
   };
 
   /** Tap: select what is under the finger, else place with the armed tool, else deselect. */
@@ -393,7 +429,7 @@ export function EditorCanvas({ project }: { project: Project }) {
     }
     const p = local(e);
     const target = dragTargetAt(p);
-    feed({ type: 'down', id: e.pointerId, p, target, edges: target ? undefined : edgesUnder(p) });
+    feed({ type: 'down', id: e.pointerId, p, target, ...(target ? {} : edgesUnder(p)) });
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => feed({ type: 'move', id: e.pointerId, p: local(e) });
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => feed({ type: 'up', id: e.pointerId, p: local(e) });
@@ -422,6 +458,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       data-nodes={beta.nodes.length}
       data-markers={beta.markers.length}
       data-extendable={sides.join(' ')}
+      data-shrinkable={shrinkSides.join(' ')}
       data-playback={playIndex ?? undefined}
       data-diary={diary?.step}
       data-drawings={drawingsHidden ? 'hidden' : 'shown'}
@@ -456,7 +493,7 @@ export function EditorCanvas({ project }: { project: Project }) {
               pal={pal}
             />
           )}
-          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={sides} />
+          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={grips} />
         </Stage>
       )}
     </div>

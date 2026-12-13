@@ -27,6 +27,8 @@ const sideOf = (pal: CanvasPalette, limb: Limb) => (limb === 'LH' || limb === 'L
 
 const GLOW = '#e8b93a';
 const NOTE_DOT = '#e8b93a';
+/** The crux badge is this much bigger than the other markers. */
+const CRUX_SCALE = 1.2;
 
 /** Playback opacity: the current step stands out, the played ones stay as context. */
 const PHASE_OPACITY: Record<ItemPhase, number> = { done: 0.4, active: 1, future: 0.12 };
@@ -414,9 +416,11 @@ function Pin({
   const p = toWorld(marker.pos, aspectRatio);
   const lit = phase === 'active';
   const glyph = high ? HIGH_POINT_GLYPH : MARKER_GLYPHS[marker.kind];
-  const r = SIZE.markerR * k;
+  // The crux is meant to be seen first: a bigger badge with a heavier ring.
+  const crux = marker.kind === 'crux';
+  const r = SIZE.markerR * (crux ? CRUX_SCALE : 1) * k;
   const cy = -SIZE.markerLift * k;
-  const icon = (SIZE.markerR * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
+  const icon = (SIZE.markerR * (crux ? CRUX_SCALE : 1) * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
   const border = lit ? GLOW : pal.ink;
   return (
     <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
@@ -427,7 +431,7 @@ function Pin({
         data={`M${-6 * k} ${cy + r * 0.7} L0 0 L${6 * k} ${cy + r * 0.7} Z`}
         fill={border}
       />
-      <Circle y={cy} radius={r} fill={pal.markerFill[marker.kind]} stroke={border} strokeWidth={(lit ? 3 : 1.75) * k} />
+      <Circle y={cy} radius={r} fill={pal.markerFill[marker.kind]} stroke={border} strokeWidth={(lit ? 3 : crux ? 2.75 : 1.75) * k} />
       <Group x={-12 * icon * k} y={cy - 12 * icon * k} scaleX={icon * k} scaleY={icon * k}>
         <Path data={glyph.d} stroke={pal.markerInk[marker.kind]} strokeWidth={glyph.width} lineCap="round" lineJoin="round" />
         {glyph.fill && <Path data={glyph.fill} fill={pal.markerInk[marker.kind]} />}

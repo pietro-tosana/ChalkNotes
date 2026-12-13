@@ -225,3 +225,44 @@ test('the highest of the falls is the high point', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('dialog')).toContainText('high point');
 });
+
+test('holding + or − keeps stepping, faster and faster, as one undo step', async ({ page }) => {
+  const { canvas, tap } = await openNewProject(page);
+  const strip = page.getByTestId('marker-strip');
+  await strip.getByRole('button', { name: 'Crux' }).click();
+  await tap(0.4, 0.5);
+  await expect(canvas).toHaveAttribute('data-markers', '1');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  const sheet = page.getByRole('dialog');
+  const value = sheet.getByRole('group').locator('output');
+  await expect(value).toHaveText('—');
+
+  // A tap is one step.
+  await sheet.getByRole('button', { name: 'Increase' }).click();
+  await expect(value).toHaveText('1');
+
+  // Held for a second and a half, it runs well past what tapping would give.
+  const plus = (await sheet.getByRole('button', { name: 'Increase' }).boundingBox())!;
+  await page.mouse.move(plus.x + plus.width / 2, plus.y + plus.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await page.mouse.up();
+  const held = Number(await value.textContent());
+  expect(held).toBeGreaterThan(10);
+  // It stopped on release.
+  await page.waitForTimeout(300);
+  await expect(value).toHaveText(String(held));
+
+  // Holding − stops at the bottom of the range.
+  const minus = (await sheet.getByRole('button', { name: 'Decrease' }).boundingBox())!;
+  await page.mouse.move(minus.x + minus.width / 2, minus.y + minus.height / 2);
+  await page.mouse.down();
+  await expect(value).toHaveText('—', { timeout: 5000 });
+  await page.mouse.up();
+  await sheet.getByRole('button', { name: 'Close' }).click();
+
+  // The held − was one undo step: undo brings back the value before it.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await expect(value).toHaveText(String(held));
+});

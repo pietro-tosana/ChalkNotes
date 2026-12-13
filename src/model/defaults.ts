@@ -11,6 +11,8 @@ import {
 
 /** Portrait wall, the common case for a phone photo of a route. */
 export const DEFAULT_ASPECT_RATIO = 3 / 4;
+/** Grid cell of a new blueprint sheet, as a fraction of its width. */
+export const DEFAULT_CELL_SIZE = 0.05;
 
 export const DEFAULT_PHOTO_ADJUST: PhotoAdjustments = {
   grayscale: true,
@@ -30,7 +32,7 @@ export function defaultBackground(): Background {
   return {
     mode: 'blueprint',
     aspectRatio: DEFAULT_ASPECT_RATIO,
-    blueprint: { pattern: 'grid', cellSize: 0.05, sides: true },
+    blueprint: { pattern: 'grid', cellSize: DEFAULT_CELL_SIZE, sides: true },
   };
 }
 

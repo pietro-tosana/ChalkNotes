@@ -8,6 +8,7 @@ import { PULL_TO_ADD, rubberBand } from './sheetEdges';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 const ACCENT = '#2f5d46';
+const DANGER = '#d1242f';
 const INK = '#1f2a3c';
 
 /** Grip pill drawn just outside each extendable edge (screen px). */
@@ -19,8 +20,12 @@ export interface Stretch {
   side: Side;
   /** Screen px pulled outwards. */
   pull: number;
-  /** World thickness of the strip that will be added. */
+  /** World thickness of the strip that will be added (or taken away). */
   strip: number;
+  /** Pushed inwards: the strip inside the edge will be taken away. */
+  inward?: boolean;
+  /** Inwards, but something is drawn on the strip: it stays. */
+  blocked?: boolean;
   /** World rect visible on screen, to keep the label in view. */
   visible: WorldRect;
 }
@@ -38,9 +43,9 @@ interface Props {
 }
 
 /**
- * Sheet-edge affordances: a grip on every edge that can grow, and the rubber-band
- * ghost of the new strip while a finger pulls an edge. Only this small layer
- * re-renders during the pull.
+ * Sheet-edge affordances: a grip on every edge that can grow or shrink, and the rubber-band
+ * ghost of the new strip while a finger pulls an edge (or of the strip that goes, while it
+ * pushes one inwards). Only this small layer re-renders during the pull.
  */
 export function SheetEdgesLayer({ box, scale, sides, ref }: Props) {
   const [stretch, setStretch] = useState<Stretch | null>(null);
@@ -50,7 +55,8 @@ export function SheetEdgesLayer({ box, scale, sides, ref }: Props) {
   return (
     <Layer listening={false}>
       {!stretch && sides.map((side) => <Grip key={side} side={side} box={box} k={k} />)}
-      {stretch && <Ghost stretch={stretch} box={box} k={k} />}
+      {stretch && !stretch.inward && <Ghost stretch={stretch} box={box} k={k} />}
+      {stretch?.inward && <Cut stretch={stretch} box={box} k={k} />}
     </Layer>
   );
 }
@@ -79,11 +85,6 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
   const target = rect(strip);
   const ghost = rect(len);
 
-  // Label: centred on the ghost, kept inside the visible part of the screen.
-  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
-  const margin = (LABEL.w / 2 + 8) * k;
-  const cx = clamp(ghost.x + ghost.width / 2, Math.max(ghost.x, visible.x) + margin, Math.min(ghost.x + ghost.width, visible.x + visible.width) - margin);
-  const cy = clamp(ghost.y + ghost.height / 2, Math.max(ghost.y, visible.y) + (LABEL.h / 2) * k, Math.min(ghost.y + ghost.height, visible.y + visible.height) - (LABEL.h / 2) * k);
   const arrow = { top: '↑', bottom: '↓', left: '←', right: '→' }[side];
 
   return (
@@ -98,21 +99,72 @@ function Ghost({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) 
         strokeScaleEnabled={false}
       />
       {len > 24 * k && (
-        <Group x={cx - (LABEL.w / 2) * k} y={cy - (LABEL.h / 2) * k}>
-          <Rect width={LABEL.w * k} height={LABEL.h * k} cornerRadius={8 * k} fill={armed ? ACCENT : INK} />
-          <Text
-            text={`${arrow} ${armed ? t.bg.releaseToAdd : t.bg.pullToAdd}`}
-            width={LABEL.w * k}
-            height={LABEL.h * k}
-            align="center"
-            verticalAlign="middle"
-            fontSize={15 * k}
-            fontStyle="bold"
-            fontFamily={FONT}
-            fill="#fdfaf2"
-          />
-        </Group>
+        <Label area={ghost} visible={visible} k={k} fill={armed ? ACCENT : INK} text={`${arrow} ${armed ? t.bg.releaseToAdd : t.bg.pullToAdd}`} />
       )}
+    </Group>
+  );
+}
+
+/**
+ * Pushing an edge inwards: the strip that will go is outlined, and the part already pushed
+ * is veiled. A strip with something drawn on it turns red and is never taken away.
+ */
+function Cut({ stretch, box, k }: { stretch: Stretch; box: Size; k: number }) {
+  const pal = canvasPalette();
+  const { side, pull, strip, visible, blocked } = stretch;
+  const len = rubberBand(pull, strip / k) * k;
+  const armed = !blocked && pull >= PULL_TO_ADD;
+  const rect = (d: number) => {
+    switch (side) {
+      case 'top':
+        return { x: 0, y: 0, width: box.width, height: d };
+      case 'bottom':
+        return { x: 0, y: box.height - d, width: box.width, height: d };
+      case 'left':
+        return { x: 0, y: 0, width: d, height: box.height };
+      case 'right':
+        return { x: box.width - d, y: 0, width: d, height: box.height };
+    }
+  };
+  const target = rect(strip);
+  const pushed = rect(len);
+  const arrow = { top: '↓', bottom: '↑', left: '→', right: '←' }[side];
+  const color = blocked ? DANGER : armed ? ACCENT : pal.frame;
+  const text = blocked ? t.bg.stripInUse : `${arrow} ${armed ? t.bg.releaseToRemove : t.bg.pushToRemove}`;
+
+  return (
+    <Group>
+      <Rect {...target} stroke={color} strokeWidth={2} strokeScaleEnabled={false} dash={[6 * k, 6 * k]} fill={blocked ? '#d1242f14' : undefined} />
+      <Rect {...pushed} fill={blocked ? DANGER : INK} opacity={armed ? 0.35 : 0.22} />
+      {len > 24 * k && <Label area={target} visible={visible} k={k} fill={blocked ? DANGER : armed ? ACCENT : INK} text={text} />}
+    </Group>
+  );
+}
+
+/** Hint pill centred on `area`, kept inside the visible part of the screen. */
+function Label({ area, visible, k, fill, text }: { area: WorldRect; visible: WorldRect; k: number; fill: string; text: string }) {
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+  const margin = (LABEL.w / 2 + 8) * k;
+  const cx = clamp(area.x + area.width / 2, Math.max(area.x, visible.x) + margin, Math.min(area.x + area.width, visible.x + visible.width) - margin);
+  const cy = clamp(
+    area.y + area.height / 2,
+    Math.max(area.y, visible.y) + (LABEL.h / 2) * k,
+    Math.min(area.y + area.height, visible.y + visible.height) - (LABEL.h / 2) * k,
+  );
+  return (
+    <Group x={cx - (LABEL.w / 2) * k} y={cy - (LABEL.h / 2) * k}>
+      <Rect width={LABEL.w * k} height={LABEL.h * k} cornerRadius={8 * k} fill={fill} />
+      <Text
+        text={text}
+        width={LABEL.w * k}
+        height={LABEL.h * k}
+        align="center"
+        verticalAlign="middle"
+        fontSize={15 * k}
+        fontStyle="bold"
+        fontFamily={FONT}
+        fill="#fdfaf2"
+      />
     </Group>
   );
 }

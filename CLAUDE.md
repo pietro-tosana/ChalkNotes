@@ -86,9 +86,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
   Per-project actions (edit, share image, export backup, duplicate, delete) live in the ⋯ menu
-  of the project card; importing a backup lives in the + of My projects and in Profile.
-  Home: the "Continue" card opens the wall or the diary in one tap, and a floating + creates
-  a project. My projects has a search field (`matchesQuery`) above the filters.
+  of the project card; importing a backup lives in the + of My projects and of Home (the same
+  add sheet: new project or import) and in Profile. Home: the "Continue" card opens the wall or
+  the diary in one tap, and a floating + opens that add sheet. My projects has a search field (`matchesQuery`) above the filters.
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
   opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
@@ -111,6 +111,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   around a known position (otherwise by opening their crag). Offline, the climber types the fields.
   The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
+- Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
+  the longer it is held, and stops at the ends of the range. A held press is one undo step.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square, smaller than the hands. A node with a hold type is drawn as its hold symbol
   (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
@@ -126,8 +128,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
   down to 65%); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px.
 - Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
-  marker's glyph (`src/ui/markerGlyphs.tsx`: quickdraw, pause bars, wind, an arrow down for a fall,
-  key for the crux, pencil). The fall badge is red, the crux badge is rust. With two falls or more,
+  marker's glyph (`src/ui/markerGlyphs.tsx`: an X for a clip as on alpine topos, pause bars, wind,
+  an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
+  yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow. With two falls or more,
   the highest (latest move, then higher on the wall: `highPointFallId`, derived) is the high point and
   shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
   Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,
@@ -142,7 +145,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux
-  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is red. The system font for everything you read or tap; the serif (`font-serif`)
+  (`rust`, `rust-soft`) in the UI; on the wall the fall badge is red and the crux badge yellow. The system font for everything you read or tap; the serif (`font-serif`)
   only for titles, big figures and, in italic, the climber's own notes. No handwriting fonts, no
   all-caps labels.
 - No double-tap gestures (they delay tap-to-place).
@@ -158,7 +161,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   The drag is relative and one drag is one undo step.
 - 1 pointer that goes down within 32 px of an extendable blueprint edge and moves mostly outwards
   stretches the sheet like a rubber band; releasing after 72 px adds a strip (`extendSheet`)
-  and the view is moved so the existing drawing stays still. Other directions pan.
+  and the view is moved so the existing drawing stays still. Pushing an edge mostly inwards in the
+  same way takes one strip away (`shrinkSheet`), never under the size of a new sheet and only if no
+  hold or marker is on that strip (the strip turns red and stays). Other directions pan.
 - Node hit areas are ≥ 44 px on screen at any zoom (size = base / scale).
 - During a gesture, write the Konva stage transform directly. Commit to the store only on
   gesture end.
