@@ -16,7 +16,7 @@ describe('sample projects', () => {
     expect(boulder!.meta).toMatchObject({ name: 'Burden of Dreams', style: 'boulder', grade: '9A' });
     expect(boulder!.background).toMatchObject({ mode: 'photo', photo: { imageId: 'photo-1', width: 399, height: 501 } });
     expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c', cover: { kind: 'emoji', emoji: '🐍' } });
-    expect(route!.meta.location?.lat).toBeDefined();
+    for (const p of [boulder!, route!]) expect(p.meta.location?.lat).toBeDefined();
     expect(route!.background).toMatchObject({ mode: 'blueprint', blueprint: { rock: 'granite' } });
     // Without its photo, the boulder is drawn on the sheet.
     expect(sampleProjects(en.samples, now)[0]!.background.mode).toBe('blueprint');
