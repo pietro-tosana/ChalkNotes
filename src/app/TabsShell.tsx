@@ -7,6 +7,8 @@ import { LibrarySheets, NoticeToast } from '../features/library/LibrarySheets';
 import { ProjectsScreen } from '../features/library/ProjectsScreen';
 import { useThumbs } from '../features/library/useThumbs';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
+import { Tour } from '../features/tour/Tour';
+import { isExample } from '../model/samples';
 import { rememberTab, type TabName } from './router';
 import { TabBar } from './TabBar';
 
@@ -40,6 +42,7 @@ export function TabsShell({ tab }: { tab: TabName }) {
       </main>
       <TabBar active={tab} />
       <LibrarySheets list={list} />
+      <Tour key={tab} name={tab} ready={!!data} context={{ examples: list.some(isExample) }} />
     </div>
   );
 }

@@ -7,7 +7,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 13 as const;
+export const SCHEMA_VERSION = 14 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -231,10 +231,14 @@ export type HoldType =
   | 'sidepull' // verticale / laterale
   | 'gaston' // spallata (v8)
   | 'undercling' // rovescio
-  | 'crack' // fessura / incastro (v8)
+  | 'crack' // fessura / incastro di mano (v8): the hand jam
+  | 'finger-jam' // incastro di dita (v14)
+  | 'fist-jam' // incastro di pugno (v14)
   | 'smear' // spalmo / appoggio (feet)
   | 'heel-hook' // tallonaggio (feet only in the UI)
-  | 'toe-hook'; // aggancio di punta (feet only in the UI)
+  | 'toe-hook' // aggancio di punta (feet only in the UI)
+  | 'foot-jam' // incastro di piede (v14, feet only in the UI)
+  | 'knee-bar'; // incastro di ginocchio (v14, feet only in the UI: the leg of that side)
 
 export interface BetaNode {
   id: ID;

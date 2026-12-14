@@ -52,6 +52,7 @@ export function MoreButton({ project }: { project: Project }) {
   return (
     <IconButton
       label={t.library.more(project.meta.name)}
+      data-tour="project-more"
       className="self-center text-muted"
       onClick={() => openSheet({ mode: 'menu', project })}
     >
@@ -66,7 +67,7 @@ export function ProjectCard({ project: p, thumbUrl }: { project: Project; thumbU
   const sent = projectStatus(p) === 'sent';
   const progress = progressOf(p);
   return (
-    <li className="card flex items-stretch">
+    <li className="card flex items-stretch" data-tour="project-card">
       <button
         type="button"
         className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-l-2xl py-2.5 pl-2.5 text-left text-fg active:bg-panel-2"

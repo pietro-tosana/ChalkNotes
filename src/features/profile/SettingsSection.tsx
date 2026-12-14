@@ -23,7 +23,7 @@ export function SettingsSection() {
 
   return (
     <>
-      <section>
+      <section data-tour="profile-settings">
         <SectionTitle>{t.profile.settings}</SectionTitle>
         <div className="card divide-y divide-line">
           <SwitchRow label={t.settings.darkMode} checked={prefs.theme === 'dark'} onChange={(on) => setDrawing({ theme: on ? 'dark' : 'light' })} />

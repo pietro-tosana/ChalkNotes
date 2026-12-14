@@ -313,3 +313,21 @@ describe('migration v12 → v13', () => {
     expect(parseProject(JSON.parse(JSON.stringify(rock))).background.blueprint.rock).toBe('conglomerate');
   });
 });
+
+describe('migration v13 → v14', () => {
+  it('only bumps the version, then accepts the jams as hold types', () => {
+    const v14 = newProject({ name: 'Cobra Crack', style: 'lead' });
+    const v13 = { ...JSON.parse(JSON.stringify(v14)), schemaVersion: 13 };
+    expect(parseProject(v13)).toEqual(v14);
+    const nodes = ([
+      ['LH', 'finger-jam'],
+      ['RH', 'fist-jam'],
+      ['LF', 'foot-jam'],
+      ['RF', 'knee-bar'],
+    ] as const).map(([limb, hold], i) => ({ id: `n${i}`, limb, hold, pos: { x: 0.5, y: 0.5 }, move: i + 1, createdAt: v14.createdAt }));
+    const p = { ...v14, betas: [{ ...v14.betas[0]!, nodes }] };
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    const bad = { ...p, betas: [{ ...p.betas[0]!, nodes: [{ ...nodes[0]!, hold: 'arm-bar' }] }] };
+    expect(() => parseProject(bad)).toThrow();
+  });
+});

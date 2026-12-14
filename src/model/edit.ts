@@ -37,9 +37,23 @@ export const HAND_HOLDS: readonly HoldType[] = [
   'sidepull',
   'gaston',
   'undercling',
+  'finger-jam',
   'crack',
+  'fist-jam',
 ];
-export const FOOT_HOLDS: readonly HoldType[] = ['generic', 'jug', 'crimp', 'microcrimp', 'knob', 'smear', 'pocket', 'heel-hook', 'toe-hook'];
+export const FOOT_HOLDS: readonly HoldType[] = [
+  'generic',
+  'jug',
+  'crimp',
+  'microcrimp',
+  'knob',
+  'smear',
+  'pocket',
+  'heel-hook',
+  'toe-hook',
+  'foot-jam',
+  'knee-bar',
+];
 export const NOTE_MAX = 140;
 
 export const isFoot = (limb: Limb) => limb === 'LF' || limb === 'RF';

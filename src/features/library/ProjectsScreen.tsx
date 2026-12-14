@@ -33,6 +33,7 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
         action={
           <IconButton
             label={t.library.add}
+            data-tour="projects-add"
             className="mb-0.5 bg-accent text-on-accent! shadow-sm active:brightness-90"
             onClick={() => openSheet({ mode: 'add' })}
           >
@@ -43,7 +44,10 @@ export function ProjectsScreen({ list, broken, thumbs }: { list: Project[]; brok
 
       {list.length > 0 && (
         <div className="px-4 pt-1">
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-muted focus-within:border-accent">
+          <label
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-muted focus-within:border-accent"
+            data-tour="projects-search"
+          >
             <SearchIcon className="size-[18px] shrink-0" />
             <input
               type="search"
