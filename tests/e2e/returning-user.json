@@ -1,0 +1,14 @@
+{
+  "cookies": [],
+  "origins": [
+    {
+      "origin": "http://localhost:4173",
+      "localStorage": [
+        {
+          "name": "chalknotes:onboarding",
+          "value": "{\"samples\":true,\"seen\":[\"home\",\"projects\",\"explore\",\"profile\",\"editor\",\"journal\"]}"
+        }
+      ]
+    }
+  ]
+}

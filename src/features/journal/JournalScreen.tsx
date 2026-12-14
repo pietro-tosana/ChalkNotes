@@ -16,6 +16,7 @@ import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
+import { Tour } from '../tour/Tour';
 
 /** Applies a pure edit to the stored project; resolves false when the save failed (the alert shows). */
 type Edit = SaveEdit;
@@ -85,6 +86,7 @@ export function JournalScreen({ projectId }: { projectId: string }) {
         {project === null && <p className="p-6 text-center text-muted">{t.journal.notFound}</p>}
         {project && <Journal project={project} edit={edit} />}
       </main>
+      <Tour name="journal" ready={!!project} />
     </div>
   );
 }
@@ -99,12 +101,12 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
     <div className="flex flex-col gap-5 px-4 pt-4 pb-8">
       <Overview project={p} />
 
-      <Button variant="primary" block onClick={() => navigate.editor(p.id, { log: true })}>
+      <Button variant="primary" block data-tour="journal-log" onClick={() => navigate.editor(p.id, { log: true })}>
         <PencilIcon />
         {t.journal.log}
       </Button>
 
-      <section aria-label={t.journal.pages}>
+      <section aria-label={t.journal.pages} data-tour="journal-pages">
         <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">{t.journal.pages}</h2>
         <ol className="flex flex-col gap-4">
           <Page day={today} title={t.journal.today} project={p} session={todaySession} edit={edit} isToday />
@@ -129,7 +131,7 @@ function Overview({ project: p }: { project: Project }) {
   const daysWithAttempts = p.sessions.filter((s) => s.attempts.length > 0).length;
 
   return (
-    <section aria-label={t.journal.overview} className="card p-4">
+    <section aria-label={t.journal.overview} className="card p-4" data-tour="journal-overview">
       <div className="flex gap-4">
         <button
           type="button"

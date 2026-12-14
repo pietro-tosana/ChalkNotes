@@ -104,6 +104,7 @@ export function HomeScreen({ list, thumbs }: { list: Project[]; thumbs: Map<ID, 
       {list.length > 0 && (
         <IconButton
           label={t.library.add}
+          data-tour="add"
           onClick={() => openSheet({ mode: 'add' })}
           className="fixed right-4 bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+4.5rem)] z-10 size-14! rounded-2xl bg-accent text-on-accent! shadow-[0_4px_12px_rgb(47_93_70/0.35)] active:brightness-90 [&>svg]:size-7!"
         >
@@ -139,7 +140,7 @@ function ContinueCard({ project: p, thumbUrl }: { project: Project; thumbUrl?: s
         ? t.library.attempts(attempts)
         : '';
   return (
-    <div className="card" data-testid="continue">
+    <div className="card" data-testid="continue" data-tour="continue">
       <div className="flex gap-3 p-3">
         <button type="button" onClick={() => navigate.editor(p.id)} className="flex min-w-0 flex-1 gap-3 text-left" aria-label={`${t.home.open} ${p.meta.name}`}>
           <ProjectPicture project={p} thumbUrl={thumbUrl} className="h-[106px] w-[84px]" size="md" />

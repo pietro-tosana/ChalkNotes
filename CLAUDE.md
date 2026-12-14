@@ -31,7 +31,7 @@ src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
-                editor/{canvas,gestures,toolbar,playback,diary}, io/
+                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials)
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, catalog.ts)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
@@ -97,6 +97,16 @@ tests/e2e/      Playwright specs (mobile viewport)
     (`pal.textureOpacity`, streaks a little more). The texture is derived from the project id in tiles of cells from the
     bottom-left, never stored; only on the blueprint (`rockOf`). The export sheet can leave it out
     of the shared image (a switch, on by default, not remembered).
+
+18. v14 added the jams as hold types: 'finger-jam' and 'fist-jam' for hands (next to 'crack', now named
+    "Hand jam"), 'foot-jam' and 'knee-bar' for feet (the knee bar is the leg of that side).
+19. The example projects (`src/model/samples.ts`, the owner's own versions: Burden of Dreams, boulder 9A
+    on its photo `src/assets/samples/burden-of-dreams.jpg`; Cobra Crack, route 8c on the granite sheet
+    with every jam and a 🐍 cover; both with markers and a diary day) are ordinary projects built fresh
+    with new IDs, their notes in the UI language. `seedSamplesOnce()` (`src/db/samples.ts`, before the
+    first render) adds them once per device, only to an empty library, storing the photo in `images`
+    (if it cannot be loaded the boulder is drawn on the blueprint); Profile › Help adds them again.
+    Cobra Crack's beta is made up and a note on its wall says so.
 
 ## UX rules (crag ergonomics)
 
@@ -172,6 +182,13 @@ tests/e2e/      Playwright specs (mobile viewport)
   only for titles, big figures and, in italic, the climber's own notes. No handwriting fonts, no
   all-caps labels.
 - No double-tap gestures (they delay tap-to-place).
+- First visit of each tab, of the editor and of the diary shows a short tour (`src/features/tour/`):
+  the screen is dimmed except for one control (`data-tour="…"`), a card in the thumb zone (at the top
+  when the control is low) explains it, "Next" goes step by step and "Skip all" ends it. Steps whose
+  control is missing are left out. What was seen and whether the examples were offered are device
+  state in localStorage (`chalknotes:onboarding`, `src/store/onboarding.ts`), never in a project;
+  Profile › Help shows the tours again. E2E specs start as a returning user
+  (`tests/e2e/returning-user.json`); `first-run.spec.ts` starts from nothing.
 
 ## Canvas gesture rules
 
