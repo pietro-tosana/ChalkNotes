@@ -100,11 +100,13 @@ tests/e2e/      Playwright specs (mobile viewport)
 
 18. v14 added the jams as hold types: 'finger-jam' and 'fist-jam' for hands (next to 'crack', now named
     "Hand jam"), 'foot-jam' and 'knee-bar' for feet (the knee bar is the leg of that side).
-19. The example projects (`src/model/samples.ts`: Burden of Dreams, boulder 9A; Cobra Crack, route 8c,
-    both on granite with every jam, markers and a few diary days) are ordinary projects built fresh with
-    new IDs, their notes in the UI language. `seedSamplesOnce()` (`src/db/samples.ts`, before the first
-    render) adds them once per device, only to an empty library; Profile › Help adds them again. Their
-    betas are made up and a note on the wall says so.
+19. The example projects (`src/model/samples.ts`, the owner's own versions: Burden of Dreams, boulder 9A
+    on its photo `src/assets/samples/burden-of-dreams.jpg`; Cobra Crack, route 8c on the granite sheet
+    with every jam and a 🐍 cover; both with markers and a diary day) are ordinary projects built fresh
+    with new IDs, their notes in the UI language. `seedSamplesOnce()` (`src/db/samples.ts`, before the
+    first render) adds them once per device, only to an empty library, storing the photo in `images`
+    (if it cannot be loaded the boulder is drawn on the blueprint); Profile › Help adds them again.
+    Cobra Crack's beta is made up and a note on its wall says so.
 
 ## UX rules (crag ergonomics)
 

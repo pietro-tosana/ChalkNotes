@@ -8,6 +8,8 @@ import {
   type BetaNode,
   type CruxKind,
   type FallReason,
+  type ID,
+  type PhotoAdjustments,
   type HoldType,
   type Limb,
   type Marker,
@@ -19,11 +21,10 @@ import {
 } from './types';
 
 /**
- * The example projects a new climber finds in the library: one boulder and one route, drawn on
- * the blueprint with holds of every kind, markers and a few diary days, so every screen has
- * something to show. The betas are made up to show the app, not the real sequences (a note on
- * the wall says so). Built fresh each time with new IDs, dated from `now`; the notes come in
- * the language of the UI.
+ * The example projects a new climber finds in the library: a boulder on its photo and a route
+ * on the blueprint with every jam, markers and a few diary days, so every screen has something
+ * to show. The route's beta is made up (a note on the wall says so). Built fresh each time with
+ * new IDs, dated from `now`; the notes come in the language of the UI.
  */
 export type SampleTexts = Strings['samples'];
 
@@ -34,10 +35,12 @@ type M =
 /** A diary day: days before `now`, its note and its attempts (the move of a fall, or 'send'). */
 type D = { daysAgo: number; note?: string; attempts: ({ fell: number; reason?: FallReason; note?: string } | 'send')[] };
 
-interface Sample {
+export interface Sample {
   meta: ProjectMeta;
   aspectRatio: number;
   rock: RockKind;
+  /** A wall photo shipped with the app; the sample opens on it when it could be stored. */
+  photo?: { width: number; height: number; adjust: PhotoAdjustments };
   nodes: N[];
   markers: M[];
   days: D[];
@@ -45,41 +48,31 @@ interface Sample {
 
 export function burdenOfDreams(s: SampleTexts): Sample {
   return {
-    meta: {
-      name: 'Burden of Dreams',
-      grade: '9A',
-      style: 'boulder',
-      area: 'Lappnor',
-      crag: 'Lappnor',
-      location: { refs: [], lat: 60.37, lon: 25.78 },
-    },
+    meta: { name: 'Burden of Dreams', grade: '9A', style: 'boulder', area: 'Finland' },
     aspectRatio: 3 / 4,
-    rock: 'granite',
+    rock: 'boulders',
+    // A photo of the boulder (src/assets/samples), in colour.
+    photo: { width: 399, height: 501, adjust: { grayscale: false, contrast: 30, brightness: 0 } },
     nodes: [
-      ['LH', 'crimp', 0.36, 0.7, 1, s.bodStart],
-      ['RH', 'crimp', 0.53, 0.67, 1],
-      ['LF', 'smear', 0.3, 0.9, 1],
-      ['RF', 'microcrimp', 0.6, 0.88, 1],
-      ['RF', 'heel-hook', 0.66, 0.7, 2, s.bodHeel],
-      ['LH', 'microcrimp', 0.4, 0.52, 3],
-      ['LF', 'crimp', 0.37, 0.77, 4],
-      ['RH', 'microcrimp', 0.57, 0.42, 5, s.bodCrux],
-      ['LH', 'gaston', 0.45, 0.33, 6],
-      ['RF', 'toe-hook', 0.68, 0.5, 7],
-      ['RH', 'sloper', 0.6, 0.22, 8],
-      ['LH', 'jug', 0.48, 0.1, 9, s.bodTop, 10],
+      ['LF', 'microcrimp', 0.372, 0.79, 1],
+      ['RF', 'microcrimp', 0.55, 0.766, 1],
+      ['RH', 'microcrimp', 0.545, 0.597, 2, undefined, 4],
+      ['RH', 'crimp', 0.512, 0.382, 8, undefined, 9],
+      ['RF', 'heel-hook', 0.71, 0.37, 10],
+      ['LH', 'microcrimp', 0.389, 0.689, 1],
+      ['RH', 'microcrimp', 0.513, 0.704, 1],
+      ['RF', 'knob', 0.696, 0.702, 3],
+      ['RH', 'crimp', 0.455, 0.515, 5, undefined, 6],
+      ['RF', 'microcrimp', 0.588, 0.598, 7],
+      ['LH', 'jug', 0.605, 0.332, 10, undefined, 11],
     ],
     markers: [
-      ['tactics', 'breath', 0.2, 0.6, 4, s.bodBreath],
-      ['crux', 'crux', 0.7, 0.47, 5, s.bodCruxMarker],
-      ['crux', 'fall', 0.68, 0.35, 5],
-      ['crux', 'fall', 0.69, 0.2, 8],
-      ['crux', 'note', 0.18, 0.22, 1, s.example],
+      ['crux', 'fall', 0.347, 0.701, 1],
+      ['crux', 'crux', 0.332, 0.596, 2],
+      ['tactics', 'breath', 0.399, 0.433, 9],
+      ['tactics', 'anchor', 0.488, 0.311, 11],
     ],
-    days: [
-      { daysAgo: 9, note: s.bodDay1, attempts: [{ fell: 3, reason: 'missed-hold' }, { fell: 5, reason: 'sequence' }, { fell: 5, reason: 'missed-hold' }] },
-      { daysAgo: 2, note: s.bodDay2, attempts: [{ fell: 5, reason: 'foot-slip' }, { fell: 8, reason: 'missed-hold', note: s.bodFall }] },
-    ],
+    days: [{ daysAgo: 1, note: s.bodDay, attempts: [{ fell: 1, reason: 'foot-slip', note: s.bodTry1 }, { fell: 8, reason: 'head', note: s.bodTry2 }] }],
   };
 }
 
@@ -92,6 +85,7 @@ export function cobraCrack(s: SampleTexts): Sample {
       area: 'Squamish',
       crag: 'The Chief',
       location: { refs: [], lat: 49.684, lon: -123.137 },
+      cover: { kind: 'emoji', emoji: '🐍' },
     },
     // A long route: a sheet twice as tall as it is wide.
     aspectRatio: 1 / 2,
@@ -133,8 +127,11 @@ export function cobraCrack(s: SampleTexts): Sample {
   };
 }
 
-/** Builds a sample into a project: new IDs, dates counted back from `now`. */
-export function buildSample(sample: Sample, now = new Date()): Project {
+/**
+ * Builds a sample into a project: new IDs, dates counted back from `now`. `photoId` is its wall
+ * photo once stored in the `images` table; without it the sample is drawn on the blueprint.
+ */
+export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Project {
   const created = new Date(now.getTime() - 14 * 86_400_000);
   // Items keep the order they are listed in (the sequence sorts a move's nodes by creation).
   let tick = 0;
@@ -184,8 +181,9 @@ export function buildSample(sample: Sample, now = new Date()): Project {
     updatedAt: stamped,
     meta: sample.meta,
     background: {
-      mode: 'blueprint',
+      mode: sample.photo && photoId ? 'photo' : 'blueprint',
       aspectRatio: sample.aspectRatio,
+      ...(sample.photo && photoId ? { photo: { imageId: photoId, ...sample.photo } } : {}),
       blueprint: { pattern: 'grid', cellSize: DEFAULT_CELL_SIZE, sides: true, rock: sample.rock },
     },
     betas: [{ id: betaId, name: 'Beta', layers: defaultLayers(), nodes, markers, numbering: 'auto' }],
@@ -194,9 +192,9 @@ export function buildSample(sample: Sample, now = new Date()): Project {
   };
 }
 
-/** Both examples, the boulder first. */
-export function sampleProjects(texts: SampleTexts, now = new Date()): Project[] {
-  return [buildSample(burdenOfDreams(texts), now), buildSample(cobraCrack(texts), now)];
+/** Both examples, the boulder first. `photoId`: the boulder's stored wall photo, if any. */
+export function sampleProjects(texts: SampleTexts, now = new Date(), photoId?: ID): Project[] {
+  return [buildSample(burdenOfDreams(texts), now, photoId), buildSample(cobraCrack(texts), now)];
 }
 
 const SAMPLE_NAMES = ['Burden of Dreams', 'Cobra Crack'];

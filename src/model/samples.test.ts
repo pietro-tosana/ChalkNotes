@@ -10,15 +10,16 @@ import { lastMove } from './sequence';
 const now = new Date(2026, 11, 14, 18, 0, 0);
 
 describe('sample projects', () => {
-  it('are valid documents: a boulder and a route, on granite, placed on the map', () => {
-    const [boulder, route] = sampleProjects(en.samples, now);
-    for (const p of [boulder!, route!]) {
-      expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
-      expect(p.background.blueprint.rock).toBe('granite');
-      expect(p.meta.location?.lat).toBeDefined();
-    }
+  it('are valid documents: a boulder on its photo and a route on the map', () => {
+    const [boulder, route] = sampleProjects(en.samples, now, 'photo-1');
+    for (const p of [boulder!, route!]) expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
     expect(boulder!.meta).toMatchObject({ name: 'Burden of Dreams', style: 'boulder', grade: '9A' });
-    expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c' });
+    expect(boulder!.background).toMatchObject({ mode: 'photo', photo: { imageId: 'photo-1', width: 399, height: 501 } });
+    expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c', cover: { kind: 'emoji', emoji: '🐍' } });
+    expect(route!.meta.location?.lat).toBeDefined();
+    expect(route!.background).toMatchObject({ mode: 'blueprint', blueprint: { rock: 'granite' } });
+    // Without its photo, the boulder is drawn on the sheet.
+    expect(sampleProjects(en.samples, now)[0]!.background.mode).toBe('blueprint');
   });
 
   it('use only holds the limb can pick, with short notes', () => {
@@ -51,7 +52,7 @@ describe('sample projects', () => {
     const a = sampleProjects(en.samples, now);
     const b = sampleProjects(itStrings.samples, now);
     expect(a[0]!.id).not.toBe(b[0]!.id);
-    expect(a[0]!.betas[0]!.nodes[0]!.note).toBe(en.samples.bodStart);
-    expect(b[0]!.betas[0]!.nodes[0]!.note).toBe(itStrings.samples.bodStart);
+    expect(a[0]!.sessions[0]!.note).toBe(en.samples.bodDay);
+    expect(b[0]!.sessions[0]!.note).toBe(itStrings.samples.bodDay);
   });
 });
