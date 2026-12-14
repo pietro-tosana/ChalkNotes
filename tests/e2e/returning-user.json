@@ -6,7 +6,7 @@
       "localStorage": [
         {
           "name": "chalknotes:onboarding",
-          "value": "{\"samples\":true,\"seen\":[\"home\",\"projects\",\"explore\",\"profile\",\"editor\",\"journal\"]}"
+          "value": "{\"samples\":true,\"offered\":[\"burden\",\"cobra\",\"kosterlitz\"],\"seen\":[\"home\",\"projects\",\"explore\",\"profile\",\"editor\",\"journal\"]}"
         }
       ]
     }
