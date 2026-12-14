@@ -21,10 +21,11 @@ import {
 } from './types';
 
 /**
- * The example projects a new climber finds in the library: a boulder on its photo and a route
- * on the blueprint with every jam, markers and a few diary days, so every screen has something
- * to show. The route's beta is made up (a note on the wall says so). Built fresh each time with
- * new IDs, dated from `now`; the notes come in the language of the UI.
+ * The example projects every climber finds in the library: two boulders on their photos
+ * (Burden of Dreams, Kosterlitz) and a route on the blueprint with every jam (Cobra Crack), with
+ * markers and diary days, so every screen has something to show. Cobra Crack's beta is made up
+ * (a note on the wall says so). Built fresh each time with new IDs; the notes come in the
+ * language of the UI.
  */
 export type SampleTexts = Strings['samples'];
 
@@ -32,13 +33,16 @@ type N = [limb: Limb, hold: HoldType, x: number, y: number, move: number, note?:
 type M =
   | ['tactics', TacticalKind, x: number, y: number, afterMove: number, note?: string]
   | ['crux', CruxKind, x: number, y: number, move: number, note?: string];
-/** A diary day: days before `now`, its note and its attempts (the move of a fall, or 'send'). */
-type D = { daysAgo: number; note?: string; attempts: ({ fell: number; reason?: FallReason; note?: string } | 'send')[] };
+/**
+ * A diary day: `daysAgo` (before `now`) or a fixed local `day` ("YYYY-MM-DD", a real story), its
+ * note and its attempts (the move of a fall, or 'send').
+ */
+type D = ({ daysAgo: number } | { day: string }) & { note?: string; attempts: ({ fell: number; reason?: FallReason; note?: string } | 'send')[] };
 
 export interface Sample {
   meta: ProjectMeta;
   aspectRatio: number;
-  rock: RockKind;
+  rock?: RockKind;
   /** A wall photo shipped with the app; the sample opens on it when it could be stored. */
   photo?: { width: number; height: number; adjust: PhotoAdjustments };
   nodes: N[];
@@ -127,6 +131,42 @@ export function cobraCrack(s: SampleTexts): Sample {
   };
 }
 
+export function kosterlitz(s: SampleTexts): Sample {
+  return {
+    meta: {
+      name: 'Kosterlitz',
+      grade: '6B',
+      style: 'boulder',
+      area: 'Valle Orco',
+      crag: 'Sergent',
+      location: { refs: [], lat: 45.457, lon: 7.3 },
+    },
+    aspectRatio: 4 / 3,
+    photo: { width: 588, height: 441, adjust: { grayscale: false, contrast: 3, brightness: 0 } },
+    nodes: [
+      ['LH', 'crack', 0.458, 0.712, 1],
+      ['RH', 'crack', 0.452, 0.616, 2],
+      ['LF', 'foot-jam', 0.466, 0.782, 3],
+      ['LH', 'crack', 0.457, 0.511, 5],
+      ['RH', 'crack', 0.453, 0.442, 7],
+      ['LH', 'crack', 0.467, 0.323, 8],
+      ['RH', 'crack', 0.469, 0.205, 9],
+      ['LH', 'jug', 0.481, 0.112, 10, undefined, 11],
+      ['RF', 'foot-jam', 0.447, 0.666, 4],
+      ['LF', 'foot-jam', 0.446, 0.559, 6],
+      ['RF', 'foot-jam', 0.46, 0.397, 10],
+    ],
+    markers: [['crux', 'fall', 0.394, 0.217, 9]],
+    days: [
+      { day: '2020-10-31', attempts: [{ fell: 2, reason: 'missed-hold', note: s.koTry1 }] },
+      { day: '2021-09-30', attempts: [{ fell: 7, reason: 'head', note: s.koTry2 }] },
+      { day: '2022-05-30', attempts: [{ fell: 7, reason: 'pump', note: s.koTry3 }] },
+      { day: '2022-09-29', note: s.koDay4, attempts: [{ fell: 9, reason: 'other', note: s.koTry4 }] },
+      { day: '2025-05-30', note: s.koDay5, attempts: ['send'] },
+    ],
+  };
+}
+
 /**
  * Builds a sample into a project: new IDs, dates counted back from `now`. `photoId` is its wall
  * photo once stored in the `images` table; without it the sample is drawn on the blueprint.
@@ -155,7 +195,10 @@ export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Pro
   const nodeAt = (move: number) =>
     nodes.find((n) => n.move === move && (n.limb === 'LH' || n.limb === 'RH')) ?? nodes.find((n) => n.move === move);
   const sessions: Session[] = sample.days.map((d) => {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - d.daysAgo, 16, 0, 0);
+    const day =
+      'day' in d
+        ? new Date(Number(d.day.slice(0, 4)), Number(d.day.slice(5, 7)) - 1, Number(d.day.slice(8, 10)), 19, 0, 0)
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate() - d.daysAgo, 16, 0, 0);
     const attempts: Attempt[] = d.attempts.map((a, i) => {
       const at = new Date(day.getTime() + i * 12 * 60_000).toISOString();
       if (a === 'send') return { id: newId(), at, result: 'send', betaId };
@@ -184,7 +227,7 @@ export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Pro
       mode: sample.photo && photoId ? 'photo' : 'blueprint',
       aspectRatio: sample.aspectRatio,
       ...(sample.photo && photoId ? { photo: { imageId: photoId, ...sample.photo } } : {}),
-      blueprint: { pattern: 'grid', cellSize: DEFAULT_CELL_SIZE, sides: true, rock: sample.rock },
+      blueprint: { pattern: 'grid', cellSize: DEFAULT_CELL_SIZE, sides: true, ...(sample.rock ? { rock: sample.rock } : {}) },
     },
     betas: [{ id: betaId, name: 'Beta', layers: defaultLayers(), nodes, markers, numbering: 'auto' }],
     activeBetaId: betaId,
@@ -192,12 +235,35 @@ export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Pro
   };
 }
 
-/** Both examples, the boulder first. `photoId`: the boulder's stored wall photo, if any. */
-export function sampleProjects(texts: SampleTexts, now = new Date(), photoId?: ID): Project[] {
-  return [buildSample(burdenOfDreams(texts), now, photoId), buildSample(cobraCrack(texts), now)];
+/** The examples, by a stable key: what a device was already offered is remembered by key. */
+export const SAMPLES = {
+  burden: burdenOfDreams,
+  cobra: cobraCrack,
+  kosterlitz,
+} as const satisfies Record<string, (s: SampleTexts) => Sample>;
+export type SampleKey = keyof typeof SAMPLES;
+export const SAMPLE_KEYS = Object.keys(SAMPLES) as SampleKey[];
+
+/**
+ * The examples asked for (all by default), in this order. `photoIds`: the wall photos already
+ * stored for them; a sample whose photo is missing is drawn on the blueprint.
+ */
+export function sampleProjects(
+  texts: SampleTexts,
+  now = new Date(),
+  photoIds: Partial<Record<SampleKey, ID>> = {},
+  keys: readonly SampleKey[] = SAMPLE_KEYS,
+): Project[] {
+  return keys.map((k) => buildSample(SAMPLES[k](texts), now, photoIds[k]));
 }
 
-const SAMPLE_NAMES = ['Burden of Dreams', 'Cobra Crack'];
+const SAMPLE_NAMES = ['Burden of Dreams', 'Cobra Crack', 'Kosterlitz'];
 
 /** One of the example projects (by name: the climber may have renamed or deleted them). */
 export const isExample = (p: Project): boolean => SAMPLE_NAMES.includes(p.meta.name);
+
+/** The key of the example a project name belongs to. */
+export const sampleKeyOf = (name: unknown): SampleKey | undefined => {
+  const i = typeof name === 'string' ? SAMPLE_NAMES.indexOf(name) : -1;
+  return i >= 0 ? SAMPLE_KEYS[i] : undefined;
+};

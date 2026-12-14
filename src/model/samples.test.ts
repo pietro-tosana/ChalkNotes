@@ -4,21 +4,25 @@ import { it as itStrings } from '../i18n/it';
 import { holdsFor, NOTE_MAX } from './edit';
 import { logStats } from './log';
 import { parseProject } from './migrations';
-import { sampleProjects } from './samples';
+import { SAMPLE_KEYS, sampleKeyOf, sampleProjects } from './samples';
 import { lastMove } from './sequence';
 
 const now = new Date(2026, 11, 14, 18, 0, 0);
 
 describe('sample projects', () => {
-  it('are valid documents: a boulder on its photo and a route on the map', () => {
-    const [boulder, route] = sampleProjects(en.samples, now, 'photo-1');
-    for (const p of [boulder!, route!]) expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  it('are valid documents: two boulders on their photos and a route, all on the map', () => {
+    const [boulder, route, kosterlitz] = sampleProjects(en.samples, now, { burden: 'photo-1', kosterlitz: 'photo-2' });
+    for (const p of [boulder!, route!, kosterlitz!]) {
+      expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+      expect(p.meta.location?.lat).toBeDefined();
+    }
     expect(boulder!.meta).toMatchObject({ name: 'Burden of Dreams', style: 'boulder', grade: '9A' });
     expect(boulder!.background).toMatchObject({ mode: 'photo', photo: { imageId: 'photo-1', width: 399, height: 501 } });
     expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c', cover: { kind: 'emoji', emoji: '🐍' } });
-    for (const p of [boulder!, route!]) expect(p.meta.location?.lat).toBeDefined();
     expect(route!.background).toMatchObject({ mode: 'blueprint', blueprint: { rock: 'granite' } });
-    // Without its photo, the boulder is drawn on the sheet.
+    expect(kosterlitz!.meta).toMatchObject({ name: 'Kosterlitz', style: 'boulder', grade: '6B', area: 'Valle Orco', crag: 'Sergent' });
+    expect(kosterlitz!.background).toMatchObject({ mode: 'photo', aspectRatio: 4 / 3, photo: { imageId: 'photo-2', width: 588, height: 441 } });
+    // Without its photo, a boulder is drawn on the sheet.
     expect(sampleProjects(en.samples, now)[0]!.background.mode).toBe('blueprint');
   });
 
@@ -41,18 +45,26 @@ describe('sample projects', () => {
       expect(p.sessions.length).toBeGreaterThan(0);
       for (const s of p.sessions) {
         expect(s.day < '2026-12-14').toBe(true);
-        for (const a of s.attempts) expect(beta.nodes.find((n) => n.id === a.fellAtNodeId)?.move).toBe(a.fellAtMove);
+        for (const a of s.attempts) if (a.result === 'fall') expect(beta.nodes.find((n) => n.id === a.fellAtNodeId)?.move).toBe(a.fellAtMove);
       }
-      const stats = logStats(p);
-      expect(stats.highPoint).toBeLessThanOrEqual(lastMove(beta));
+      expect(logStats(p).highPoint ?? 0).toBeLessThanOrEqual(lastMove(beta));
     }
   });
 
-  it('get new IDs each time and notes in the language given', () => {
+  it('keep the real dates of Kosterlitz, from the first try to the send', () => {
+    const k = sampleProjects(en.samples, now, {}, ['kosterlitz'])[0]!;
+    expect(k.sessions.map((s) => s.day)).toEqual(['2020-10-31', '2021-09-30', '2022-05-30', '2022-09-29', '2025-05-30']);
+    expect(k.sessions.at(-1)!.attempts[0]!.result).toBe('send');
+    expect(logStats(k).firstSendDay).toBe('2025-05-30');
+  });
+
+  it('get new IDs each time, notes in the language given, and a key by name', () => {
     const a = sampleProjects(en.samples, now);
     const b = sampleProjects(itStrings.samples, now);
     expect(a[0]!.id).not.toBe(b[0]!.id);
     expect(a[0]!.sessions[0]!.note).toBe(en.samples.bodDay);
     expect(b[0]!.sessions[0]!.note).toBe(itStrings.samples.bodDay);
+    expect(a.map((p) => sampleKeyOf(p.meta.name))).toEqual(SAMPLE_KEYS);
+    expect(sampleKeyOf('Bimbaluna')).toBeUndefined();
   });
 });

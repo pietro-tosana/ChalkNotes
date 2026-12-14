@@ -10,8 +10,13 @@ export const TOURS = ['home', 'projects', 'explore', 'profile', 'editor', 'journ
 export type TourName = (typeof TOURS)[number];
 
 export interface Onboarding {
-  /** The example projects were offered once (added, or the library was not empty). */
+  /**
+   * Beta 2 only: the first examples were offered once (added to an empty library, or skipped
+   * because it was not). Superseded by `offered`.
+   */
   samples: boolean;
+  /** Keys of the example projects already added on this device (`SAMPLE_KEYS`); missing = never recorded. */
+  offered?: string[];
   /** Tours finished or skipped. */
   seen: TourName[];
 }
@@ -24,7 +29,8 @@ const isTour = (v: unknown): v is TourName => typeof v === 'string' && (TOURS as
 export function sanitizeOnboarding(raw: unknown): Onboarding {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const seen = Array.isArray(r.seen) ? [...new Set(r.seen.filter(isTour))] : [];
-  return { samples: r.samples === true, seen };
+  const offered = Array.isArray(r.offered) ? [...new Set(r.offered.filter((k): k is string => typeof k === 'string'))] : undefined;
+  return { samples: r.samples === true, seen, ...(offered ? { offered } : {}) };
 }
 
 function readStored(): Onboarding {
@@ -64,8 +70,11 @@ export function resetTours(): void {
   if (current.seen.length > 0) write({ ...current, seen: [] });
 }
 
-export function markSamplesOffered(): void {
-  if (!current.samples) write({ ...current, samples: true });
+/** Remembers that these examples were added (or deliberately not), so they are never added twice. */
+export function markSamplesOffered(keys: readonly string[]): void {
+  const offered = [...new Set([...(current.offered ?? []), ...keys])];
+  if (current.samples && current.offered && offered.length === current.offered.length) return;
+  write({ ...current, samples: true, offered });
 }
 
 function subscribe(listener: () => void): () => void {
@@ -78,7 +87,7 @@ export function useOnboarding(): Onboarding {
   return useSyncExternalStore(subscribe, getOnboarding, getOnboarding);
 }
 
-/** Test helper: forget what was seen. */
-export function resetOnboardingForTests(): void {
-  current = EMPTY;
+/** Test helper: forget what was seen, or start from a given state. */
+export function resetOnboardingForTests(state: Onboarding = EMPTY): void {
+  current = state;
 }
