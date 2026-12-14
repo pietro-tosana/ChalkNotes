@@ -36,6 +36,7 @@ test('first start: example projects and a tour per screen, skippable step by ste
   await expect(tour).toContainText('Your crags on a map');
   await tour.getByRole('button', { name: 'Skip all' }).click();
   await expect(page.getByRole('button', { name: /The Chief: 1 project/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Finland: 1 project/ })).toBeVisible();
 
   // The route opens on its wall with its own tour, jams included.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();

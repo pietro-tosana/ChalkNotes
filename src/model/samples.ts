@@ -48,7 +48,7 @@ export interface Sample {
 
 export function burdenOfDreams(s: SampleTexts): Sample {
   return {
-    meta: { name: 'Burden of Dreams', grade: '9A', style: 'boulder', area: 'Finland' },
+    meta: { name: 'Burden of Dreams', grade: '9A', style: 'boulder', area: 'Finland', location: { refs: [], lat: 60.37, lon: 25.78 } },
     aspectRatio: 3 / 4,
     rock: 'boulders',
     // A photo of the boulder (src/assets/samples), in colour.
