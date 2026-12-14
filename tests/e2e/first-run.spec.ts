@@ -25,10 +25,11 @@ test('first start: example projects and a tour per screen, skippable step by ste
   const list = page.getByRole('list', { name: 'My projects' });
   await expect(list).toContainText('Burden of Dreams');
   await expect(list).toContainText('Cobra Crack');
+  await expect(list).toContainText('Kosterlitz');
 
   // Seen tours do not come back, even after a reload; the examples are not added twice.
   await page.reload();
-  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(tour).toHaveCount(0);
 
   // Explore puts the two crags on the map.
@@ -37,6 +38,7 @@ test('first start: example projects and a tour per screen, skippable step by ste
   await tour.getByRole('button', { name: 'Skip all' }).click();
   await expect(page.getByRole('button', { name: /The Chief: 1 project/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Finland: 1 project/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sergent: 1 project/ })).toBeVisible();
 
   // The route opens on its wall with its own tour, jams included.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
@@ -56,9 +58,40 @@ test('Profile › Help brings the tours and the examples back', async ({ page })
   await expect(tour).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Add the example projects' }).click();
-  await expect(page.getByTestId('notice')).toContainText('Burden of Dreams and Cobra Crack');
-  await expect(page.getByTestId('profile-stats')).toContainText('4');
+  await expect(page.getByTestId('notice')).toContainText('Burden of Dreams, Cobra Crack and Kosterlitz');
+  await expect(page.getByTestId('profile-stats').getByText('6', { exact: true }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Show the tutorials again' }).click();
   await expect(tour).toContainText('You');
+});
+
+test('after the update, a device that already has projects gets the examples under them', async ({ page }) => {
+  const seen = ['home', 'projects', 'explore', 'profile', 'editor', 'journal'];
+  // Before the update: the examples were already dealt with, and the climber makes a project.
+  await page.addInitScript((seenTours) => {
+    if (!sessionStorage.getItem('started')) {
+      sessionStorage.setItem('started', '1');
+      localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, offered: ['burden', 'cobra', 'kosterlitz'], seen: seenTours }));
+    }
+  }, seen);
+  await page.goto('/#/projects');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /New project/ }).click();
+  await page.getByRole('dialog').getByLabel('Route / boulder name').fill('Bimbaluna');
+  await page.getByRole('dialog').getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
+
+  // What Beta 2 left on such a device: examples "offered", none added. The next start adds them.
+  await page.evaluate((seenTours) => localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, seen: seenTours })), seen);
+  await page.goto('/');
+  await page.reload();
+  await expect(page.getByTestId('continue')).toContainText('Bimbaluna');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();
+  const items = page.getByRole('list', { name: 'My projects' }).getByRole('listitem');
+  await expect(items).toHaveCount(4);
+  await expect(items.first()).toContainText('Bimbaluna');
+
+  // Only once.
+  await page.reload();
+  await expect(items).toHaveCount(4);
 });

@@ -226,7 +226,7 @@ test('Profile shows the release, and the feedback form sends the message with ve
     await route.fulfill({ json: { success: true, message: 'Email sent successfully!' } });
   });
   await page.goto('/#/profile');
-  await expect(page.getByTestId('build-id')).toContainText('Version Beta 2');
+  await expect(page.getByTestId('build-id')).toContainText('Version Beta 3');
 
   await page.getByRole('button', { name: 'Send feedback' }).click();
   const sheet = page.getByRole('dialog', { name: 'Send feedback' });
@@ -238,9 +238,9 @@ test('Profile shows the release, and the feedback form sends the message with ve
   await expect(sheet.getByRole('link', { name: /Send it as an email/ })).toHaveAttribute('href', /^mailto:feedback@example\.org\?subject=/);
   await send.click();
   await expect(sheet.getByRole('status')).toHaveText('Thank you! Your message has arrived.');
-  expect(sent).toMatchObject({ kind: 'idea', from: 'Anna', message: 'A button to share the beta with a friend', version: expect.stringContaining('Beta 2') });
+  expect(sent).toMatchObject({ kind: 'idea', from: 'Anna', message: 'A button to share the beta with a friend', version: expect.stringContaining('Beta 3') });
   expect(sent?.device).toContain('Screen ');
-  expect(sent?.subject).toContain('ChalkNotes Beta 2');
+  expect(sent?.subject).toContain('ChalkNotes Beta 3');
   expect(sent?.access_key).toBe('test-key');
 });
 
