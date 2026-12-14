@@ -9,6 +9,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'off',
+    // Every spec starts as a climber who has seen the tours and had the example projects offered,
+    // so it finds an empty library and no tutorial over the screen. first-run.spec.ts opts out.
+    storageState: 'tests/e2e/returning-user.json',
   },
   projects: [
     {

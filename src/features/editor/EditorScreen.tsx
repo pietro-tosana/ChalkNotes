@@ -25,6 +25,7 @@ import { LayersSheet } from './toolbar/LayersSheet';
 import { DiaryBar } from './diary/DiaryBar';
 import { FallSheet } from './diary/FallSheet';
 import { PlaybackBar } from './playback/PlaybackBar';
+import { Tour } from '../tour/Tour';
 
 type LoadState = 'loading' | 'ready' | 'missing';
 
@@ -139,10 +140,10 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
                 <RedoIcon />
               </IconButton>
-              <IconButton label={t.log.open} onClick={() => void openJournal(project.id)}>
+              <IconButton label={t.log.open} data-tour="editor-diary" onClick={() => void openJournal(project.id)}>
                 <BookIcon />
               </IconButton>
-              <IconButton label={t.io.export} onClick={() => setSheet('export')}>
+              <IconButton label={t.io.export} data-tour="editor-share" onClick={() => setSheet('export')}>
                 <ShareIcon />
               </IconButton>
             </>
@@ -172,7 +173,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
         )}
         {state === 'ready' && project && !playing && !logging && !fullscreen && (
           <>
-            <div className="absolute top-2 right-2 flex flex-col gap-2">
+            <div className="absolute top-2 right-2 flex flex-col gap-2" data-tour="editor-view">
               <IconButton
                 label={t.playback.start}
                 title={t.playback.startHint}
@@ -232,6 +233,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
         </>
       )}
+      <Tour name="editor" ready={state === 'ready' && !!project && !playing && !logging && !fullscreen && !selected && sheet === null} />
     </div>
   );
 }

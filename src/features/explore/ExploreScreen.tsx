@@ -25,12 +25,12 @@ export function ExploreScreen({ list }: { list: Project[] }) {
     <>
       <ScreenHeader title={t.explore.title} />
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-        <section>
+        <section data-tour="explore-map">
           <SectionTitle>{t.explore.mapTitle}</SectionTitle>
           <ProjectMap list={list} onOpen={(pin) => open({ area: null, crag: pin.crag })} />
         </section>
 
-        <section>
+        <section data-tour="explore-places">
           <SectionTitle>{t.explore.places}</SectionTitle>
           {!tagged ? (
             <p className="text-[14px] text-muted">{t.explore.noPlaces}</p>
@@ -72,7 +72,7 @@ export function ExploreScreen({ list }: { list: Project[] }) {
           )}
         </section>
 
-        <section className="card p-4">
+        <section className="card p-4" data-tour="explore-community">
           <div className="flex items-center gap-2">
             <CompassIcon className="size-5 text-accent" />
             <h2 className="flex-1 font-serif text-[19px] font-semibold">{t.explore.communityTitle}</h2>

@@ -13,7 +13,7 @@ const ICONS: Record<TabName, ComponentType<SVGProps<SVGSVGElement>>> = {
 /** Bottom tab bar of the main screens (hidden in the editor). */
 export function TabBar({ active }: { active: TabName }) {
   return (
-    <nav className="pb-safe-tab border-t border-line bg-panel" aria-label={t.tabs.label}>
+    <nav className="pb-safe-tab border-t border-line bg-panel" aria-label={t.tabs.label} data-tour="tabs">
       <ul className="grid grid-cols-4">
         {TABS.map((tab) => {
           const Icon = ICONS[tab];

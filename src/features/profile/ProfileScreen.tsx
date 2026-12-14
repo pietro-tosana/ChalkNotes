@@ -13,6 +13,7 @@ import { SettingsSection } from './SettingsSection';
 import { FEEDBACK_KEY, FEEDBACK_TO } from '../../app/release';
 import { FeedbackSheet, versionLabel } from './FeedbackSheet';
 import { ProfilePhotoField } from './ProfilePhoto';
+import { HelpSection } from './HelpSection';
 
 type Storage = { persisted?: boolean; usage?: number } | null;
 
@@ -44,7 +45,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
     <>
       <ScreenHeader title={t.profile.title} />
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
-        <section className="card flex items-start gap-4 p-4">
+        <section className="card flex items-start gap-4 p-4" data-tour="profile-card">
           <ProfilePhotoField />
           <label className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold text-muted">{t.profile.name}</span>
@@ -75,7 +76,7 @@ export function ProfileScreen({ list }: { list: Project[] }) {
         </section>
 
         {(FEEDBACK_KEY || FEEDBACK_TO) && (
-          <section>
+          <section data-tour="profile-feedback">
             <SectionTitle>{t.profile.feedback}</SectionTitle>
             <p className="mb-2 text-[13px] text-muted">{t.profile.feedbackText}</p>
             <Button variant="primary" block onClick={() => setFeedback(true)}>
@@ -87,6 +88,8 @@ export function ProfileScreen({ list }: { list: Project[] }) {
         )}
 
         <SettingsSection />
+
+        <HelpSection />
 
         <section>
           <SectionTitle>{t.profile.backup}</SectionTitle>

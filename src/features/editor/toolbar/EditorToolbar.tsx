@@ -111,7 +111,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
       )}
 
       <div className="flex gap-1 rounded-2xl border border-line bg-page p-1">
-        <div className="grid flex-1 grid-cols-4 gap-1" role="group" aria-label={t.tools.limbs}>
+        <div className="grid flex-1 grid-cols-4 gap-1" role="group" aria-label={t.tools.limbs} data-tour="editor-limbs">
           {LIMBS.map((limb) => {
             const on = tool?.type === 'node' && tool.limb === limb;
             return (
@@ -134,6 +134,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
           aria-label={t.tools.label}
           aria-expanded={toolsOpen}
           aria-controls="editor-tools"
+          data-tour="editor-tools"
           onClick={() => setToolsOpen(!toolsOpen)}
           className={`flex min-h-13 w-11 items-center justify-center rounded-xl ${toggleCls(toolsOpen)}`}
         >
@@ -183,6 +184,7 @@ function MarkerStrip({ beta, active, onPick }: { beta: Beta; active: MarkerKind 
       role="group"
       aria-label={t.tools.markers}
       data-testid="marker-strip"
+      data-tour="editor-markers"
     >
       {MARKERS.map((kind) => {
         const on = active === kind;

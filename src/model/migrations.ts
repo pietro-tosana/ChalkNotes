@@ -58,6 +58,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v12 → v13: the 'conglomerate' rock. Nothing to convert; the bump makes older apps refuse v13
   // files instead of failing on the new rock.
   12: (doc) => ({ ...doc, schemaVersion: 13 }),
+  // v13 → v14: the jams as hold types (finger jam, fist jam, foot jam, knee bar). Nothing to
+  // convert; the bump makes older apps refuse v14 files instead of failing on an unknown hold type.
+  13: (doc) => ({ ...doc, schemaVersion: 14 }),
 };
 
 export class ProjectParseError extends Error {

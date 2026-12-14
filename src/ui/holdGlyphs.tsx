@@ -85,6 +85,20 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M3.8 4.5 V19.5 M20.2 4.5 V19.5', width: 2.8 },
     { kind: 'stroke', d: 'M10.6 12 H6.6 M8.9 9.6 L6.6 12 L8.9 14.4 M13.4 12 H17.4 M15.1 9.6 L17.4 12 L15.1 14.4', width: 1.8 },
   ],
+  // The other jams (v14) keep the crack's two walls. Finger jam: a thin crack with the fingers
+  // stacked in it. Fist jam: a wide crack filled by the fist, knuckles on top.
+  'finger-jam': [
+    { kind: 'stroke', d: 'M8.2 4.5 V19.5 M15.8 4.5 V19.5', width: 2.8 },
+    { kind: 'fill', d: ellipse(12, 7.6, 1.8, 1.8) },
+    { kind: 'fill', d: ellipse(12, 12, 1.8, 1.8) },
+    { kind: 'fill', d: ellipse(12, 16.4, 1.8, 1.8) },
+  ],
+  'fist-jam': [
+    { kind: 'stroke', d: 'M3.2 4.5 V19.5 M20.8 4.5 V19.5', width: 2.8 },
+    { kind: 'fill', d: 'M7.5 7.5 H16.5 Q17.5 7.5 17.5 8.5 V15.5 Q17.5 16.5 16.5 16.5 H7.5 Q6.5 16.5 6.5 15.5 V8.5 Q6.5 7.5 7.5 7.5 Z', soft: true },
+    { kind: 'stroke', d: 'M7.5 7.5 H16.5 Q17.5 7.5 17.5 8.5 V15.5 Q17.5 16.5 16.5 16.5 H7.5 Q6.5 16.5 6.5 15.5 V8.5 Q6.5 7.5 7.5 7.5 Z', width: 1.6 },
+    { kind: 'stroke', d: 'M9.75 7.8 V11.5 M12 7.8 V11.5 M14.25 7.8 V11.5', width: 1.3 },
+  ],
   smear: [
     { kind: 'stroke', d: 'M3 15 Q7.5 11 12 15 T21 15', width: 2.6 },
     { kind: 'stroke', d: 'M6 19.5 H8 M11 19.5 H13 M16 19.5 H18', width: 1.6 },
@@ -98,13 +112,24 @@ export const HOLD_GLYPHS: Record<Exclude<HoldType, 'generic'>, GlyphPart[]> = {
     { kind: 'stroke', d: 'M5 15 H19', width: 2.6 },
     { kind: 'stroke', d: 'M19.5 20.5 H10 Q5.5 20.5 5.5 15 Q5.5 10 10 10 H12 L15 7.5', width: 2.2 },
   ],
+  // Foot jam: the foot wedged between the two walls of the crack, pointing down.
+  'foot-jam': [
+    { kind: 'stroke', d: 'M5 4.5 V19.5 M19 4.5 V19.5', width: 2.8 },
+    { kind: 'fill', d: 'M7.5 8 H16.5 L12 17.5 Z' },
+  ],
+  // Knee bar: the leg bent like a tent, the knee pressed under the roof, the foot on a ledge.
+  'knee-bar': [
+    { kind: 'stroke', d: 'M3 4.5 H21', width: 2.8 },
+    { kind: 'stroke', d: 'M6 19 L12 8.2 L18.5 15.5', width: 2.6 },
+    { kind: 'stroke', d: 'M3 20 H9', width: 2.2 },
+  ],
 };
 
 /**
  * Foot holds: simple marks, smaller than the hands' symbols, so a wall reads hands first.
  * A dot is something you stand on, a line an edge, a wave a smear, a hook a hook.
  */
-type FootHold = 'jug' | 'crimp' | 'microcrimp' | 'knob' | 'smear' | 'pocket' | 'heel-hook' | 'toe-hook';
+type FootHold = 'jug' | 'crimp' | 'microcrimp' | 'knob' | 'smear' | 'pocket' | 'heel-hook' | 'toe-hook' | 'foot-jam' | 'knee-bar';
 
 export const FOOT_GLYPHS: Record<FootHold, GlyphPart[]> = {
   jug: [{ kind: 'stroke', d: 'M6 8.5 Q6 16 12 16 Q18 16 18 8.5', width: 3.6 }],
@@ -118,6 +143,15 @@ export const FOOT_GLYPHS: Record<FootHold, GlyphPart[]> = {
   ],
   'heel-hook': [{ kind: 'stroke', d: 'M8 4.5 V12 Q8 17.5 13.5 17.5 H18.5', width: 3.4 }],
   'toe-hook': [{ kind: 'stroke', d: 'M5.5 17.5 V13 Q5.5 7.5 11 7.5 H18.5', width: 3.4 }],
+  // Two short walls with the foot wedged between them; the knee bar: a bent leg under a roof.
+  'foot-jam': [
+    { kind: 'stroke', d: 'M6.5 5.5 V18.5 M17.5 5.5 V18.5', width: 2.8 },
+    { kind: 'fill', d: 'M9 8.5 H15 L12 15.5 Z' },
+  ],
+  'knee-bar': [
+    { kind: 'stroke', d: 'M4 5 H20', width: 2.8 },
+    { kind: 'stroke', d: 'M6.5 18.5 L12 8.5 L17.5 15', width: 3.2 },
+  ],
 };
 
 const isFootLimb = (limb: Limb) => limb === 'LF' || limb === 'RF';
