@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import { cragOf, distinctTags, filterProjects, groupByPlace, matchesQuery, monthKey, projectStatus, recentSessions, totals } from './overview';

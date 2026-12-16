@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { thumbs } from '../../db/thumbs';

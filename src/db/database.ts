@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import Dexie, { type EntityTable } from 'dexie';
 import type { ID, ISODate } from '../model/types';
 

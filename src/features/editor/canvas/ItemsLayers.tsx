@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { Arrow, Circle, Group, Layer, Path, Rect, Text } from 'react-konva';
 import { highPointFallId, isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';

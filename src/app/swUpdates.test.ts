@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { MIN_CHECK_GAP_MS, shouldCheck } from './swUpdates';
 

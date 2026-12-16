@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { create } from 'zustand';
 import type { MarkerKind } from '../model/edit';
 import type { Viewport } from '../model/geometry';

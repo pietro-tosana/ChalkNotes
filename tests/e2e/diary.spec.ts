@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { expect, test, type Page } from '@playwright/test';
 
 async function openWithMoves(page: Page, style: 'Boulder' | 'Lead') {

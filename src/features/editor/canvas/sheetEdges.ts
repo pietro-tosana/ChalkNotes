@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Side } from '../../../model/extend';
 import type { Point, Size, Viewport } from '../../../model/geometry';
 

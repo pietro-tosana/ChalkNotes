@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { logStats } from './log';
 import type { Project, Session } from './types';
 

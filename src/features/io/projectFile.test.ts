@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from '../../model/copy';
 import { newProject } from '../../model/defaults';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useRef, type ReactNode } from 'react';
 import { IconButton } from './Button';
 import { PlusIcon } from './icons';

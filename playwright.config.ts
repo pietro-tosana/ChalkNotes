@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { defineConfig, devices } from '@playwright/test';
 
 // E2E runs against the production build (`vite preview`) so the service worker

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, getPrefs, resetPrefsForTests, sanitizePrefs, setPrefs, sideColor, LIMB_HEX } from './prefs';
 

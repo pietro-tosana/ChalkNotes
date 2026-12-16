@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { MediaBlob, ProjectBundle } from '../../db/projects';
 import { mediaOf } from '../../model/media';
 import { parseProject, ProjectParseError } from '../../model/migrations';

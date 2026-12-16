@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { projectSchema } from './schema';
 import { SCHEMA_VERSION, type Project } from './types';
 

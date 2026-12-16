@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { newId, nowIso } from './id';
 import { compactMoves, lastMove, nextMove } from './sequence';
 import type {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { isFoot } from '../../../model/edit';
 import type { Limb } from '../../../model/types';
 

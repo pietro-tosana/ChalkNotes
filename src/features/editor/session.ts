@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { navigate } from '../../app/router';
 import type { Autosave } from '../../store/autosave';
 

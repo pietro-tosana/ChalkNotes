@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { Brighten } from 'konva/lib/filters/Brighten';
 import { Contrast } from 'konva/lib/filters/Contrast';
 import { Grayscale } from 'konva/lib/filters/Grayscale';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /** Project with 1: left hand (with a note), a clip after 1, 2: right hand. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Project } from '../model/types';
 import { useDocument } from './documentStore';
 

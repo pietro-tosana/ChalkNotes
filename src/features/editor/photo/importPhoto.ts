@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Size } from '../../../model/geometry';
 
 /** Long side cap at import: keeps iOS canvas memory in check. */
