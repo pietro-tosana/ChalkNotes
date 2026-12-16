@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { NOTE_MAX } from './edit';
 import { newId } from './id';
 import type { Attempt, AttemptResult, Beta, FallReason, ID, Project, Session, VoiceNote } from './types';

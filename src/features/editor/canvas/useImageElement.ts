@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useState } from 'react';
 import { images } from '../../../db/images';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useLiveQuery } from 'dexie-react-hooks';
 import { navigate } from '../../app/router';
 import { uiState } from '../../db/uiState';

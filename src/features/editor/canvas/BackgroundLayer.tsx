@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type Konva from 'konva';
 import { useEffect, useMemo, useRef } from 'react';
 import { Group, Image as KonvaImage, Layer, Rect, Shape } from 'react-konva';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
 import { parseProject } from '../model/migrations';

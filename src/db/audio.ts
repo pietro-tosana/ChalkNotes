@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { newId, nowIso } from '../model/id';
 import type { ID } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';

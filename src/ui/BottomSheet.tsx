@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useId, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { CloseIcon } from './icons';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ChalkNotesDB } from './database';
 import { projectsRepo } from './projects';

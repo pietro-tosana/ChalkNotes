@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { expect, test, type Page } from '@playwright/test';
 
 /* The catalogs are mocked: the tests never call the real Overpass and OpenBeta servers. */

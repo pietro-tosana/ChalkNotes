@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { navigate } from '../../app/router';
 import { t } from '../../i18n';
 import { groupByPlace, type ProjectFilter } from '../../model/overview';

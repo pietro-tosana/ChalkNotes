@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useMemo } from 'react';
 import { activeBeta } from '../../../model/edit';
 import { playbackSteps, SPEEDS, stepDuration, stepNotes } from '../../../model/playback';

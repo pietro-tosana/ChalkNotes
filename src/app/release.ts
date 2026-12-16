@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 /**
  * Which build this is and how testers reach the owner. Pure helpers (tested), the
  * build-time constants are read by the callers.

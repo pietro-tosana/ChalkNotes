@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useState } from 'react';
 import { activeBeta, NOTE_MAX } from '../../../model/edit';
 import { addAttempt, atDay, FALL_REASONS } from '../../../model/log';

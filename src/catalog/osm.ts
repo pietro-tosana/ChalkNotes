@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { CatalogRef, PlaceKind } from '../model/types';
 import type { CatalogPlace, LatLon } from './types';
 

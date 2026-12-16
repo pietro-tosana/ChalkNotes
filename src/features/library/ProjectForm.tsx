@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useState, type FormEvent } from 'react';
 import { deviceLocation, locationLabel, pickFields, SOURCE_NAME } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';

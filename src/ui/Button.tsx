@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';

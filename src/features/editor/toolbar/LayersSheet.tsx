@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { activeBeta, getLayer, setLayer, setNumbering } from '../../../model/edit';
 import type { LayerKind, NumberingMode, Project } from '../../../model/types';
 import { t } from '../../../i18n';

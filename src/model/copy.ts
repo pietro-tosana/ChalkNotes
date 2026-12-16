@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { newId } from './id';
 import type { Project } from './types';
 

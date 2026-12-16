@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { navigate } from '../../app/router';
 import { dateLocale, t } from '../../i18n';
 import { activeBeta } from '../../model/edit';

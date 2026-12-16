@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { ReactNode } from 'react';
 
 /** Filter chip: a toggle with a 44px touch target. */

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 // Renders public/icon.svg into the PNG icons the manifest and iOS need.
 // Usage: node scripts/gen-icons.mjs   (uses the Playwright Chromium)
 import { readFile } from 'node:fs/promises';

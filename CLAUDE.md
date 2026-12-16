@@ -9,8 +9,9 @@ agreed for the code. Read both before changing anything.
   tracking, no accounts with email and password, no AI on a server. The roadmap is in
   `README.md`, one phase at a time; build only the phase agreed with the owner.
 - Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
-  crag lookup) are done (Beta 1–3). **Next is Phase 3, opening the project:** license (MPL-2.0
-  proposed, none chosen yet), contributing guide, donation page, registered name. Phase 4 shares
+  crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
+  is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
+  `ASSETS.md`; the donation page and the registered name come next. Phase 4 shares
   without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
 - Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
   no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
@@ -53,6 +54,10 @@ These hold for every phase from now on.
   bump). A new pin near an existing crag is offered as that crag. The map uses MapLibre with
   OpenFreeMap tiles and shows crags only, never people or live positions. Every public item has
   a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
+- **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
+  `scripts/` and the config files) starts with `// SPDX-License-Identifier: MPL-2.0` (CSS:
+  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions are signed off (DCO); the name
+  and icon are not under the code license.
 - **Attribution:** OSM data is ODbL (credit "© OpenStreetMap contributors" wherever it is shown
   or exported), OpenBeta is CC0.
 

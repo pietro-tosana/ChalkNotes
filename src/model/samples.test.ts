@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { it as itStrings } from '../i18n/it';
