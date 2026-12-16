@@ -10,20 +10,22 @@ import { lastMove } from './sequence';
 const now = new Date(2026, 11, 14, 18, 0, 0);
 
 describe('sample projects', () => {
-  it('are valid documents: two boulders on their photos and a route, all on the map', () => {
+  it('are valid documents: a boulder on its photo, a boulder and a route on the sheet, all on the map', () => {
     const [boulder, route, kosterlitz] = sampleProjects(en.samples, now, { burden: 'photo-1', kosterlitz: 'photo-2' });
     for (const p of [boulder!, route!, kosterlitz!]) {
       expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
       expect(p.meta.location?.lat).toBeDefined();
     }
     expect(boulder!.meta).toMatchObject({ name: 'Burden of Dreams', style: 'boulder', grade: '9A' });
-    expect(boulder!.background).toMatchObject({ mode: 'photo', photo: { imageId: 'photo-1', width: 399, height: 501 } });
+    // Burden of Dreams ships no photo: it stays on the sheet even if an image id is passed.
+    expect(boulder!.background).toMatchObject({ mode: 'blueprint', aspectRatio: 3 / 4, blueprint: { rock: 'boulders' } });
+    expect(boulder!.background.photo).toBeUndefined();
     expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c', cover: { kind: 'emoji', emoji: '🐍' } });
     expect(route!.background).toMatchObject({ mode: 'blueprint', blueprint: { rock: 'granite' } });
     expect(kosterlitz!.meta).toMatchObject({ name: 'Kosterlitz', style: 'boulder', grade: '6B', area: 'Valle Orco', crag: 'Sergent' });
     expect(kosterlitz!.background).toMatchObject({ mode: 'photo', aspectRatio: 4 / 3, photo: { imageId: 'photo-2', width: 588, height: 441 } });
-    // Without its photo, a boulder is drawn on the sheet.
-    expect(sampleProjects(en.samples, now)[0]!.background.mode).toBe('blueprint');
+    // Without its photo, Kosterlitz is drawn on the sheet too.
+    expect(sampleProjects(en.samples, now)[2]!.background.mode).toBe('blueprint');
   });
 
   it('use only holds the limb can pick, with short notes', () => {

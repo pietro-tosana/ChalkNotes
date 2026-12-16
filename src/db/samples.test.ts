@@ -17,13 +17,13 @@ beforeEach(() => {
 });
 
 describe('example projects', () => {
-  it('fill an empty library once, Burden of Dreams first, the boulders on their photos', async () => {
+  it('fill an empty library once, Burden of Dreams first, Kosterlitz on its photo', async () => {
     await seedSamplesOnce(db, photo);
     expect(await names()).toEqual(['Burden of Dreams', 'Cobra Crack', 'Kosterlitz']);
     expect(getOnboarding().offered).toEqual(['burden', 'cobra', 'kosterlitz']);
     const { projects } = await projectsRepo(db).list();
-    expect(projects.filter((p) => p.background.mode === 'photo').map((p) => p.meta.name)).toEqual(['Burden of Dreams', 'Kosterlitz']);
-    expect(await db.images.count()).toBe(2);
+    expect(projects.filter((p) => p.background.mode === 'photo').map((p) => p.meta.name)).toEqual(['Kosterlitz']);
+    expect(await db.images.count()).toBe(1);
 
     // Deleted, they do not come back.
     await db.projects.clear();
@@ -53,7 +53,7 @@ describe('example projects', () => {
   });
 
   it('draw a boulder on the blueprint when its photo cannot be loaded', async () => {
-    const [boulder] = await addSampleProjects(db, new Date(), noPhoto);
+    const [boulder] = await addSampleProjects(db, new Date(), noPhoto, ['kosterlitz']);
     expect(boulder!.background.mode).toBe('blueprint');
     expect(boulder!.background.photo).toBeUndefined();
     expect(await db.images.count()).toBe(0);
@@ -63,7 +63,7 @@ describe('example projects', () => {
     const first = await addSampleProjects(db, new Date(), photo);
     const second = await addSampleProjects(db, new Date(), photo);
     expect(await db.projects.count()).toBe(6);
-    expect(await db.images.count()).toBe(4);
+    expect(await db.images.count()).toBe(2);
     expect(second[0]!.id).not.toBe(first[0]!.id);
   });
 });

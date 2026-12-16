@@ -1,4 +1,3 @@
-import burdenPhotoUrl from '../assets/samples/burden-of-dreams.jpg';
 import kosterlitzPhotoUrl from '../assets/samples/kosterlitz.jpg';
 import { t } from '../i18n';
 import { newId, nowIso } from '../model/id';
@@ -9,7 +8,7 @@ import { getOnboarding, markSamplesOffered } from '../store/onboarding';
 import { db as defaultDb, type ChalkNotesDB } from './database';
 
 /** The wall photos of the examples, shipped with the app (and precached, so they load offline). */
-const PHOTO_URLS: Partial<Record<SampleKey, string>> = { burden: burdenPhotoUrl, kosterlitz: kosterlitzPhotoUrl };
+const PHOTO_URLS: Partial<Record<SampleKey, string>> = { kosterlitz: kosterlitzPhotoUrl };
 
 export type PhotoLoader = (key: SampleKey) => Promise<Blob | null>;
 

@@ -21,9 +21,9 @@ import {
 } from './types';
 
 /**
- * The example projects every climber finds in the library: two boulders on their photos
- * (Burden of Dreams, Kosterlitz) and a route on the blueprint with every jam (Cobra Crack), with
- * markers and diary days, so every screen has something to show. Cobra Crack's beta is made up
+ * The example projects every climber finds in the library: a boulder on its photo (Kosterlitz),
+ * a boulder on the blueprint (Burden of Dreams) and a route on the blueprint with every jam
+ * (Cobra Crack), with markers and diary days, so every screen has something to show. Cobra Crack's beta is made up
  * (a note on the wall says so). Built fresh each time with new IDs; the notes come in the
  * language of the UI.
  */
@@ -54,9 +54,8 @@ export function burdenOfDreams(s: SampleTexts): Sample {
   return {
     meta: { name: 'Burden of Dreams', grade: '9A', style: 'boulder', area: 'Finland', location: { refs: [], lat: 60.37, lon: 25.78 } },
     aspectRatio: 3 / 4,
+    // On the blueprint: the app ships no photo of this boulder.
     rock: 'boulders',
-    // A photo of the boulder (src/assets/samples), in colour.
-    photo: { width: 399, height: 501, adjust: { grayscale: false, contrast: 30, brightness: 0 } },
     nodes: [
       ['LF', 'microcrimp', 0.372, 0.79, 1],
       ['RF', 'microcrimp', 0.55, 0.766, 1],
