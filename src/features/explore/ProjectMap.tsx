@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useMemo } from 'react';
 import { t } from '../../i18n';
 import type { Project } from '../../model/types';

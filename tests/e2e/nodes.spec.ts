@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTools } from './helpers';
 

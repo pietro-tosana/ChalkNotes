@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useImperativeHandle, useState, type Ref } from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import type { Side } from '../../../model/extend';

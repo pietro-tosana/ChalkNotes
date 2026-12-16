@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { expect, test } from '@playwright/test';
 
 // A brand-new device: no stored state, so the examples and the tours show up.

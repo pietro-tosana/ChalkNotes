@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect } from 'react';
 import { deleteMarker, deleteNode, holdsFor, isFoot, NOTE_MAX, updateMarker, updateNode } from '../../../model/edit';
 import type { Limb, Project } from '../../../model/types';

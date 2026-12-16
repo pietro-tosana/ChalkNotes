@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { newId, nowIso } from '../model/id';
 import { mediaOfRaw } from '../model/media';
 import type { ID } from '../model/types';

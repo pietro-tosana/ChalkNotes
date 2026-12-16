@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 /**
  * Voice recording with MediaRecorder: iOS Safari 14.3+ (MP4/AAC) and Android Chrome
  * (MP4 where supported, else WebM/Opus). MP4/AAC is preferred because every phone plays it back:

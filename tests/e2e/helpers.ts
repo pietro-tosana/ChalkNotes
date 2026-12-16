@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Page } from '@playwright/test';
 
 /** Opens the editor's tools row (markers, layers, background) if it is closed. */

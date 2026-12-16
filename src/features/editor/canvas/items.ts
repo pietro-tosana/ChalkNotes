@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { getLayer } from '../../../model/edit';
 import { toWorld, type Point } from '../../../model/geometry';
 import type { BackgroundMode, Beta, ID, LayerKind } from '../../../model/types';

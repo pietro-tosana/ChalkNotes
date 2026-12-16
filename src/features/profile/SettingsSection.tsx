@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { ReactNode } from 'react';
 import { thumbs } from '../../db/thumbs';
 import { isLocale, LOCALE_NAMES, LOCALES, setLocale, t, useLocale } from '../../i18n';

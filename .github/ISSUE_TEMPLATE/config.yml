@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A crag or route is missing
+    url: https://www.openstreetmap.org/fixthemap
+    about: The crag search reads OpenStreetMap and OpenBeta. Add the crag there and it will show up in ChalkNotes too.
+  - name: Security problem
+    url: https://github.com/pietro-tosana/ChalkNotes/security/advisories/new
+    about: Report it privately, not in a public issue.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { z } from 'zod';
 import { FILE_FORMAT, LIMB_PALETTE, ROCK_KINDS, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
 

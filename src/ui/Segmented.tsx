@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 interface Props<T extends string> {
   label: string;
   value: T;

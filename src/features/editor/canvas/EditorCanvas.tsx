@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type Konva from 'konva';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import { Stage } from 'react-konva';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { dateLocale } from '../i18n';
 
 /** A small calendar leaf: day number over the short month. */

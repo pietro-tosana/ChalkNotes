@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { SVGProps } from 'react';
 import type { MarkerKind } from '../model/edit';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { t } from '../../i18n';
 import { useState } from 'react';
 import { areaOf, cragOf, distinctTags, filterProjects, matchesQuery, NO_FILTER, type ProjectFilter } from '../../model/overview';

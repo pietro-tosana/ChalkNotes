@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { cloneWithNewIds } from '../model/copy';
 import { newProject, normalizeMeta } from '../model/defaults';
 import { newId, nowIso } from '../model/id';

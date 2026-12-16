@@ -1,0 +1,36 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a project on a photo
+        2. Tap the left hand and place a hold
+        3. …
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 13, iOS 18, installed app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in Profile, for example "Beta 3 · a1b2c3d".
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or backup file
+      description: Do not attach a backup that holds photos or notes you want to keep private.
