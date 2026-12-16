@@ -21,9 +21,9 @@ import {
 } from './types';
 
 /**
- * The example projects every climber finds in the library: a boulder on its photo (Kosterlitz),
- * a boulder on the blueprint (Burden of Dreams) and a route on the blueprint with every jam
- * (Cobra Crack), with markers and diary days, so every screen has something to show. Cobra Crack's beta is made up
+ * The example projects every climber finds in the library: two boulders (Burden of Dreams,
+ * Kosterlitz) and a route with every jam (Cobra Crack), all on the blueprint, with markers and
+ * diary days, so every screen has something to show. Cobra Crack's beta is made up
  * (a note on the wall says so). Built fresh each time with new IDs; the notes come in the
  * language of the UI.
  */
@@ -141,7 +141,8 @@ export function kosterlitz(s: SampleTexts): Sample {
       location: { refs: [], lat: 45.457, lon: 7.3 },
     },
     aspectRatio: 4 / 3,
-    photo: { width: 588, height: 441, adjust: { grayscale: false, contrast: 3, brightness: 0 } },
+    // On the blueprint until the owner adds a photo of their own (Valle Orco is granite).
+    rock: 'granite',
     nodes: [
       ['LH', 'crack', 0.458, 0.712, 1],
       ['RH', 'crack', 0.452, 0.616, 2],

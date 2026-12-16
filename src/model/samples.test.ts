@@ -4,13 +4,13 @@ import { it as itStrings } from '../i18n/it';
 import { holdsFor, NOTE_MAX } from './edit';
 import { logStats } from './log';
 import { parseProject } from './migrations';
-import { SAMPLE_KEYS, sampleKeyOf, sampleProjects } from './samples';
+import { buildSample, kosterlitz, SAMPLE_KEYS, sampleKeyOf, sampleProjects } from './samples';
 import { lastMove } from './sequence';
 
 const now = new Date(2026, 11, 14, 18, 0, 0);
 
 describe('sample projects', () => {
-  it('are valid documents: a boulder on its photo, a boulder and a route on the sheet, all on the map', () => {
+  it('are valid documents: two boulders and a route on the sheet, all on the map', () => {
     const [boulder, route, kosterlitz] = sampleProjects(en.samples, now, { burden: 'photo-1', kosterlitz: 'photo-2' });
     for (const p of [boulder!, route!, kosterlitz!]) {
       expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
@@ -23,9 +23,18 @@ describe('sample projects', () => {
     expect(route!.meta).toMatchObject({ name: 'Cobra Crack', style: 'lead', grade: '8c', cover: { kind: 'emoji', emoji: '🐍' } });
     expect(route!.background).toMatchObject({ mode: 'blueprint', blueprint: { rock: 'granite' } });
     expect(kosterlitz!.meta).toMatchObject({ name: 'Kosterlitz', style: 'boulder', grade: '6B', area: 'Valle Orco', crag: 'Sergent' });
-    expect(kosterlitz!.background).toMatchObject({ mode: 'photo', aspectRatio: 4 / 3, photo: { imageId: 'photo-2', width: 588, height: 441 } });
-    // Without its photo, Kosterlitz is drawn on the sheet too.
-    expect(sampleProjects(en.samples, now)[2]!.background.mode).toBe('blueprint');
+    // No example ships a photo for now: an image id alone does not put one on the wall.
+    expect(kosterlitz!.background).toMatchObject({ mode: 'blueprint', aspectRatio: 4 / 3, blueprint: { rock: 'granite' } });
+    expect(kosterlitz!.background.photo).toBeUndefined();
+  });
+
+  it('open on their photo once one is shipped and stored', () => {
+    const photo = { width: 400, height: 300, adjust: { grayscale: false, contrast: 0, brightness: 0 } };
+    const p = buildSample({ ...kosterlitz(en.samples), photo }, now, 'photo-3');
+    expect(p.background).toMatchObject({ mode: 'photo', aspectRatio: 4 / 3, photo: { imageId: 'photo-3', ...photo } });
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    // Not stored (it could not be loaded): back on the sheet.
+    expect(buildSample({ ...kosterlitz(en.samples), photo }, now).background.mode).toBe('blueprint');
   });
 
   it('use only holds the limb can pick, with short notes', () => {
