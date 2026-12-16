@@ -5,15 +5,56 @@ agreed for the code. Read both before changing anything.
 
 ## Scope
 
-- Phase 1 (personal MVP) is done. **Phase 2 is in progress, one milestone at a time:**
-  M4 playback ("mental rehearsal") → M5 session & attempt tracker → M6 cloud sync and accounts.
-  Build only the milestone agreed with the owner. Still no forum, no morphology filters,
-  no 8a.nu / TheCrag integration, and no backend until M6 is planned. The crag lookup (Phase 3
-  step 1-2) is in: the app reads OpenStreetMap (Overpass) and OpenBeta directly, read-only.
+- ChalkNotes is an **open source app funded by donations**: no subscriptions, no ads, no
+  tracking, no accounts with email and password, no AI on a server. The roadmap is in
+  `README.md`, one phase at a time; build only the phase agreed with the owner.
+- Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
+  crag lookup) are done (Beta 1–3). **Next is Phase 3, opening the project:** license (MPL-2.0
+  proposed, none chosen yet), contributing guide, donation page, registered name. Phase 4 shares
+  without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
+- Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
+  no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
+  (Overpass) and OpenBeta directly, read-only.
 - Later features (forks, body positions, multi-pitch) are prepared **only in the data
   model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
   Do not build UI for them.
 - Work on the `dev` branch. Do not push to `main` without explicit permission.
+
+## Roadmap rules (open source, low cost)
+
+These hold for every phase from now on.
+
+- **Runs on free tiers.** Anything outside the app must have a free plan that covers a small
+  community or be self-hostable on a small home server: static files on GitHub Pages, GitHub
+  Actions, and for Phase 5 Cloudflare Workers + D1 + R2 (or the same API on a mini PC). No paid
+  service is required to build, run or self-host the app. Ask before adding any hosted service.
+- **No secrets in the repository.** Keys are repository variables or secrets injected at build
+  time (as `FEEDBACK_KEY`); a fork without them still builds and runs, with that feature hidden.
+- **Dependencies:** prefer MIT, BSD, ISC, Apache-2.0 or MPL-2.0; ask before adding a GPL/AGPL
+  one (the iOS App Store does not accept GPL terms). No analytics, crash reporters or SDKs that
+  call home.
+- **Local-first stays.** Everything works offline and without the network part. Private data
+  (diary, sessions, attempts, falls, day notes, voice notes, profile name and photo) never leaves
+  the device except in a file the climber exports.
+- **Phase 4, share without a server.** A shared beta travels as a link whose project JSON is
+  compressed in the URL fragment (the fragment never reaches a server), without photos; opening
+  it goes through `parseProject()`. The crag search moves from public Overpass to a static
+  catalog of JSON tiles rebuilt weekly by GitHub Actions from the OpenStreetMap and OpenBeta
+  exports, keeping their ids so `meta.location.refs` still match. Android ships through
+  Capacitor (Google Play, F-Droid) from the same web build.
+- **Phase 5, anonymous community.** No email, password or phone number. On first publish the
+  device creates a key pair (WebCrypto, Ed25519 where available, else ECDSA P-256) and the
+  climber picks a unique username; the server stores only the username, the public key and what
+  was published, and every write is signed. The private key stays on the device and goes into
+  the export file and a recovery code. A public beta holds username, place (`meta.location`),
+  route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
+  published under CC BY-SA 4.0 and can be deleted by its author. A project can be placed on a
+  catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map': a schema
+  bump). A new pin near an existing crag is offered as that crag. The map uses MapLibre with
+  OpenFreeMap tiles and shows crags only, never people or live positions. Every public item has
+  a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
+- **Attribution:** OSM data is ODbL (credit "© OpenStreetMap contributors" wherever it is shown
+  or exported), OpenBeta is CC0.
 
 ## Stack (do not swap without discussion)
 
@@ -75,9 +116,9 @@ tests/e2e/      Playwright specs (mobile viewport)
     parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
     the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
     position because nothing was listed). The text fields (name, area, crag, sector) stay what is
-    shown and filtered on; a pick only fills them (`pickFields`). [M6] the shared catalog keeps
-    the OSM/OpenBeta ids of what it imports, so these refs map onto it; a project whose first ref
-    is not a route becomes a user-added route under that crag.
+    shown and filtered on; a pick only fills them (`pickFields`). [Phase 4-5] the static catalog
+    keeps the OSM/OpenBeta ids of what it imports, so these refs map onto it; a published project
+    whose first ref is not a route becomes a user-added route under that crag.
 14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
     two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
 15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
@@ -135,17 +176,19 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`uiStore.fullscreen`, transient) hides the header and every bar to just look at the wall (the
   browser's own full screen too where it exists): pinch and pan still work, a tap anywhere only
   brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
-- Explore and Profile are local until M6: no backend, community and account are announced only.
+- Explore and Profile are local until Phase 5: no backend; the community is announced only (some
+  older strings still speak of accounts and cloud sync: reword them when Phase 5 starts).
   Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
   offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
-  crag's projects. Friends' pins are announced in the legend until M6.
+  crag's projects. Friends' pins are announced in the legend until Phase 5.
 - The project form starts with "Where": find a crag/route by name or near the phone. The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
   around a known position (otherwise by opening their crag). Offline, the climber types the fields.
-  The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
+  The public Overpass servers are for light use only: [Phase 4] the search moves to our own static
+  catalog.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
   the longer it is held, and stops at the ends of the range. A held press is one undo step.
@@ -177,7 +220,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
   as `pal` to the canvas layers); the shared PNG export is always the light sheet.
-  Community/private profile and account rows are announced only until M6. These are device
+  Community/private profile and account rows are announced only until Phase 5. These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
   changing theme, colours or arrows clears the library previews so they are redrawn.
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
