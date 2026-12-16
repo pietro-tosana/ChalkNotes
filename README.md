@@ -107,5 +107,5 @@ Stack: React, TypeScript, Vite, Tailwind, Konva for the canvas, Zustand, Dexie (
 The code is under the [Mozilla Public License 2.0](./LICENSE): use it, study it, change it and
 share it; if you distribute a changed version, the files you changed stay open under MPL-2.0.
 The name and the icon are not part of the license ([`TRADEMARKS.md`](./TRADEMARKS.md)): a changed
-version published elsewhere needs another name. Fonts and the example photo have their own terms
+version published elsewhere needs another name. Fonts have their own terms
 ([`ASSETS.md`](./ASSETS.md)).
