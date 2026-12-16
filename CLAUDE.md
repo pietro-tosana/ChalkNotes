@@ -101,14 +101,16 @@ tests/e2e/      Playwright specs (mobile viewport)
 18. v14 added the jams as hold types: 'finger-jam' and 'fist-jam' for hands (next to 'crack', now named
     "Hand jam"), 'foot-jam' and 'knee-bar' for feet (the knee bar is the leg of that side).
 19. The example projects (`src/model/samples.ts`, the owner's own versions, keyed `burden`, `cobra`,
-    `kosterlitz`): Burden of Dreams (boulder 9A) and Kosterlitz (boulder 6B, Valle Orco · Sergent, his
-    real diary from 2020 to the send in 2025) on their photos (`src/assets/samples/`, precached);
-    Cobra Crack (route 8c, granite sheet, every jam, 🐍 cover, made-up beta with a note saying so).
+    `kosterlitz`): Kosterlitz (boulder 6B, Valle Orco · Sergent, his real diary from 2020 to the send
+    in 2025) on its photo (`src/assets/samples/`, precached); Burden of Dreams (boulder 9A) on the
+    blueprint (boulders sheet: the app ships no photo of it); Cobra Crack (route 8c, granite sheet,
+    every jam, 🐍 cover, made-up beta with a note saying so).
     They are ordinary projects built fresh with new IDs, notes in the UI language. At every start
     `seedSamplesOnce()` (`src/db/samples.ts`, before the first render) adds the ones this device has
     not had yet (`offered` keys in `chalknotes:onboarding`), whatever is in the library: an empty
     library gets Burden of Dreams first, a library with projects gets them at the bottom. Photos go
-    to `images` (one that cannot be loaded leaves its sample on the blueprint). A device from Beta 2
+    to `images` (one that cannot be loaded leaves its sample on the blueprint; a device that already
+    stored the old Burden of Dreams photo keeps it). A device from Beta 2
     (only `samples: true`) gets the ones it does not hold by name. Profile › Help adds them all again.
 
 ## UX rules (crag ergonomics)
