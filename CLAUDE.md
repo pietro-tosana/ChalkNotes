@@ -311,7 +311,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
-- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query for the world) is
+- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
   rebuilt by the same workflow on Mondays (cron) and reused from the `crag-catalog` artifact on
   other deploys while it is under a week old; a failed build keeps the last one. It is copied to
   `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it

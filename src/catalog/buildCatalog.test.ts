@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+import { describe, expect, it } from 'vitest';
+import { reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
+
+describe('weekly catalog build', () => {
+  it('covers the world once, in cells the public servers accept', () => {
+    expect(REGIONS).toHaveLength(32);
+    const area = REGIONS.reduce((sum, [w, s, e, n]) => sum + (e - w) * (n - s), 0);
+    expect(area).toBe(360 * 180);
+    const q = regionQuery([0, 45, 45, 90]);
+    expect(q).toContain('(45,0,90,45)');
+    expect(q).not.toContain('maxsize');
+    expect(q).toContain('[timeout:240]');
+  });
+
+  it('keeps the reason of an Overpass error page', () => {
+    const page = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html><html><head><title>OSM3S Response</title></head>
+<body><p>The data included in this document is from www.openstreetmap.org.</p>
+<p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 0 Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout. The server is probably too busy to handle your request. </p></body></html>`;
+    expect(reasonOf(page)).toMatch(/^Error : runtime error: open64.*too busy to handle your request\.$/);
+  });
+});
