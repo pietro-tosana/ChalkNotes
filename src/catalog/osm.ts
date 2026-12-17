@@ -25,6 +25,12 @@ export const OVERPASS_ENDPOINTS = [
 const PLACES = '^(area|crag|boulder)$';
 const ROUTES = '^(route_bottom|route)$';
 const HEADER = '[out:json][timeout:25];';
+/**
+ * Many crags are mapped only as a rock face used for climbing, without a `climbing=*` tag:
+ * `natural=cliff` (or rock, stone, bare_rock) with `sport=climbing`. They count as crags.
+ */
+export const CLIFF_NATURAL = '^(cliff|rock|stone|bare_rock)$';
+const cliffs = (filter: string) => `nwr["sport"~"climbing"]["natural"~"${CLIFF_NATURAL}"]${filter}`;
 
 /**
  * Parents up to three levels (route → sector → crag → area), with their members so the parser can
@@ -54,17 +60,29 @@ export function nameQuery(query: string, near?: LatLon, routesRadiusM = 30_000):
     : '()->.routes;';
   return (
     HEADER +
-    `nwr["climbing"~"${PLACES}"]["name"~"${re}",i]->.places;` +
+    `(nwr["climbing"~"${PLACES}"]["name"~"${re}",i];${cliffs(`["name"~"${re}",i]`)};)->.places;` +
     routes +
     `.places out center 30;.routes out center 30;(.places;.routes;)->.hits;` +
     parentsOf('hits')
   );
 }
 
+/** Routes by name around a known position (the static catalog holds crags and areas only). */
+export function routeNameQuery(query: string, near: LatLon, routesRadiusM = 30_000): string {
+  const re = nameRegex(query);
+  return (
+    HEADER +
+    `nwr["climbing"~"${ROUTES}"]["name"~"${re}",i](around:${Math.round(routesRadiusM)},${near.lat.toFixed(5)},${near.lon.toFixed(5)})->.routes;` +
+    `.routes out center 30;` +
+    parentsOf('routes')
+  );
+}
+
 export function nearQuery({ lat, lon }: LatLon, radiusM: number): string {
   return (
     HEADER +
-    `nwr["climbing"~"${PLACES}"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lon.toFixed(5)})->.places;` +
+    `(nwr["climbing"~"${PLACES}"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lon.toFixed(5)});` +
+    `${cliffs(`["name"](around:${Math.round(radiusM)},${lat.toFixed(5)},${lon.toFixed(5)})`)};)->.places;` +
     `.places out center 60;` +
     parentsOf('places')
   );
@@ -104,7 +122,14 @@ export interface OsmElement {
 
 const key = (type: string, id: number) => `${type}/${id}`;
 
+/** Crags and areas inside a box (west, south, east, north): the map's "Search this area". */
+export function boxQuery([w, s, e, n]: [number, number, number, number]): string {
+  const box = `(${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)})`;
+  return HEADER + `(nwr["climbing"~"${PLACES}"]${box};${cliffs(`["name"]${box}`)};)->.places;.places out center 200;` + parentsOf('places');
+}
+
 export function osmKind(tags: Record<string, string> | undefined): PlaceKind | null {
+  if (!tags?.climbing && /(^|;)\s*climbing\s*(;|$)/.test(tags?.sport ?? '') && new RegExp(CLIFF_NATURAL).test(tags?.natural ?? '')) return 'crag';
   switch (tags?.climbing) {
     case 'area':
       return 'area';

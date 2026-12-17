@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 import { expect, test } from '@playwright/test';
+import { mockMap } from './helpers';
 
 // A brand-new device: no stored state, so the examples and the tours show up.
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test('first start: example projects and a tour per screen, skippable step by step or all at once', async ({ page }) => {
+  await mockMap(page);
   await page.goto('/');
 
   // Home tour: the welcome card mentions the examples, Next walks through the steps.
@@ -37,9 +39,10 @@ test('first start: example projects and a tour per screen, skippable step by ste
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
   await expect(tour).toContainText('Your crags on a map');
   await tour.getByRole('button', { name: 'Skip all' }).click();
-  await expect(page.getByRole('button', { name: /The Chief: 1 project/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Finland: 1 project/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Sergent: 1 project/ })).toBeVisible();
+  const map = page.getByTestId('project-map');
+  await expect(map.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  await expect(map).toHaveAttribute('data-pins', '3');
+  for (const crag of ['The Chief', 'Finland', 'Sergent']) await expect(page.getByRole('button', { name: new RegExp(`^${crag}`) })).toBeVisible();
 
   // The route opens on its wall with its own tour, jams included.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'My projects' }).click();

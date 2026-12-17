@@ -15,15 +15,20 @@ import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import type { CatalogSource } from '../../model/types';
 import { Button, IconButton } from '../../ui/Button';
-import { BackIcon, ChevronRightIcon, PinIcon, SearchIcon } from '../../ui/icons';
+import { BackIcon, ChevronRightIcon, MapIcon, PinIcon, SearchIcon } from '../../ui/icons';
+import { PlaceMap } from './PlaceMap';
 
 interface Props {
   /** Crags already linked on the climber's projects, shown before any search (also offline). */
   recent: CatalogPlace[];
-  /** 'near' looks around the phone's position right away. */
-  start: 'search' | 'near';
+  /** 'near' looks around the phone's position right away; 'map' opens the map. */
+  start: 'search' | 'near' | 'map';
+  /** Where the map opens: the place already linked, if it has a position. */
+  at?: LatLon | null;
   onPick: (place: CatalogPlace) => void;
   onSavePosition: (pos: LatLon) => void;
+  /** A pin placed on the map where no mapped crag is. */
+  onPin: (pos: LatLon) => void;
 }
 
 type List = { kind: 'recent' | 'results' | 'nearby'; places: CatalogPlace[] };
@@ -32,8 +37,10 @@ type List = { kind: 'recent' | 'results' | 'nearby'; places: CatalogPlace[] };
  * Crag › sector › route lookup inside the project sheet: search by name or around the phone,
  * open a crag to see its sectors and routes, pick the most precise record found.
  */
-export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
+export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }: Props) {
   const [query, setQuery] = useState('');
+  /** The list (search, nearby, sectors) or the map: the same finder, two ways in. */
+  const [onMap, setOnMap] = useState(start === 'map');
   const [list, setList] = useState<List>({ kind: 'recent', places: recent });
   const [stack, setStack] = useState<CatalogPlace[]>([]);
   const [kids, setKids] = useState<CatalogPlace[] | null>(null);
@@ -78,6 +85,7 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
       setMessage(t.place.minChars(MIN_QUERY));
       return;
     }
+    setOnMap(false);
     const ctrl = begin(t.place.searching);
     try {
       const res = await searchByName(query, pos ?? undefined, ctrl.signal);
@@ -96,6 +104,7 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
   };
 
   const near = async () => {
+    setOnMap(false);
     const ctrl = begin(t.place.locating);
     let here: LatLon;
     try {
@@ -158,6 +167,7 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
   };
 
   const open = (place: CatalogPlace) => {
+    setOnMap(false);
     setStack((s) => [...s, place]);
     void load(place);
   };
@@ -175,6 +185,20 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
 
   const top = stack[stack.length - 1];
   const shown = top ? (kids ?? []) : list.places;
+
+  /** The map opens on the linked place, else around the phone, else on what the list shows. */
+  const located = (ps: CatalogPlace[]) => ps.find((p) => p.lat !== undefined && p.lon !== undefined);
+  const firstKnown = located(top ? [top, ...shown] : [...list.places, ...recent]);
+  const mapStart = at ?? pos ?? (firstKnown ? { lat: firstKnown.lat!, lon: firstKnown.lon! } : null);
+
+  const showMap = () => {
+    op.current?.abort();
+    setBusy(null);
+    setMessage(null);
+    setStack([]);
+    setKids(null);
+    setOnMap(true);
+  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -197,11 +221,28 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
             </Button>
           </span>
         </label>
-        <Button onClick={() => void near()} className="self-start">
-          <PinIcon />
-          {t.place.nearMe}
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={() => void near()}>
+            <PinIcon />
+            {t.place.nearMe}
+          </Button>
+          <Button onClick={showMap} aria-pressed={onMap} className={onMap ? 'border-accent bg-accent-soft' : undefined}>
+            <MapIcon />
+            {t.place.onMap}
+          </Button>
+        </div>
       </form>
+
+      {onMap && (
+        <PlaceMap
+          start={mapStart}
+          query={query}
+          seed={[...list.places, ...recent]}
+          onOpen={open}
+          onPick={onPick}
+          onPin={onPin}
+        />
+      )}
 
       {top && (
         <div className="card flex flex-col gap-2 p-2">
@@ -220,12 +261,12 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
         </div>
       )}
 
-      {busy && (
+      {!onMap && busy && (
         <p className="text-sm font-semibold text-muted" role="status">
           {busy}
         </p>
       )}
-      {message && (
+      {!onMap && message && (
         <p className="rounded-xl bg-rust-soft px-3 py-2 text-sm font-semibold text-fg" role="alert">
           {message.split('\n').map((line, i) => (
             <span key={i} className={i ? 'mt-0.5 block text-xs font-normal break-words text-muted' : 'block'}>
@@ -235,7 +276,7 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
         </p>
       )}
 
-      {!busy && (top || list.places.length > 0 || list.kind !== 'recent') && (
+      {!onMap && !busy && (top || list.places.length > 0 || list.kind !== 'recent') && (
         <section>
           {!top && <h3 className="mb-1 text-sm font-semibold text-muted">{t.place[list.kind]}</h3>}
           {shown.length > 0 ? (
@@ -256,8 +297,8 @@ export function PlaceFinder({ recent, start, onPick, onSavePosition }: Props) {
         </section>
       )}
 
-      {!busy && (top || list.kind !== 'recent') && <p className="text-sm text-muted">{t.place.missing}</p>}
-      {!busy && !top && list.kind === 'nearby' && pos && (
+      {!onMap && !busy && (top || list.kind !== 'recent') && <p className="text-sm text-muted">{t.place.missing}</p>}
+      {!onMap && !busy && !top && list.kind === 'nearby' && pos && (
         <Button onClick={() => onSavePosition(pos)}>
           <PinIcon />
           {t.place.savePosition}

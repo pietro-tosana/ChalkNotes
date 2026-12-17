@@ -8,7 +8,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 14 as const;
+export const SCHEMA_VERSION = 15 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -90,8 +90,11 @@ export interface ProjectLocation {
   /** WGS84 degrees, of the crag or route: never the climber's home. */
   lat?: number;
   lon?: number;
-  /** 'catalog': the coordinates of the picked record. 'device': the phone's position, saved at the crag. */
-  coordsFrom?: 'catalog' | 'device';
+  /**
+   * 'catalog': the coordinates of the picked record. 'device': the phone's position, saved at the
+   * crag. 'map' (v15): a pin the climber dropped on the map because the crag was in no catalog.
+   */
+  coordsFrom?: 'catalog' | 'device' | 'map';
 }
 
 export interface Project {

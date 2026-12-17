@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 import { useState, type FormEvent } from 'react';
-import { deviceLocation, locationLabel, pickFields, SOURCE_NAME } from '../../catalog/catalog';
+import { deviceLocation, locationLabel, mapLocation, pickFields, SOURCE_NAME } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import { fitsScale, gradesFor } from '../../model/grades';
 import type { ClimbStyle, ProjectLocation, ProjectMeta } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { ChevronDownIcon, CloseIcon, PinIcon, SearchIcon } from '../../ui/icons';
+import { ChevronDownIcon, CloseIcon, MapIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { canonicalTag, TagField } from '../../ui/TagField';
 import { PlaceFinder } from './PlaceFinder';
 
@@ -42,7 +42,7 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
   const [sector, setSector] = useState(initial?.sector ?? '');
   const [location, setLocation] = useState<ProjectLocation | undefined>(initial?.location);
   /** The crag finder replaces the form inside the same sheet (never a sheet on a sheet). */
-  const [finder, setFinder] = useState<'search' | 'near' | null>(null);
+  const [finder, setFinder] = useState<FinderMode | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -80,6 +80,12 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
 
   const savePosition = (pos: LatLon) => {
     setLocation(deviceLocation(pos));
+    setFinder(null);
+  };
+
+  /** A pin dropped on the map, where no mapped crag is: the fields stay as typed. */
+  const savePin = (pos: LatLon) => {
+    setLocation(mapLocation(pos));
     setFinder(null);
   };
 
@@ -121,7 +127,14 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
           </Button>
         }
       >
-        <PlaceFinder recent={recentPlaces} start={finder} onPick={pick} onSavePosition={savePosition} />
+        <PlaceFinder
+          recent={recentPlaces}
+          start={finder}
+          at={location?.lat !== undefined && location.lon !== undefined ? { lat: location.lat, lon: location.lon } : null}
+          onPick={pick}
+          onSavePosition={savePosition}
+          onPin={savePin}
+        />
       </BottomSheet>
     );
   }
@@ -229,15 +242,15 @@ function WhereField({
   onUnlink,
 }: {
   location?: ProjectLocation;
-  onFind: (mode: 'search' | 'near') => void;
+  onFind: (mode: FinderMode) => void;
   onUnlink: () => void;
 }) {
   if (!location) {
     return (
       <div role="group" aria-label={t.place.where}>
         <span className={labelCls}>{t.place.where}</span>
-        <div className="grid grid-cols-[3fr_2fr] gap-1.5">
-          <Button onClick={() => onFind('search')}>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button onClick={() => onFind('search')} className="col-span-2">
             <SearchIcon />
             {t.place.find}
           </Button>
@@ -245,18 +258,23 @@ function WhereField({
             <PinIcon />
             {t.place.nearMe}
           </Button>
+          <Button onClick={() => onFind('map')}>
+            <MapIcon />
+            {t.place.onMap}
+          </Button>
         </div>
       </div>
     );
   }
   const linked = location.refs.length > 0;
+  const pinned = !linked && location.coordsFrom === 'map';
   return (
     <div role="group" aria-label={t.place.where}>
       <span className={labelCls}>{t.place.where}</span>
       <div className="card flex items-start gap-1 py-1 pr-1 pl-3" data-testid="place-link">
         <PinIcon className="mt-3 size-5 shrink-0 text-accent" />
-        <button type="button" onClick={() => onFind('search')} className="min-h-11 min-w-0 flex-1 px-1 py-2 text-left">
-          <span className="block text-[15px] leading-snug font-semibold">{linked ? locationLabel(location) : t.place.positionOnly}</span>
+        <button type="button" onClick={() => onFind(pinned ? 'map' : 'search')} className="min-h-11 min-w-0 flex-1 px-1 py-2 text-left">
+          <span className="block text-[15px] leading-snug font-semibold">{linked ? locationLabel(location) : pinned ? t.place.pinned : t.place.positionOnly}</span>
           <span className="block text-xs text-muted">
             {linked
               ? `${t.place.from(SOURCE_NAME[location.refs[0]!.source])} · ${t.place.change}`
@@ -270,6 +288,8 @@ function WhereField({
     </div>
   );
 }
+
+type FinderMode = 'search' | 'near' | 'map';
 
 const labelCls = 'mb-1.5 block text-sm font-semibold text-muted';
 const inputCls =

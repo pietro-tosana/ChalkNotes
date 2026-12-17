@@ -136,3 +136,49 @@
   border-radius: var(--radius-2xl);
   box-shadow: 0 1px 2px rgb(60 40 20 / 0.06);
 }
+
+/*
+ * The real map (src/features/map/). MapLibre's own controls in the app's look: the attribution
+ * is a 44 px button on a solid panel, its text in the system font.
+ */
+.chalk-map {
+  background-color: var(--color-paper);
+}
+.chalk-map .maplibregl-ctrl-attrib {
+  font: 12px/1.4 system-ui, sans-serif;
+  background-color: var(--color-panel);
+  color: var(--color-fg);
+}
+.chalk-map .maplibregl-ctrl-attrib a {
+  color: var(--color-fg);
+}
+.chalk-map .maplibregl-ctrl-attrib.maplibregl-compact {
+  /* MapLibre's own sheet loads after ours (with the lazy map chunk): same specificity would lose. */
+  background-color: var(--color-panel);
+  position: relative;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  border: 1px solid var(--color-line);
+}
+/* Folded: just the round (i) button. Open (bottom left): the button on the left, the credit after it. */
+.chalk-map .maplibregl-ctrl-attrib-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 21px;
+  background-color: transparent;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.chalk-map .maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 11px 12px 11px 46px;
+  margin-right: 10px;
+}
+:root[data-theme='dark'] .chalk-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}

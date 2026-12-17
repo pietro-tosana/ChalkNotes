@@ -1,81 +1,106 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { currentPosition } from '../../catalog/catalog';
+import type { LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import type { Project } from '../../model/types';
-import { layoutPins, mapPins, type MapPin } from './mapLayout';
+import { usePrefs } from '../../store/prefs';
+import { CollapseIcon, FitIcon, FullscreenIcon, LocateIcon } from '../../ui/icons';
+import type { MapPoint } from '../map/geo';
+import { LazyMap } from '../map/LazyMap';
+import { MapButton } from '../map/MapButton';
+import type { MapController } from '../map/MapView';
+import { mapPins, type MapPin } from './mapLayout';
+import { SketchMap } from './SketchMap';
 
-const W = 340;
-const H = 220;
+/** Where the map opens when no project has a position yet: the Alps, between the big crag areas. */
+const EMPTY_VIEW = { center: { lat: 45.8, lon: 8.5 }, zoom: 4 };
 
 /**
- * A very simple, stylised map: paper, a few contour lines, one pin per crag with the number of
- * projects. No tiles and no network, so it works offline. [M6] friends' crags get hollow pins.
+ * Explore's map: the climber's crags on a real, zoomable map (OpenFreeMap + relief), one rust pin
+ * per crag with its number of projects, grouped when close. A pin opens that crag's projects.
+ * The map can go full screen; "My position" only moves the view and nothing is stored or sent.
+ * Without WebGL, or offline before the map was ever loaded, the sketch map is shown instead.
  */
 export function ProjectMap({ list, onOpen }: { list: Project[]; onOpen: (pin: MapPin) => void }) {
   const { pins, unplaced } = useMemo(() => mapPins(list), [list]);
-  const layout = useMemo(() => layoutPins(pins, W, H), [pins]);
+  const points = useMemo<MapPoint[]>(() => pins.map((p) => ({ id: p.key, lat: p.lat, lon: p.lon, label: p.label, count: p.projects.length })), [pins]);
+  const { theme } = usePrefs();
+  const [full, setFull] = useState(false);
+  const [sketch, setSketch] = useState(false);
+  const [me, setMe] = useState<LatLon | null>(null);
+  const ctrl = useRef<MapController | null>(null);
+
+  // Escape closes the full screen map (keyboard users, desktop).
+  useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full]);
+
+  const open = (id: string) => {
+    const pin = pins.find((p) => p.key === id);
+    if (!pin) return;
+    setFull(false);
+    onOpen(pin);
+  };
+
+  const locate = async () => {
+    try {
+      const here = await currentPosition();
+      setMe(here);
+      ctrl.current?.flyTo(here, 11);
+    } catch (err) {
+      console.warn('No position', err);
+    }
+  };
+
+  const fitAll = () => ctrl.current?.fit(points);
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="card overflow-hidden p-0">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="group" aria-label={t.explore.mapTitle}>
-          <rect width={W} height={H} className="fill-paper" />
-          <Contours />
-          {!pins.length && (
-            <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-muted text-[13px]">
-              {t.explore.mapEmpty}
-            </text>
-          )}
-          {layout.pins.map((pin) => {
-            const right = pin.x > W - 110;
-            const n = pin.projects.length;
-            return (
-              <g key={pin.key} transform={`translate(${pin.x.toFixed(1)} ${pin.y.toFixed(1)})`}>
-                <path d="M0 0 C -4 -7 -11 -11 -11 -19 A 11 11 0 1 1 11 -19 C 11 -11 4 -7 0 0 Z" className="fill-rust stroke-panel" strokeWidth={2} />
-                <text y={-15} textAnchor="middle" className="fill-on-accent text-[11px] font-bold">
-                  {n}
-                </text>
-                <text
-                  x={right ? -15 : 15}
-                  y={-15}
-                  textAnchor={right ? 'end' : 'start'}
-                  className="fill-fg stroke-paper text-[13px] font-semibold"
-                  strokeWidth={4}
-                  paintOrder="stroke"
-                  strokeLinejoin="round"
-                >
-                  {pin.label}
-                </text>
-                {/* 44 px touch target. */}
-                <circle
-                  cy={-14}
-                  r={22}
-                  fill="transparent"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={t.explore.mapPin(pin.label, n)}
-                  className="cursor-pointer focus:outline-none"
-                  onClick={() => onOpen(pin)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(pin)}
-                />
-              </g>
-            );
-          })}
-          {layout.scale.px > 0 && (
-            <g transform={`translate(12 ${H - 14})`} className="stroke-fg" strokeWidth={1.5}>
-              <path d={`M0 -4 V0 H${layout.scale.px.toFixed(1)} V-4`} fill="none" />
-              <text x={layout.scale.px + 6} y={1} className="fill-muted stroke-none text-[11px]">
-                {layout.scale.label}
-              </text>
-            </g>
-          )}
-          <g transform={`translate(${W - 20} 26)`} className="fill-fg">
-            <path d="M0 -12 L5 4 L0 0 L-5 4 Z" />
-            <text y={16} textAnchor="middle" className="text-[10px] font-bold">
-              N
-            </text>
-          </g>
-        </svg>
+      <div
+        className={full ? 'fixed inset-0 z-40 flex flex-col bg-page pt-[env(safe-area-inset-top)]' : 'card relative overflow-hidden p-0'}
+        data-testid="project-map"
+        data-pins={points.length}
+      >
+        <LazyMap
+          className={full ? 'min-h-0 flex-1' : 'h-[min(56vh,420px)]'}
+          theme={theme}
+          ariaLabel={t.explore.mapTitle}
+          mine={points}
+          me={me}
+          initial={points.length ? { fit: points } : EMPTY_VIEW}
+          onMine={open}
+          onReady={(c) => (ctrl.current = c)}
+          onFail={() => setSketch(true)}
+          fallback={<SketchMap pins={pins} onOpen={onOpen} />}
+        />
+        {!sketch && (
+          <>
+            {!points.length && (
+              <p className="pointer-events-none absolute inset-x-3 top-3 rounded-xl bg-panel/95 px-3 py-2 text-center text-[13px] font-semibold text-fg shadow-sm">
+                {t.explore.mapEmpty}
+              </p>
+            )}
+            <div
+              className={`absolute right-2 z-10 flex flex-col gap-2 ${full ? 'bottom-[calc(env(safe-area-inset-bottom)+12px)]' : 'bottom-2'}`}
+            >
+              <MapButton label={t.map.myPosition} onClick={() => void locate()}>
+                <LocateIcon />
+              </MapButton>
+              {points.length > 0 && (
+                <MapButton label={t.map.showAll} onClick={fitAll}>
+                  <FitIcon />
+                </MapButton>
+              )}
+              <MapButton label={full ? t.map.close : t.map.expand} onClick={() => setFull((f) => !f)}>
+                {full ? <CollapseIcon /> : <FullscreenIcon />}
+              </MapButton>
+            </div>
+          </>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
         <span className="flex items-center gap-1.5">
@@ -87,38 +112,8 @@ export function ProjectMap({ list, onOpen }: { list: Project[]; onOpen: (pin: Ma
           {t.explore.mapFriends}
         </span>
       </div>
+      {sketch && <p className="text-[13px] text-muted">{t.map.sketch}</p>}
       {unplaced > 0 && <p className="text-[13px] text-muted">{t.explore.mapUnplaced(unplaced)}</p>}
     </div>
-  );
-}
-
-/** Decorative contour lines: two hills drawn as wobbly rings, the same on every visit. */
-function Contours() {
-  const rings = useMemo(() => {
-    const out: string[] = [];
-    const hills = [
-      { cx: W * 0.28, cy: H * 0.38, r: 26, n: 5 },
-      { cx: W * 0.74, cy: H * 0.68, r: 22, n: 4 },
-    ];
-    for (const h of hills) {
-      for (let i = 1; i <= h.n; i++) {
-        const r = h.r * i;
-        const pts: string[] = [];
-        for (let a = 0; a <= 48; a++) {
-          const th = (a / 48) * Math.PI * 2;
-          const wob = 1 + 0.1 * Math.sin(3 * th + i) + 0.06 * Math.cos(5 * th - i * 0.7);
-          pts.push(`${(h.cx + Math.cos(th) * r * wob * 1.35).toFixed(1)},${(h.cy + Math.sin(th) * r * wob).toFixed(1)}`);
-        }
-        out.push(`M${pts.join('L')}Z`);
-      }
-    }
-    return out;
-  }, []);
-  return (
-    <g className="stroke-line" fill="none" strokeWidth={1}>
-      {rings.map((d, i) => (
-        <path key={i} d={d} />
-      ))}
-    </g>
   );
 }

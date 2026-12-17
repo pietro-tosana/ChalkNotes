@@ -332,3 +332,15 @@ describe('migration v13 → v14', () => {
     expect(() => parseProject(bad)).toThrow();
   });
 });
+
+describe('migration v14 → v15', () => {
+  it('only bumps the version, then accepts a crag placed on the map', () => {
+    const v15 = newProject({ name: 'Spigolo', style: 'lead' });
+    const v14 = { ...JSON.parse(JSON.stringify(v15)), schemaVersion: 14 };
+    expect(parseProject(v14)).toEqual(v15);
+    const pinned = { ...v15, meta: { ...v15.meta, location: { refs: [], lat: 45.93, lon: 10.89, coordsFrom: 'map' } } };
+    expect(parseProject(JSON.parse(JSON.stringify(pinned))).meta.location?.coordsFrom).toBe('map');
+    const bad = { ...pinned, meta: { ...pinned.meta, location: { ...pinned.meta.location, coordsFrom: 'guess' } } };
+    expect(() => parseProject(bad)).toThrow();
+  });
+});

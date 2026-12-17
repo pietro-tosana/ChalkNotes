@@ -64,7 +64,43 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,webmanifest}'],
+        // mjs: the map's worker (MapLibre), loaded on its own.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,jpg,woff2,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // The map tiles and the crag catalog are cached as they are seen, so a crag looked at
+        // once at home is still on the map at the crag without a connection.
+        runtimeCaching: [
+          {
+            // OpenFreeMap: the TileJSON names this week's tiles, so it is asked first.
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/planet$/,
+            handler: 'NetworkFirst',
+            options: { cacheName: 'map-index', networkTimeoutSeconds: 4, expiration: { maxEntries: 4 } },
+          },
+          {
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/.+/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-tiles',
+              expiration: { maxEntries: 2500, maxAgeSeconds: 60 * 24 * 3600, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/s3\.amazonaws\.com\/elevation-tiles-prod\/.+/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-relief',
+              expiration: { maxEntries: 1500, maxAgeSeconds: 120 * 24 * 3600, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            // Our crag catalog (rebuilt weekly): shown at once from the cache, refreshed behind.
+            urlPattern: ({ url }) => url.pathname.includes('/catalog/') && url.pathname.endsWith('.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'crag-catalog', expiration: { maxEntries: 600, purgeOnQuotaError: true } },
+          },
+        ],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: atRoot ? [/\/dev\//] : [],
       },
