@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { CatalogRef, CatalogSource, Project, ProjectLocation } from '../model/types';
 import { AREA_CHILDREN, CRAGS_NEAR, nearVariables, OPENBETA_ENDPOINT, parseChildren, parseNear, parseSearch, SEARCH_AREAS } from './openbeta';
-import { aroundQuery, childrenQuery, nameQuery, nameRegex, nearQuery, OVERPASS_ENDPOINTS, parseOverpass, type OsmElement } from './osm';
+import { aroundQuery, boxQuery, childrenQuery, nameQuery, nameRegex, nearQuery, osmKind, OVERPASS_ENDPOINTS, parseOverpass, routeNameQuery, type OsmElement } from './osm';
+import { staticByName, staticInBox, staticNear } from './static';
+import { distanceM, fold } from './geo';
 import { CatalogError, refOf, type CatalogPlace, type LatLon } from './types';
+
+export { distanceM };
 
 /**
  * Search crags, sectors and routes in the open catalogs (OpenStreetMap, OpenBeta) and turn a
@@ -125,8 +129,20 @@ export const MIN_QUERY = 3;
 /** Crags, sectors and routes whose name contains the text. Places come before routes. */
 export async function searchByName(query: string, near?: LatLon, signal?: AbortSignal): Promise<SearchResult> {
   const re = new RegExp(nameRegex(query), 'iu');
+  const named = (el: OsmElement) => re.test(el.tags?.name ?? '');
   const result = await both(
-    async () => parseOverpass(await overpass(nameQuery(query, near), signal), (el) => re.test(el.tags?.name ?? '')),
+    async () => {
+      const crags = await staticByName(query);
+      if (!crags) return parseOverpass(await overpass(nameQuery(query, near), signal), named);
+      // Routes are not in our catalog: around a known position Overpass is still asked for them,
+      // as a bonus (the crags already answered, so a busy server is not reported).
+      const routes = near
+        ? await overpass(routeNameQuery(query, near), signal)
+            .then((els) => parseOverpass(els, (el) => named(el) && osmKind(el.tags) === 'route'))
+            .catch(() => [])
+        : [];
+      return [...crags, ...routes];
+    },
     async () => parseSearch(await openbeta(SEARCH_AREAS, { q: query.trim() }, signal)),
     signal,
   );
@@ -136,11 +152,32 @@ export async function searchByName(query: string, near?: LatLon, signal?: AbortS
 /** Crags and areas within NEAR_RADIUS_M, nearest first. */
 export async function searchNear(pos: LatLon, signal?: AbortSignal): Promise<SearchResult> {
   const result = await both(
-    async () => parseOverpass(await overpass(nearQuery(pos, NEAR_RADIUS_M), signal)),
+    async () => (await staticNear(pos, NEAR_RADIUS_M)) ?? parseOverpass(await overpass(nearQuery(pos, NEAR_RADIUS_M), signal)),
     async () => parseNear(await openbeta(CRAGS_NEAR, nearVariables(pos, NEAR_RADIUS_M), signal)),
     signal,
   );
   return { ...result, places: byDistance(result.places, pos) };
+}
+
+/** West, south, east, north. */
+export type Box = [number, number, number, number];
+
+/**
+ * The crags of our static catalog inside a box, for the map as it moves: no request to the
+ * public servers. Null without a catalog or when zoomed out too far.
+ */
+export const cragsInBox = (box: Box): Promise<CatalogPlace[] | null> => staticInBox(box).catch(() => null);
+
+/** "Search this area" on the map: both live catalogs, around the centre of the box. */
+export async function searchBox(box: Box, signal?: AbortSignal): Promise<SearchResult> {
+  const [w, s, e, n] = box;
+  const center = { lat: (s + n) / 2, lon: (w + e) / 2 };
+  const radius = Math.min(distanceM(center, { lat: n, lon: e }), 50_000);
+  return both(
+    async () => parseOverpass(await overpass(boxQuery(box), signal)),
+    async () => parseNear(await openbeta(CRAGS_NEAR, nearVariables(center, radius), signal)),
+    signal,
+  );
 }
 
 /** What is inside a place: sectors first, then routes. */
@@ -163,22 +200,6 @@ export async function childrenOf(place: CatalogPlace, signal?: AbortSignal): Pro
 }
 
 /* ─────────────────────────── Ranking ─────────────────────────── */
-
-const fold = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
-
-/** Great-circle distance in metres. */
-export function distanceM(a: LatLon, b: LatLon): number {
-  const r = (d: number) => (d * Math.PI) / 180;
-  const dLat = r(b.lat - a.lat);
-  const dLon = r(b.lon - a.lon);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
-}
 
 const posOf = (p: CatalogPlace): LatLon | null => (p.lat !== undefined && p.lon !== undefined ? { lat: p.lat, lon: p.lon } : null);
 
@@ -271,6 +292,29 @@ export const deviceLocation = ({ lat, lon }: LatLon): ProjectLocation => ({
   lon: round(lon),
   coordsFrom: 'device',
 });
+
+/** A pin dropped on the map (v15), when the crag is in no catalog. */
+export const mapLocation = ({ lat, lon }: LatLon): ProjectLocation => ({
+  refs: [],
+  lat: round(lat),
+  lon: round(lon),
+  coordsFrom: 'map',
+});
+
+/** The nearest crag or area within `maxM` of a point: a new pin there is offered as that crag. */
+export function nearestPlace(places: CatalogPlace[], pos: LatLon, maxM = 300): CatalogPlace | null {
+  let best: CatalogPlace | null = null;
+  let bestD = maxM;
+  for (const p of places) {
+    if (p.kind === 'route' || p.lat === undefined || p.lon === undefined) continue;
+    const d = distanceM(pos, { lat: p.lat, lon: p.lon });
+    if (d <= bestD) {
+      best = p;
+      bestD = d;
+    }
+  }
+  return best;
+}
 
 /**
  * Crags already linked on the climber's projects, newest first: offered before any search and

@@ -62,6 +62,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v13 → v14: the jams as hold types (finger jam, fist jam, foot jam, knee bar). Nothing to
   // convert; the bump makes older apps refuse v14 files instead of failing on an unknown hold type.
   13: (doc) => ({ ...doc, schemaVersion: 14 }),
+  // v14 → v15: `meta.location.coordsFrom` 'map', a pin dropped on the map. Nothing to convert; the
+  // bump makes older apps refuse v15 files instead of failing on the new value.
+  14: (doc) => ({ ...doc, schemaVersion: 15 }),
 };
 
 export class ProjectParseError extends Error {

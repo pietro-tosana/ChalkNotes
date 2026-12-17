@@ -39,9 +39,9 @@ These hold for every phase from now on.
   the device except in a file the climber exports.
 - **Phase 4, share without a server.** A shared beta travels as a link whose project JSON is
   compressed in the URL fragment (the fragment never reaches a server), without photos; opening
-  it goes through `parseProject()`. The crag search moves from public Overpass to a static
-  catalog of JSON tiles rebuilt weekly by GitHub Actions from the OpenStreetMap and OpenBeta
-  exports, keeping their ids so `meta.location.refs` still match. Android ships through
+  it goes through `parseProject()`. The static crag catalog is already in (see Releases): JSON
+  tiles of OSM crags rebuilt weekly by GitHub Actions, keeping their ids so `meta.location.refs`
+  still match; OpenBeta joins it when it has an export of areas with ids. Android ships through
   Capacitor (Google Play, F-Droid) from the same web build.
 - **Phase 5, anonymous community.** No email, password or phone number. On first publish the
   device creates a key pair (WebCrypto, Ed25519 where available, else ECDSA P-256) and the
@@ -50,9 +50,10 @@ These hold for every phase from now on.
   the export file and a recovery code. A public beta holds username, place (`meta.location`),
   route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
   published under CC BY-SA 4.0 and can be deleted by its author. A project can be placed on a
-  catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map': a schema
-  bump). A new pin near an existing crag is offered as that crag. The map uses MapLibre with
-  OpenFreeMap tiles and shows crags only, never people or live positions. Every public item has
+  catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map', v15,
+  already in). A new pin near an existing crag is offered as that crag. The map (already in, see
+  UX rules) uses MapLibre with OpenFreeMap tiles and shows crags only, never people or live
+  positions. Every public item has
   a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
 - **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
   `scripts/` and the config files) starts with `// SPDX-License-Identifier: MPL-2.0` (CSS:
@@ -78,7 +79,9 @@ src/db/         Dexie database and repositories (the only code that touches Inde
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
                 editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials)
-src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, catalog.ts)
+src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
+src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
+scripts/        build-catalog.ts (the weekly static crag catalog)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
@@ -119,8 +122,8 @@ tests/e2e/      Playwright specs (mobile viewport)
     in grid cells from the bottom, so extending the sheet keeps them), never stored.
 13. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
     parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
-    the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
-    position because nothing was listed). The text fields (name, area, crag, sector) stay what is
+    the crag's coordinates (`coordsFrom` 'catalog', 'device' when the climber saved the phone's
+    position because nothing was listed, or 'map' (v15) for a pin placed on the map). The text fields (name, area, crag, sector) stay what is
     shown and filtered on; a pick only fills them (`pickFields`). [Phase 4-5] the static catalog
     keeps the OSM/OpenBeta ids of what it imports, so these refs map onto it; a published project
     whose first ref is not a route becomes a user-added route under that crag.
@@ -184,17 +187,29 @@ tests/e2e/      Playwright specs (mobile viewport)
   brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
 - Explore and Profile are local until Phase 5: no backend; the community is announced only (some
   older strings still speak of accounts and cloud sync: reword them when Phase 5 starts).
-  Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
-  offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
-  crag's projects. Friends' pins are announced in the legend until Phase 5.
-- The project form starts with "Where": find a crag/route by name or near the phone. The finder
+  Explore opens with a real map (`src/features/explore/ProjectMap.tsx` on `src/features/map/`):
+  MapLibre (BSD), lazy-loaded, with OpenFreeMap vector tiles and the AWS Terrain Tiles relief
+  (both free, no key), styled in the Rifugio palette by day and night (`mapStyle.ts`, no satellite).
+  One rust pin per crag with its number of projects, from `meta.location`, grouped when close; a
+  pin opens that crag's projects. Buttons bottom right: my position (only moves the view), show
+  all, full screen. The service worker caches the tiles that were seen, so they work offline;
+  without WebGL or a first load the old SVG map (`SketchMap.tsx`) is shown. OSM credit stays in
+  the folded attribution. Friends' pins are announced in the legend until Phase 5.
+- The project form starts with "Where": find a crag/route by name, near the phone or on the map.
+  On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
+  "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
+  area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
+  mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
+  the phone's maps app in satellite view, OpenClimbing to add a missing crag, theCrag search.
+  The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
   around a known position (otherwise by opening their crag). Offline, the climber types the fields.
-  The public Overpass servers are for light use only: [Phase 4] the search moves to our own static
-  catalog.
+  The public Overpass servers are for light use only: crag names and nearby crags come from our
+  static catalog first (`src/catalog/static.ts`), Overpass only when it is missing and for routes.
+  OSM crags are `climbing=area|crag|boulder` plus named `sport=climbing` cliffs/rocks.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
   the longer it is held, and stops at the ends of the range. A held press is one undo step.
@@ -296,6 +311,11 @@ tests/e2e/      Playwright specs (mobile viewport)
 - `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
+- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query for the world) is
+  rebuilt by the same workflow on Mondays (cron) and reused from the `crag-catalog` artifact on
+  other deploys while it is under a week old; a failed build keeps the last one. It is copied to
+  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
+  (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
   Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted

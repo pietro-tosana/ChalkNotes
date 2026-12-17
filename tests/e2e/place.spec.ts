@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import { expect, test, type Page } from '@playwright/test';
+import { buildCatalog } from '../../src/catalog/static';
+import type { CatalogPlace } from '../../src/catalog/types';
+import { mockMap } from './helpers';
 
 /* The catalogs are mocked: the tests never call the real Overpass and OpenBeta servers. */
 
@@ -36,6 +39,7 @@ async function mockCatalogs(page: Page) {
   });
   // OpenBeta is down: the OSM results must still show.
   await page.route(/openbeta/, (route) => route.fulfill({ status: 503, body: 'down' }));
+  await mockMap(page);
 }
 
 test('find a route by name, crag › sector › route, and keep the link', async ({ page }) => {
@@ -75,11 +79,16 @@ test('find a route by name, crag › sector › route, and keep the link', async
   await expect(page.getByRole('dialog').getByTestId('place-link')).toContainText('Bimbaluna · Settore A');
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 
-  // Explore: the project is a pin on the map; the pin opens the crag's projects.
+  // Explore: the project is a pin on the real map, in the middle of the view; it opens the crag's projects.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
-  const map = page.getByRole('group', { name: 'Map' });
-  await map.getByRole('button', { name: 'Massone: 1 project' }).click();
-  await expect(page.getByRole('list', { name: 'My projects' }).getByText('Bimbaluna')).toBeVisible();
+  const map = page.getByTestId('project-map').locator('.maplibregl-canvas');
+  await expect(map).toBeVisible();
+  await expect(page.getByTestId('project-map').locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  // The pin is drawn once its data reaches the map's worker: tap again until it answers.
+  await expect(async () => {
+    await map.click();
+    await expect(page.getByRole('list', { name: 'My projects' }).getByText('Bimbaluna')).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Home' }).click();
   await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -123,4 +132,47 @@ test('near me: pick a crag and type the missing route by hand', async ({ page, c
   await dialog.getByRole('button', { name: 'Not listed: save my position' }).click();
   await expect(dialog.getByTestId('place-link')).toContainText('Crag position saved');
   await expect(dialog.getByTestId('place-link')).toContainText('45.9300, 10.8900');
+});
+
+test('on the map: a pin on a mapped crag is offered as that crag, elsewhere it stays a pin', async ({ page, context }) => {
+  // The static catalog holds one crag, Sergent; the phone stands 30 m from it.
+  const sergent: CatalogPlace = { source: 'osm', id: 'node/7', kind: 'crag', name: 'Sergent', lat: 45.457, lon: 7.3, boulder: true, parents: [] };
+  const catalog = buildCatalog([sergent], '2026-12-14T03:23:00Z', '© OpenStreetMap contributors');
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 45.4572, longitude: 7.3002 });
+  await mockCatalogs(page);
+  await mockMap(page, catalog);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Route / boulder name').fill('Il Sergente');
+  await dialog.getByRole('button', { name: 'On the map' }).click();
+
+  const picker = dialog.getByTestId('place-map');
+  await expect(picker.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  await expect(picker).toContainText('Zoom in to see the mapped crags.');
+  await picker.getByRole('button', { name: 'My position' }).click();
+  // The catalog follows the map: Sergent is a dot once the view is on the valley.
+  await expect(picker).toHaveAttribute('data-crags', '1');
+  await picker.getByRole('button', { name: 'Place here' }).click();
+  await expect(picker).toContainText('Is it Sergent?');
+  await picker.getByRole('button', { name: 'Yes, use Sergent' }).click();
+
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('Il Sergente');
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Sergent');
+  await expect(dialog.getByTestId('place-link')).toContainText('Sergent');
+  await expect(dialog.getByTestId('place-link')).toContainText('From OpenStreetMap');
+
+  // The same spot, but the climber says it is another crag: the pin is kept as it is.
+  await dialog.getByRole('button', { name: 'Remove link' }).click();
+  await dialog.getByRole('button', { name: 'On the map' }).click();
+  await expect(picker.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  await picker.getByRole('button', { name: 'My position' }).click();
+  await expect(picker).toHaveAttribute('data-crags', '1');
+  await picker.getByRole('button', { name: 'Place here' }).click();
+  await picker.getByRole('button', { name: 'No, keep my pin' }).click();
+  await expect(dialog.getByTestId('place-link')).toContainText('Placed on the map');
+  await expect(dialog.getByTestId('place-link')).toContainText('45.457');
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByRole('heading', { name: 'Il Sergente' })).toBeVisible();
 });

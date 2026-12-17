@@ -44,8 +44,8 @@ switch on and off.
 | --- | --- | --- | --- |
 | 1. Personal notebook | 2026 | Photo and blueprint canvas, holds per limb, layers, local storage, export | ✅ Done |
 | 2. Practice and diary | 2026 | Playback, attempts and falls, voice notes, rock backgrounds, crag search, examples and tours | ✅ Done (Beta 1–3) |
-| 3. Open up the project | Winter 2026–27 | Open source license (MPL-2.0 ✅), contributing guide ✅, donation page on Open Collective, registered name | ⏳ In progress |
-| 4. Share without a server | Early 2027 | A link that carries the beta itself; our own crag catalog in static files rebuilt weekly from OpenStreetMap and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
+| 3. Open up the project | Winter 2026–27 | Open source license (MPL-2.0 ✅), contributing guide ✅, a real zoomable map of your crags and a pin on the map for any crag ✅, donation page on Open Collective, registered name | ⏳ In progress |
+| 4. Share without a server | Early 2027 | A link that carries the beta itself; our own crag catalog in static files rebuilt weekly from OpenStreetMap (✅ already in) and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
 | 5. Anonymous community and map | Spring 2027 | Publish a beta on its route with an app username, no email; place a new crag on the map; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation. First yearly funding campaign; iPhone app if the campaign covers the store fee | 🔜 Planned |
 
 ### Phase 5 in short
@@ -100,6 +100,9 @@ Stack: React, TypeScript, Vite, Tailwind, Konva for the canvas, Zustand, Dexie (
 
 - Crags and routes: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL)
   and [OpenBeta](https://openbeta.io) (CC0).
+- Map: [OpenFreeMap](https://openfreemap.org) tiles from OpenStreetMap data, relief from the
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset, drawn with
+  [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
 - Font: Source Serif 4 (SIL Open Font License).
 
 ## License

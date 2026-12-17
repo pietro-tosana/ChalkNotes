@@ -5,9 +5,16 @@ name: Deploy (GitHub Pages)
 # - https://pietro-tosana.github.io/ChalkNotes/dev/  the preview, built from `dev` on every push
 # A push to either branch rebuilds both, so neither link loses the other. Until `main` holds the
 # app, the root serves the `dev` build as before.
+#
+# The crag catalog (src/catalog/static.ts) is built from OpenStreetMap by scripts/build-catalog.ts
+# and kept as the `crag-catalog` artifact: reused while it is less than a week old, rebuilt after
+# (and every Monday by the schedule, once this file is on main). If a rebuild fails, the last good
+# catalog is used; with none, the app searches Overpass directly as before.
 on:
   push:
     branches: [main, dev]
+  schedule:
+    - cron: '23 3 * * 1'
   workflow_dispatch:
 
 # Profile › Send feedback: Settings › Secrets and variables › Actions › Variables.
@@ -20,6 +27,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: pages
@@ -67,6 +75,42 @@ jobs:
           [ -d node_modules ] || npm ci
           npm run build
 
+      - name: Crag catalog (last week's, or a new build from OpenStreetMap)
+        id: catalog
+        continue-on-error: true
+        working-directory: dev-src
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD: ${{ github.event_name == 'schedule' && '1' || '' }}
+        run: |
+          set -u
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog&per_page=10" \
+            --jq '[.artifacts[] | select(.expired == false)][0] | select(. != null) | "\(.id) \(.created_at)"' || true)
+          id=${last%% *}
+          age=999
+          if [ -n "$last" ]; then age=$(( ($(date +%s) - $(date -d "${last#* }" +%s)) / 86400 )); fi
+          fetch_last() {
+            [ -n "$last" ] || return 1
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > ../catalog.zip && unzip -q -o ../catalog.zip -d ../catalog
+          }
+          if [ -z "$REBUILD" ] && [ "$age" -lt 7 ] && fetch_last; then
+            echo "Catalog from artifact $id ($age days old)"
+          elif npx tsx scripts/build-catalog.ts ../catalog; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The crag catalog could not be rebuilt; keeping the last one."
+            rm -rf ../catalog
+            fetch_last || echo "::warning::No crag catalog: the app falls back to Overpass."
+          fi
+
+      - name: Keep the new catalog for the next deploys
+        if: steps.catalog.outputs.fresh == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: crag-catalog
+          path: catalog
+          retention-days: 90
+
       - name: Put the site together
         run: |
           mkdir site
@@ -79,6 +123,11 @@ jobs:
           fi
           mkdir site/dev
           cp -r dev-src/dist/. site/dev/
+          # The catalog sits next to each app (src/catalog/static.ts reads ./catalog/).
+          if [ -f catalog/index.json ]; then
+            cp -r catalog site/catalog
+            cp -r catalog site/dev/catalog
+          fi
 
       - uses: actions/upload-pages-artifact@v3
         with:
