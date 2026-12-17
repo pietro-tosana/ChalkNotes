@@ -14,6 +14,9 @@ on the pushed branch, then both apps are built and published together in about 2
 Progress shows in the repository's **Actions** tab. Until `main` holds the app, the root link
 serves the `dev` build as before.
 
+A pull request into `dev` or `main` runs `.github/workflows/checks.yml` before the merge:
+typecheck, unit tests, the build and the e2e specs. Nothing is published by it.
+
 The two apps share the site, but not their data: the preview keeps its projects in its own
 database (`chalknotes-dev`), so a newer schema on `dev` never locks the beta out. To move a
 project across, export it from one and import it in the other. On the Home Screen the preview

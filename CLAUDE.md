@@ -334,6 +334,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 
 Before every commit: `npm run typecheck && npm test && npm run build`. Run
 `npm run e2e` when the UI changes.
+Every pull request into `dev` or `main` runs the same gates and the e2e specs in CI
+(`.github/workflows/checks.yml`, no deploy, no secrets).
 
 ## Language
 

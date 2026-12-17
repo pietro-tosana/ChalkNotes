@@ -1,0 +1,47 @@
+name: Checks
+
+# Every pull request into `dev` or `main` runs the quality gates of CLAUDE.md before it is merged:
+# typecheck, unit tests, the production build, then the Playwright specs on the mobile viewport.
+# Nothing is deployed here (that is deploy.yml, on push) and no secret is used, so pull requests
+# from forks run the same checks. A new push to the same pull request cancels the older run.
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    name: E2E (iPhone viewport)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts builds the app and serves it with `vite preview`.
+      - run: npm run e2e
