@@ -46,6 +46,12 @@ export function regionQuery([w, s, e, n]: Box): string {
   );
 }
 
+/**
+ * The app's servers, then VK Maps' public world instance (listed on the OSM wiki), for the weekly
+ * build only: the busy public servers turn GitHub's shared runner addresses away first.
+ */
+export const BUILD_ENDPOINTS = [...OVERPASS_ENDPOINTS, 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What the server said, short: Overpass errors come as HTML or XML with the reason inside. */
@@ -92,7 +98,7 @@ async function fetchRegion(box: Box): Promise<OsmElement[]> {
   const failures: string[] = [];
   for (let round = 0; round < 3; round++) {
     if (round) await sleep(round * 60_000);
-    for (const url of OVERPASS_ENDPOINTS) {
+    for (const url of BUILD_ENDPOINTS) {
       const host = new URL(url).host;
       try {
         return await ask(url, query);
