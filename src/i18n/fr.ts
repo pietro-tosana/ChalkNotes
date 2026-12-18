@@ -221,7 +221,6 @@ export const fr: Strings = {
     satellite: 'Vue satellite',
     notListed: 'La falaise n\'est pas sur la carte ?',
     addOnOpenClimbing: 'L\'ajouter sur OpenClimbing',
-    searchTheCrag: 'Chercher sur theCrag',
     zoomForCrags: 'Zoome pour voir les falaises cartographiées.',
     cragsLoading: 'Recherche des falaises ici…',
     searchHere: 'Chercher dans cette zone',

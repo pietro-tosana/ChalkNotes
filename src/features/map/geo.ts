@@ -83,8 +83,7 @@ export function satelliteUrl({ lat, lon }: LatLon, apple = isApple()): string {
 export const openClimbingUrl = ({ lat, lon }: LatLon, zoom = 16): string =>
   `https://openclimbing.org/#${Math.round(zoom)}/${lat.toFixed(5)}/${lon.toFixed(5)}`;
 
-export const theCragSearchUrl = (query: string): string =>
-  `https://www.thecrag.com/en/climbing/world/search?S=${encodeURIComponent(query.trim())}`;
+
 
 function isApple(): boolean {
   if (typeof navigator === 'undefined') return false;

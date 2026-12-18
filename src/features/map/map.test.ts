@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { boundsOf, nearestHit, openClimbingUrl, satelliteUrl, theCragSearchUrl } from './geo';
+import { boundsOf, nearestHit, openClimbingUrl, satelliteUrl } from './geo';
 import { DARK_MAP, LIGHT_MAP, mapStyle } from './mapStyle';
 
 describe('map geometry', () => {
@@ -38,9 +38,8 @@ describe('links out', () => {
     expect(satelliteUrl(pos, false)).toContain('center=45.45712,7.30012');
   });
 
-  it('opens OpenClimbing and theCrag on the same place', () => {
+  it('opens OpenClimbing on the same place', () => {
     expect(openClimbingUrl(pos)).toBe('https://openclimbing.org/#16/45.45712/7.30012');
-    expect(theCragSearchUrl(' Valle Orco ')).toMatch(/thecrag\.com\/.*Valle%20Orco$/);
   });
 });
 

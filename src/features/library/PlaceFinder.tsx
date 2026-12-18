@@ -236,7 +236,6 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
       {onMap && (
         <PlaceMap
           start={mapStart}
-          query={query}
           seed={[...list.places, ...recent]}
           onOpen={open}
           onPick={onPick}

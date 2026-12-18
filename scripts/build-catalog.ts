@@ -46,6 +46,12 @@ export function regionQuery([w, s, e, n]: Box): string {
   );
 }
 
+/**
+ * The app's servers, then VK Maps' public world instance (listed on the OSM wiki), for the weekly
+ * build only: the busy public servers turn GitHub's shared runner addresses away first.
+ */
+export const BUILD_ENDPOINTS = [...OVERPASS_ENDPOINTS, 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** What the server said, short: Overpass errors come as HTML or XML with the reason inside. */
@@ -86,32 +92,44 @@ async function ask(url: string, query: string): Promise<OsmElement[]> {
   return json.elements ?? [];
 }
 
-/** One region: each server in turn, three rounds, waiting longer each time (busy servers recover). */
-async function fetchRegion(box: Box): Promise<OsmElement[]> {
+/**
+ * How long the whole build may keep trying, in minutes: long on the daily schedule and on a manual
+ * run (busy servers recover within hours), short on a push so the deploy is not held up.
+ */
+const BUDGET_MIN = Number(process.env.CATALOG_BUDGET_MIN ?? 10);
+
+/** The pause before the next round over every server: 30 s, doubling, at most 8 min. */
+export const backoffMs = (round: number) => Math.min(30_000 * 2 ** round, 8 * 60_000);
+
+/** One region: each server in turn, round after round with growing pauses, until the deadline. */
+async function fetchRegion(box: Box, deadline: number): Promise<OsmElement[]> {
   const query = regionQuery(box);
-  const failures: string[] = [];
-  for (let round = 0; round < 3; round++) {
-    if (round) await sleep(round * 60_000);
-    for (const url of OVERPASS_ENDPOINTS) {
+  let last = '';
+  for (let round = 0; ; round++) {
+    for (const url of BUILD_ENDPOINTS) {
       const host = new URL(url).host;
       try {
         return await ask(url, query);
       } catch (err) {
-        const why = err instanceof Error ? err.message : String(err);
-        console.warn(`  ${host}: ${why}`);
-        failures.push(`${host}: ${why}`);
+        last = `${host}: ${err instanceof Error ? err.message : String(err)}`;
+        console.warn(`  ${last}`);
       }
     }
+    const wait = backoffMs(round);
+    if (Date.now() + wait > deadline) break;
+    console.warn(`  all servers refused: next round in ${wait / 1000} s`);
+    await sleep(wait);
   }
-  throw new Error(`No Overpass server answered for ${box.join(',')}. Last: ${failures.at(-1)}`);
+  throw new Error(`No Overpass server answered for ${box.join(',')} within ${BUDGET_MIN} min. Last: ${last}`);
 }
 
 /** Every region, one after the other (the public servers allow two queries at a time per IP). */
 async function fetchWorld(): Promise<OsmElement[]> {
   const byId = new Map<string, OsmElement>();
+  const deadline = Date.now() + BUDGET_MIN * 60_000;
   for (const [i, box] of REGIONS.entries()) {
     const t0 = Date.now();
-    const found = await fetchRegion(box);
+    const found = await fetchRegion(box, deadline);
     for (const el of found) byId.set(`${el.type}/${el.id}`, el);
     console.log(`${i + 1}/${REGIONS.length} [${box.join(',')}]: ${found.length} elements in ${Math.round((Date.now() - t0) / 1000)} s`);
     await sleep(2_000);

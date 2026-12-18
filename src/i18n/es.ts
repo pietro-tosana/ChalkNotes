@@ -221,7 +221,6 @@ export const es: Strings = {
     satellite: 'Vista satélite',
     notListed: '¿La escuela no está en el mapa?',
     addOnOpenClimbing: 'Añadirla en OpenClimbing',
-    searchTheCrag: 'Buscar en theCrag',
     zoomForCrags: 'Acércate para ver las escuelas mapeadas.',
     cragsLoading: 'Buscando escuelas aquí…',
     searchHere: 'Buscar en esta zona',

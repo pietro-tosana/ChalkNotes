@@ -224,7 +224,6 @@ export const en = {
     satellite: 'Satellite view',
     notListed: 'Crag not on the map?',
     addOnOpenClimbing: 'Add it on OpenClimbing',
-    searchTheCrag: 'Search on theCrag',
     zoomForCrags: 'Zoom in to see the mapped crags.',
     cragsLoading: 'Looking for crags here…',
     searchHere: 'Search this area',
