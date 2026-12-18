@@ -12,6 +12,10 @@ describe('weekly catalog build', () => {
     expect(q).toContain('(45,0,90,45)');
     expect(q).not.toContain('maxsize');
     expect(q).toContain('[timeout:240]');
+    // No regex on the tag value of the first lookups: those scan the whole cell.
+    expect(q).toContain('nwr["climbing"="crag"]["name"](45,0,90,45)');
+    expect(q).toContain('nwr["sport"="climbing"]');
+    expect(q).not.toMatch(/\["(climbing|sport)"~/);
   });
 
   it('tries a reserve server after the app’s own', () => {

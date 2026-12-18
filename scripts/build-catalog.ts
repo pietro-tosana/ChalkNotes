@@ -39,7 +39,10 @@ export function regionQuery([w, s, e, n]: Box): string {
   const box = `(${s},${w},${n},${e})`;
   return (
     '[out:json][timeout:240];' +
-    `(nwr["climbing"~"^(area|crag|boulder)$"]["name"]${box};nwr["sport"~"climbing"]["natural"~"${CLIFF_NATURAL}"]["name"]${box};)->.p;` +
+    // Exact tag values only: they come straight from the tag index, where a regex on "sport" scans
+    // every sport-tagged object of the cell and timed out on busy servers (South America, Dec 2026).
+    `(nwr["climbing"="area"]["name"]${box};nwr["climbing"="crag"]["name"]${box};nwr["climbing"="boulder"]["name"]${box};` +
+    `nwr["sport"="climbing"]["natural"~"${CLIFF_NATURAL}"]["name"]${box};)->.p;` +
     '(node.p;way.p;)->.nw;.nw out tags center qt;' +
     '(rel.p;rel(bn.p)["climbing"];rel(bw.p)["climbing"];rel(br.p)["climbing"];)->.r1;' +
     '(.r1;rel(br.r1)["climbing"];)->.r2;.r2 out center qt;'
