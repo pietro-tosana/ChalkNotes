@@ -86,6 +86,10 @@ export const openClimbingUrl = ({ lat, lon }: LatLon, zoom = 16): string =>
 export const theCragSearchUrl = (query: string): string =>
   `https://www.thecrag.com/en/climbing/world/search?S=${encodeURIComponent(query.trim())}`;
 
+/** UKClimbing's logbook map, searched by name (Europe's well-known crags are well covered). */
+export const ukcSearchUrl = (query: string): string =>
+  `https://www.ukclimbing.com/logbook/map/?q=${encodeURIComponent(query.trim())}`;
+
 function isApple(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);

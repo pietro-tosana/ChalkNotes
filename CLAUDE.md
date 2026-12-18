@@ -200,7 +200,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
   area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
   mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
-  the phone's maps app in satellite view, OpenClimbing to add a missing crag, theCrag search.
+  the phone's maps app in satellite view, OpenClimbing to add a missing crag, UKClimbing and theCrag
+  search by name (links only: their data is not open, so it is never imported).
   The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
@@ -312,8 +313,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
 - The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
-  rebuilt by the same workflow on Mondays (cron) and reused from the `crag-catalog` artifact on
-  other deploys while it is under a week old; a failed build keeps the last one. It is copied to
+  rebuilt by the same workflow when the `crag-catalog` artifact (kept 90 days) is a week old, and
+  reused from it otherwise. The public Overpass servers are often busy: the daily schedule and a
+  manual run keep trying for up to 100 min (`CATALOG_BUDGET_MIN`), a push for 10; the build also
+  tries VK Maps' public instance (build only, never the app). A failed build keeps the last one. It is copied to
   `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
   (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.

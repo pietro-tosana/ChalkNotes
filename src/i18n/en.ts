@@ -225,6 +225,7 @@ export const en = {
     notListed: 'Crag not on the map?',
     addOnOpenClimbing: 'Add it on OpenClimbing',
     searchTheCrag: 'Search on theCrag',
+    searchUkc: 'Search on UKClimbing',
     zoomForCrags: 'Zoom in to see the mapped crags.',
     cragsLoading: 'Looking for crags here…',
     searchHere: 'Search this area',

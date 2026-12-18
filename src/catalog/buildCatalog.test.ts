@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { BUILD_ENDPOINTS, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
+import { backoffMs, BUILD_ENDPOINTS, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
 import { OVERPASS_ENDPOINTS } from './osm';
 
 describe('weekly catalog build', () => {
@@ -17,6 +17,10 @@ describe('weekly catalog build', () => {
   it('tries a reserve server after the app’s own', () => {
     expect(BUILD_ENDPOINTS.slice(0, OVERPASS_ENDPOINTS.length)).toEqual(OVERPASS_ENDPOINTS);
     expect(BUILD_ENDPOINTS.at(-1)).toMatch(/^https:\/\/maps\.mail\.ru\/osm\/tools\/overpass\/api\/interpreter$/);
+  });
+
+  it('waits longer after each refused round, up to 8 minutes', () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map(backoffMs)).toEqual([30_000, 60_000, 120_000, 240_000, 480_000, 480_000, 480_000]);
   });
 
   it('keeps the reason of an Overpass error page', () => {
