@@ -8,9 +8,11 @@ name: Deploy (GitHub Pages)
 #
 # The crag catalog (src/catalog/static.ts) is built from OpenStreetMap by scripts/build-catalog.ts
 # and kept as the `crag-catalog` artifact (90 days): reused while it is less than a week old,
-# rebuilt after. The public Overpass servers are often busy, so the daily schedule (once this file
-# is on main) and a manual run keep trying for up to 100 minutes, a push for 10. If a rebuild
-# fails, the last good catalog is used; with none, the app searches Overpass directly as before.
+# rebuilt after. The public Overpass servers are often busy (each answer can wait minutes in their
+# queue), so the daily schedule (once this file is on main) and a manual run keep trying for up to
+# 4 hours, a push for 10 minutes. The cells already fetched are kept as the `crag-catalog-cells`
+# artifact, so a run that stops is picked up by the next one. If a rebuild fails, the last good
+# catalog is used; with none, the app searches Overpass directly as before.
 on:
   push:
     branches: [main, dev]
@@ -82,7 +84,8 @@ jobs:
         working-directory: dev-src
         env:
           GH_TOKEN: ${{ github.token }}
-          CATALOG_BUDGET_MIN: ${{ github.event_name == 'push' && '10' || '100' }}
+          CATALOG_BUDGET_MIN: ${{ github.event_name == 'push' && '10' || '240' }}
+          CATALOG_CELLS_DIR: ${{ github.workspace }}/catalog-cells
         run: |
           set -u
           last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog&per_page=10" \
@@ -94,15 +97,30 @@ jobs:
             [ -n "$last" ] || return 1
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > ../catalog.zip && unzip -q -o ../catalog.zip -d ../catalog
           }
+          # The cells a stopped run already fetched (each is reused for a week).
+          mkdir -p "$CATALOG_CELLS_DIR"
+          cells=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog-cells&per_page=10" \
+            --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
           if [ "$age" -lt 7 ] && fetch_last; then
             echo "Catalog from artifact $id ($age days old)"
-          elif npx tsx scripts/build-catalog.ts ../catalog; then
+          elif { [ -z "$cells" ] || { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$cells/zip" > ../cells.zip \
+                   && unzip -q -o ../cells.zip -d "$CATALOG_CELLS_DIR" && rm -f "$CATALOG_CELLS_DIR/.updated"; } || true; } \
+               && npx tsx scripts/build-catalog.ts ../catalog; then
             echo "fresh=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The crag catalog could not be rebuilt; keeping the last one."
             rm -rf ../catalog
             fetch_last || echo "::warning::No crag catalog: the app falls back to Overpass."
           fi
+
+      - name: Keep the fetched cells for the next run
+        if: always() && hashFiles('catalog-cells/.updated') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: crag-catalog-cells
+          path: catalog-cells
+          include-hidden-files: true
+          retention-days: 14
 
       - name: Keep the new catalog for the next deploys
         if: steps.catalog.outputs.fresh == 'true'
