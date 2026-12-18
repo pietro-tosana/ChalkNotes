@@ -200,8 +200,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
   area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
   mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
-  the phone's maps app in satellite view, OpenClimbing to add a missing crag, UKClimbing and theCrag
-  search by name (links only: their data is not open, so it is never imported).
+  the phone's maps app in satellite view to check the spot, OpenClimbing to add a missing crag to
+  OSM. No links to closed catalogs (theCrag, UKClimbing, falesia.it): their data is not open.
   The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),

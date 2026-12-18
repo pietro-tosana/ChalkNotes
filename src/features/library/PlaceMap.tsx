@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 import { usePrefs } from '../../store/prefs';
 import { Button } from '../../ui/Button';
 import { GlobeIcon, LocateIcon, PinIcon, SearchIcon } from '../../ui/icons';
-import { openClimbingUrl, satelliteUrl, theCragSearchUrl, ukcSearchUrl, type MapPoint, type MapViewState } from '../map/geo';
+import { openClimbingUrl, satelliteUrl, type MapPoint, type MapViewState } from '../map/geo';
 import { LazyMap } from '../map/LazyMap';
 import { MapButton } from '../map/MapButton';
 import type { MapController } from '../map/MapView';
@@ -23,8 +23,6 @@ const keyOf = (p: CatalogPlace) => `${p.source}:${p.id}`;
 interface Props {
   /** Where the map opens: the place already linked, the phone's last position, a recent crag. */
   start: LatLon | null;
-  /** The text typed in the search field, for "Search on theCrag". */
-  query: string;
   /** Places the finder already knows (search results, the climber's crags): dots from the start. */
   seed?: CatalogPlace[];
   /** A crag dot tapped: opened like a search result (sectors, routes, "Use this place"). */
@@ -40,7 +38,7 @@ interface Props {
  * the map under a fixed cross (one thumb, no long press) and taps "Place here". A mapped crag
  * within 300 m is offered first ("Is it …?"), so the same crag is not added twice.
  */
-export function PlaceMap({ start, query, seed = [], onOpen, onPick, onPin }: Props) {
+export function PlaceMap({ start, seed = [], onOpen, onPick, onPin }: Props) {
   const { theme } = usePrefs();
   const [view, setView] = useState<MapViewState | null>(null);
   const [places, setPlaces] = useState<Map<string, CatalogPlace>>(() => {
@@ -229,12 +227,6 @@ export function PlaceMap({ start, query, seed = [], onOpen, onPick, onPin }: Pro
             {t.place.satellite}
           </ExternalLink>
           <ExternalLink href={openClimbingUrl(center)}>{t.place.addOnOpenClimbing}</ExternalLink>
-          {query.trim().length >= 3 && (
-            <>
-              <ExternalLink href={ukcSearchUrl(query)}>{t.place.searchUkc}</ExternalLink>
-              <ExternalLink href={theCragSearchUrl(query)}>{t.place.searchTheCrag}</ExternalLink>
-            </>
-          )}
         </div>
       </div>
     </div>
