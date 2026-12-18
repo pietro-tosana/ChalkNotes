@@ -10,7 +10,7 @@
  * The optional file is a saved Overpass answer (for tests and offline runs). Exits non-zero when
  * the answer looks broken (too few places), so the deploy keeps last week's catalog.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CLIFF_NATURAL, osmKind, OVERPASS_ENDPOINTS, parseOverpass, type OsmElement } from '../src/catalog/osm';
@@ -126,17 +126,54 @@ async function fetchRegion(box: Box, deadline: number): Promise<OsmElement[]> {
   throw new Error(`No Overpass server answered for ${box.join(',')} within ${BUDGET_MIN} min. Last: ${last}`);
 }
 
-/** Every region, one after the other (the public servers allow two queries at a time per IP). */
-async function fetchWorld(): Promise<OsmElement[]> {
+/** A cell fetched less than a week ago is reused: a run that stops half way is picked up by the next. */
+export const CELL_MAX_AGE_MS = 7 * 24 * 3600_000;
+
+export const cellFile = ([w, s, e, n]: Box) => `${w}_${s}_${e}_${n}.json`;
+
+interface SavedCell {
+  fetched: string;
+  elements: OsmElement[];
+}
+
+/** A saved cell that is still fresh, or null. */
+export function freshCell(path: string, now = Date.now()): OsmElement[] | null {
+  if (!existsSync(path)) return null;
+  try {
+    const saved = JSON.parse(readFileSync(path, 'utf8')) as SavedCell;
+    return now - Date.parse(saved.fetched) < CELL_MAX_AGE_MS ? saved.elements : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Every region, one after the other (the public servers allow two queries at a time per IP).
+ * With `cellsDir` (CATALOG_CELLS_DIR, kept by the workflow between runs) each answer is saved as
+ * soon as it arrives and fresh ones are not asked again.
+ */
+async function fetchWorld(cellsDir?: string): Promise<OsmElement[]> {
   const byId = new Map<string, OsmElement>();
   const deadline = Date.now() + BUDGET_MIN * 60_000;
+  let reused = 0;
   for (const [i, box] of REGIONS.entries()) {
+    const path = cellsDir ? join(cellsDir, cellFile(box)) : null;
     const t0 = Date.now();
-    const found = await fetchRegion(box, deadline);
+    let found = path ? freshCell(path) : null;
+    if (found) reused++;
+    else {
+      found = await fetchRegion(box, deadline);
+      if (path && cellsDir) {
+        write(path, { fetched: new Date().toISOString(), elements: found } satisfies SavedCell);
+        // Tells the workflow that the saved cells changed and must be kept.
+        writeFileSync(join(cellsDir, '.updated'), new Date().toISOString());
+      }
+      await sleep(2_000);
+    }
     for (const el of found) byId.set(`${el.type}/${el.id}`, el);
     console.log(`${i + 1}/${REGIONS.length} [${box.join(',')}]: ${found.length} elements in ${Math.round((Date.now() - t0) / 1000)} s`);
-    await sleep(2_000);
   }
+  if (reused) console.log(`${reused} cells reused from earlier runs`);
   return [...byId.values()];
 }
 
@@ -148,7 +185,7 @@ function write(path: string, data: unknown) {
 async function main() {
   const [out, saved] = process.argv.slice(2);
   if (!out) throw new Error('Usage: build-catalog.ts <out dir> [elements.json]');
-  const elements: OsmElement[] = saved ? (JSON.parse(readFileSync(saved, 'utf8')) as { elements: OsmElement[] }).elements : await fetchWorld();
+  const elements: OsmElement[] = saved ? (JSON.parse(readFileSync(saved, 'utf8')) as { elements: OsmElement[] }).elements : await fetchWorld(process.env.CATALOG_CELLS_DIR || undefined);
   console.log(`${elements.length} elements`);
 
   const places = parseOverpass(elements, (el) => {

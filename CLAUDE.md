@@ -315,8 +315,10 @@ tests/e2e/      Playwright specs (mobile viewport)
 - The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
   rebuilt by the same workflow when the `crag-catalog` artifact (kept 90 days) is a week old, and
   reused from it otherwise. The public Overpass servers are often busy: the daily schedule and a
-  manual run keep trying for up to 100 min (`CATALOG_BUDGET_MIN`), a push for 10; the build also
-  tries VK Maps' public instance (build only, never the app). A failed build keeps the last one. It is copied to
+  manual run keep trying for up to 4 h (`CATALOG_BUDGET_MIN`), a push for 10 min; the build also
+  tries VK Maps' public instance (build only, never the app). Each cell is saved as it arrives
+  (`CATALOG_CELLS_DIR`, the `crag-catalog-cells` artifact) and reused for a week, so a run that
+  stops is picked up by the next. A failed build keeps the last catalog. It is copied to
   `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
   (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.

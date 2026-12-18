@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { backoffMs, BUILD_ENDPOINTS, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
+import { backoffMs, BUILD_ENDPOINTS, cellFile, CELL_MAX_AGE_MS, freshCell, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
 import { OVERPASS_ENDPOINTS } from './osm';
 
 describe('weekly catalog build', () => {
@@ -25,6 +28,20 @@ describe('weekly catalog build', () => {
 
   it('waits longer after each refused round, up to 8 minutes', () => {
     expect([0, 1, 2, 3, 4, 5, 9].map(backoffMs)).toEqual([30_000, 60_000, 120_000, 240_000, 480_000, 480_000, 480_000]);
+  });
+
+  it('picks up the cells a stopped run already fetched, for a week', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cells-'));
+    const path = join(dir, cellFile([135, 45, 180, 90]));
+    expect(path.endsWith('135_45_180_90.json')).toBe(true);
+    expect(freshCell(path)).toBeNull();
+    const fetched = '2026-12-18T12:00:00Z';
+    const elements = [{ type: 'node', id: 1, lat: 43, lon: 142, tags: { climbing: 'crag', name: 'Kurodake' } }];
+    writeFileSync(path, JSON.stringify({ fetched, elements }));
+    expect(freshCell(path, Date.parse(fetched) + 1000)).toEqual(elements);
+    expect(freshCell(path, Date.parse(fetched) + CELL_MAX_AGE_MS + 1)).toBeNull();
+    writeFileSync(path, '{broken');
+    expect(freshCell(path)).toBeNull();
   });
 
   it('keeps the reason of an Overpass error page', () => {
