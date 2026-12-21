@@ -65,6 +65,9 @@ export const MIGRATIONS: Record<number, Step> = {
   // v14 → v15: `meta.location.coordsFrom` 'map', a pin dropped on the map. Nothing to convert; the
   // bump makes older apps refuse v15 files instead of failing on the new value.
   14: (doc) => ({ ...doc, schemaVersion: 15 }),
+  // v15 → v16: `match` on a foot, the foot swap. Nothing to convert; the bump makes older apps
+  // refuse v16 files instead of dropping the swap.
+  15: (doc) => ({ ...doc, schemaVersion: 16 }),
 };
 
 export class ProjectParseError extends Error {

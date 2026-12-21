@@ -7,18 +7,25 @@ name: Deploy (GitHub Pages)
 # app, the root serves the `dev` build as before.
 #
 # The crag catalog (src/catalog/static.ts) is built from OpenStreetMap by scripts/build-catalog.ts
-# and kept as the `crag-catalog` artifact (90 days): reused while it is less than a week old,
-# rebuilt after. The public Overpass servers are often busy (each answer can wait minutes in their
-# queue), so the daily schedule (once this file is on main) and a manual run keep trying for up to
-# 4 hours, a push for 10 minutes. The cells already fetched are kept as the `crag-catalog-cells`
-# artifact, so a run that stops is picked up by the next one. If a rebuild fails, the last good
-# catalog is used; with none, the app searches Overpass directly as before.
+# and kept as the asset of the `crag-catalog` release, which never expires (artifacts of a public
+# repository last 90 days at most): reused while it is less than a year old (crags change slowly),
+# rebuilt after, or now with a manual run that ticks "rebuild_catalog". The public Overpass servers
+# are often busy (each answer can wait minutes in their queue), so the daily schedule (once this
+# file is on main) and a manual run keep trying for up to 4 hours, a push for 10 minutes. The cells
+# already fetched are kept as the `crag-catalog-cells` artifact, so a run that stops is picked up by
+# the next. If a rebuild fails, the last good catalog is used; with none, the app searches Overpass
+# directly as before.
 on:
   push:
     branches: [main, dev]
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
+    inputs:
+      rebuild_catalog:
+        description: Rebuild the crag catalog from OpenStreetMap now, even if it is less than a year old
+        type: boolean
+        default: false
 
 # Profile › Send feedback: Settings › Secrets and variables › Actions › Variables.
 # FEEDBACK_KEY = the Web3Forms access key (the form), FEEDBACK_TO = the address (send by mail).
@@ -27,7 +34,8 @@ env:
   FEEDBACK_TO: ${{ vars.FEEDBACK_TO }}
 
 permissions:
-  contents: read
+  # write: only to keep the crag catalog as the asset of the `crag-catalog` release.
+  contents: write
   pages: write
   id-token: write
   actions: read
@@ -78,39 +86,48 @@ jobs:
           [ -d node_modules ] || npm ci
           npm run build
 
-      - name: Crag catalog (last week's, or a new build from OpenStreetMap)
+      - name: Crag catalog (the kept one while less than a year old, or a new build from OpenStreetMap)
         id: catalog
         continue-on-error: true
         working-directory: dev-src
         env:
           GH_TOKEN: ${{ github.token }}
+          CATALOG_MAX_AGE_DAYS: '365'
+          CATALOG_REBUILD: ${{ inputs.rebuild_catalog && 'true' || 'false' }}
           CATALOG_BUDGET_MIN: ${{ github.event_name == 'push' && '10' || '240' }}
           CATALOG_CELLS_DIR: ${{ github.workspace }}/catalog-cells
         run: |
           set -u
-          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog&per_page=10" \
-            --jq '[.artifacts[] | select(.expired == false)][0] | select(. != null) | "\(.id) \(.created_at)"' || true)
-          id=${last%% *}
-          age=999
-          if [ -n "$last" ]; then age=$(( ($(date +%s) - $(date -d "${last#* }" +%s)) / 86400 )); fi
-          fetch_last() {
-            [ -n "$last" ] || return 1
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > ../catalog.zip && unzip -q -o ../catalog.zip -d ../catalog
-          }
+          # The kept catalog: the release asset, or (before the first release) the last artifact.
+          from=''
+          if gh release download crag-catalog -R "$GITHUB_REPOSITORY" -p crag-catalog.zip -O ../last.zip 2>/dev/null; then
+            from=release
+          else
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog&per_page=10" \
+              --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
+            if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > ../last.zip; then from=artifact; fi
+          fi
+          age=999999
+          if [ -n "$from" ] && unzip -q -o ../last.zip -d ../last-catalog && [ -f ../last-catalog/index.json ]; then
+            age=$(( ($(date +%s) - $(date -d "$(jq -r .built ../last-catalog/index.json)" +%s)) / 86400 ))
+          fi
+          use_last() { [ -f ../last-catalog/index.json ] && rm -rf ../catalog && cp -r ../last-catalog ../catalog; }
           # The cells a stopped run already fetched (each is reused for a week).
           mkdir -p "$CATALOG_CELLS_DIR"
           cells=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=crag-catalog-cells&per_page=10" \
             --jq '[.artifacts[] | select(.expired == false)][0].id // empty' || true)
-          if [ "$age" -lt 7 ] && fetch_last; then
-            echo "Catalog from artifact $id ($age days old)"
+          if [ "$CATALOG_REBUILD" != true ] && [ "$age" -lt "$CATALOG_MAX_AGE_DAYS" ] && use_last; then
+            echo "Catalog from the $from ($age days old)"
+            # Moved from the old 90-day artifact to the release, once.
+            [ "$from" = release ] || echo "keep=true" >> "$GITHUB_OUTPUT"
           elif { [ -z "$cells" ] || { gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$cells/zip" > ../cells.zip \
                    && unzip -q -o ../cells.zip -d "$CATALOG_CELLS_DIR" && rm -f "$CATALOG_CELLS_DIR/.updated"; } || true; } \
                && npx tsx scripts/build-catalog.ts ../catalog; then
-            echo "fresh=true" >> "$GITHUB_OUTPUT"
+            echo "keep=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The crag catalog could not be rebuilt; keeping the last one."
             rm -rf ../catalog
-            fetch_last || echo "::warning::No crag catalog: the app falls back to Overpass."
+            use_last || echo "::warning::No crag catalog: the app falls back to Overpass."
           fi
 
       - name: Keep the fetched cells for the next run
@@ -122,13 +139,18 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
-      - name: Keep the new catalog for the next deploys
-        if: steps.catalog.outputs.fresh == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: crag-catalog
-          path: catalog
-          retention-days: 90
+      - name: Keep the catalog for the next deploys (a release asset does not expire)
+        if: steps.catalog.outputs.keep == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd catalog && zip -q -r ../crag-catalog.zip .)
+          gh release view crag-catalog -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+            || gh release create crag-catalog -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+                 --title 'Crag catalog (data, not an app release)' \
+                 --notes 'Every named crag and climbing area of OpenStreetMap (© OpenStreetMap contributors, ODbL), built by scripts/build-catalog.ts and served with the app. Rebuilt by the deploy workflow once a year.'
+          gh release upload crag-catalog crag-catalog.zip -R "$GITHUB_REPOSITORY" --clobber
 
       - name: Put the site together
         run: |

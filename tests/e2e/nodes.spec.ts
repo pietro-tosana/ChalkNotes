@@ -48,10 +48,23 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await page.getByRole('dialog').getByRole('button', { name: 'Decrease' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(inspector(page)).toContainText('Left foot · move 2');
-  // A foot cannot be a matched hold.
+  // A foot is not a matched hold: it has the foot swap, the other foot taking it over a move later.
   await page.getByRole('button', { name: 'Edit' }).click();
-  await expect(page.getByRole('dialog').getByRole('switch', { name: /Matched hold/ })).toHaveCount(0);
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('switch', { name: /Matched hold/ })).toHaveCount(0);
+  await sheet.getByRole('switch', { name: /Foot swap/ }).check();
+  await expect(sheet.getByText('Other foot’s move')).toBeVisible();
+  // "Done" is the wide button of the sheet, delete the small one beside it.
+  const done = (await sheet.getByRole('button', { name: 'Done' }).boundingBox())!;
+  const del = (await sheet.getByRole('button', { name: 'Delete' }).boundingBox())!;
+  expect(done.width).toBeGreaterThan(del.width);
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(inspector(page)).toContainText('Left foot · moves 2+3');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await sheet.getByRole('switch', { name: /Foot swap/ }).uncheck();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(inspector(page)).toContainText('Left foot · move 2');
   await page.getByRole('button', { name: 'Deselect' }).click();
 
   // Edit the right hand: hold type and note.
@@ -59,7 +72,6 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await tap(0.6, 0.5);
   await expect(inspector(page)).toContainText('Right hand');
   await page.getByRole('button', { name: 'Edit' }).click();
-  const sheet = page.getByRole('dialog');
   await sheet.getByRole('radio', { name: 'Crimp', exact: true }).click();
   await sheet.getByLabel('Note').fill('thumb catch');
   // Matched: the left hand joins at the next move, and that can be moved later.
@@ -104,6 +116,36 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await page.waitForTimeout(800);
   await page.reload();
   await expect(page.getByTestId('canvas')).toHaveAttribute('data-nodes', '2');
+});
+
+test('a hold or a marker added afterwards takes the move of its height', async ({ page }) => {
+  const { canvas, tap } = await openNewProject(page);
+  // The route drawn in order, hand over hand.
+  await page.getByRole('button', { name: 'Left hand' }).click();
+  await tap(0.3, 0.85);
+  await page.getByRole('button', { name: 'Right hand' }).click();
+  await tap(0.6, 0.6);
+  await page.getByRole('button', { name: 'Left hand' }).click();
+  await tap(0.3, 0.35);
+  await expect(inspector(page)).toContainText('Left hand · move 3');
+  // A left hand forgotten just above the first one: it becomes move 2, the others move on.
+  await tap(0.3, 0.78);
+  await expect(canvas).toHaveAttribute('data-nodes', '4');
+  await expect(inspector(page)).toContainText('Left hand · move 2');
+  await page.getByRole('button', { name: 'Left hand' }).click(); // disarm
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await tap(0.3, 0.35);
+  await expect(inspector(page)).toContainText('Left hand · move 4');
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  // A rest added afterwards low on the wall, under the right hand: after move 2, not at the end.
+  await page.getByTestId('marker-strip').getByRole('button', { name: 'Rest' }).click();
+  await tap(0.5, 0.72);
+  await expect(inspector(page)).toContainText('Rest · after 2');
+  // A chain at the top: after the last move.
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  await page.getByTestId('marker-strip').getByRole('button', { name: 'Chain' }).click();
+  await tap(0.5, 0.1);
+  await expect(inspector(page)).toContainText('after 4');
 });
 
 test('an unselected hold pans the wall; tap it first to drag it, then undo', async ({ page }) => {

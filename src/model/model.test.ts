@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import { migrate, parseProject, ProjectParseError } from './migrations';
-import { compactMoves, getSequence, limbPaths, nextMove } from './sequence';
+import { compactMoves, getSequence, insertMove, limbPaths, moveForMarker, moveForNode, nextMove } from './sequence';
 import { SCHEMA_VERSION, type Beta, type BetaNode, type Marker } from './types';
 
 const meta = { name: '  Il Pesce  ', grade: '9b+', style: 'lead' as const, crag: ' ', sector: undefined };
@@ -111,6 +111,71 @@ describe('sequence', () => {
     expect(nextMove(b)).toBe(5);
     // The other hand joining a matched hold counts as a move.
     expect(nextMove(beta([node({ move: 1, match: 6 })]))).toBe(7);
+  });
+
+  it('numbers a new node by its height when it is added below where its limb already is', () => {
+    const at = (x: number, y: number) => ({ x, y });
+    // Hands climbing: LH 1 (0.8), RH 2 (0.7), LH 3 (0.5), RH 4 (0.4), LH 5 (0.2); one left foot at 2.
+    const b = beta([
+      node({ move: 1, limb: 'LH', pos: at(0.3, 0.8) }),
+      node({ move: 2, limb: 'RH', pos: at(0.6, 0.7) }),
+      node({ move: 2, limb: 'LF', pos: at(0.3, 0.95) }),
+      node({ move: 3, limb: 'LH', pos: at(0.3, 0.5) }),
+      node({ move: 4, limb: 'RH', pos: at(0.6, 0.4) }),
+      node({ move: 5, limb: 'LH', pos: at(0.3, 0.2) }),
+    ]);
+    // Drawing on in order: higher than the limb's last stop (or about as high) opens the next move.
+    expect(moveForNode(b, 'LH', 0.1, 0.03)).toEqual({ move: 6, insert: false });
+    expect(moveForNode(b, 'LH', 0.22, 0.03)).toEqual({ move: 6, insert: false });
+    // A left hand forgotten between LH 3 (0.5) and LH 5 (0.2): a new move between them.
+    const mid = moveForNode(b, 'LH', 0.3, 0.03);
+    expect(mid.insert).toBe(true);
+    expect(mid.move).toBeGreaterThan(3);
+    expect(mid.move).toBeLessThanOrEqual(5);
+    // Under the limb's first stop: just before it.
+    expect(moveForNode(b, 'LH', 0.9, 0.03)).toEqual({ move: 1, insert: true });
+    // The right foot has no stops yet: it follows the left foot. Higher than it: the next move.
+    expect(moveForNode(b, 'RF', 0.6, 0.03)).toEqual({ move: 6, insert: false });
+    // An empty beta starts at 1.
+    expect(moveForNode(beta([]), 'RF', 0.6, 0.03)).toEqual({ move: 1, insert: false });
+  });
+
+  it('numbers a new marker by its height', () => {
+    const at = (y: number) => ({ x: 0.5, y });
+    const b = beta([
+      node({ move: 1, limb: 'LH', pos: at(0.8) }),
+      node({ move: 2, limb: 'RH', pos: at(0.7) }),
+      node({ move: 3, limb: 'LH', pos: at(0.5) }),
+      node({ move: 3, limb: 'LF', pos: at(0.6) }),
+      node({ move: 4, limb: 'RH', pos: at(0.4) }),
+      node({ move: 5, limb: 'LH', pos: at(0.2) }),
+    ]);
+    // At the top, or where the climber is now (down to the last foot): after the last move.
+    expect(moveForMarker(b, 0.05, 0.03)).toBe(5);
+    expect(moveForMarker(b, 0.62, 0.03)).toBe(5);
+    // Lower than the climber now: at a hold, that hold's move; between two hands, the lower one.
+    expect(moveForMarker(b, 0.8, 0.03)).toBe(1);
+    expect(moveForMarker(b, 0.75, 0.03)).toBe(1);
+    expect(moveForMarker(b, 0.66, 0.03)).toBe(2);
+    // Under every hand: before the first move.
+    expect(moveForMarker(b, 0.95, 0.03)).toBe(0);
+    expect(moveForMarker(beta([]), 0.5, 0.03)).toBe(0);
+  });
+
+  it('makes room for a move in the middle', () => {
+    const b = beta(
+      [node({ move: 1 }), node({ move: 2, limb: 'RH', match: 3 }), node({ move: 4 })],
+      [clip(1), clip(2), { ...clip(), layer: 'crux', kind: 'fall', move: 4 } as Marker],
+    );
+    const next = insertMove(b, 2);
+    expect(next.nodes.map((n) => [n.move, n.match])).toEqual([
+      [1, undefined],
+      [3, 4],
+      [5, undefined],
+    ]);
+    expect(next.markers.map((m) => (m.layer === 'tactics' ? m.afterMove : m.move))).toEqual([1, 3, 5]);
+    // A free number: nothing moves.
+    expect(insertMove(b, 9)).toBe(b);
   });
 
   it('puts a matched hold in both moves and both hands\' paths', () => {
@@ -330,6 +395,17 @@ describe('migration v13 → v14', () => {
     expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
     const bad = { ...p, betas: [{ ...p.betas[0]!, nodes: [{ ...nodes[0]!, hold: 'arm-bar' }] }] };
     expect(() => parseProject(bad)).toThrow();
+  });
+});
+
+describe('migration v15 → v16', () => {
+  it('only bumps the version, then keeps a foot swap', () => {
+    const v16 = newProject({ name: 'Dulfer', style: 'lead' });
+    const v15 = { ...JSON.parse(JSON.stringify(v16)), schemaVersion: 15 };
+    expect(parseProject(v15)).toEqual(v16);
+    const swap: BetaNode = { id: 'f', limb: 'LF', hold: 'smear', pos: { x: 0.5, y: 0.9 }, move: 2, match: 4, createdAt: v16.createdAt };
+    const p = { ...v16, betas: [{ ...v16.betas[0]!, nodes: [swap] }] };
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 });
 

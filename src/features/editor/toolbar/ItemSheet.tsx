@@ -7,7 +7,7 @@ import { beginBatch, endBatch, useDocument } from '../../../store/documentStore'
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
-import { TrashIcon } from '../../../ui/icons';
+import { CheckIcon, TrashIcon } from '../../../ui/icons';
 import { Stepper } from '../../../ui/Stepper';
 import { HoldGlyph } from '../../../ui/holdGlyphs';
 import { LimbIcon } from './LimbIcon';
@@ -42,6 +42,8 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
       : edit((p) => updateMarker(p, item.marker.id, { note: value }));
 
   const title = item.type === 'node' ? t.limb[item.node.limb] : markerName(project, item.marker);
+  // A hand matches (the other hand joins the hold), a foot swaps (the other foot takes it over).
+  const foot = item.type === 'node' && isFoot(item.node.limb);
 
   return (
     <BottomSheet
@@ -49,10 +51,17 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
       title={title}
       onClose={onClose}
       footer={
-        <Button variant="danger" block onClick={remove}>
-          <TrashIcon />
-          {t.item.delete}
-        </Button>
+        // Every choice is saved as it is made: "Done" is the big, expected way out, delete stays aside.
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={remove} className="shrink-0 text-danger">
+            <TrashIcon />
+            {t.item.delete}
+          </Button>
+          <Button variant="primary" className="flex-1" onClick={onClose}>
+            <CheckIcon />
+            {t.item.done}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-5 pt-1">
@@ -115,35 +124,33 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
               onPressEnd={endBatch}
               onChange={(move) => edit((p) => updateNode(p, item.node.id, { move }))}
             />
-            {!isFoot(item.node.limb) && (
-              <section className="flex flex-col gap-2">
-                <label className="flex min-h-11 items-center justify-between gap-3">
-                  <span className="flex flex-col">
-                    <span className="text-[15px] font-semibold">{t.item.match}</span>
-                    <span className="text-sm text-muted">{t.item.matchHint}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="size-7 shrink-0 accent-accent"
-                    checked={item.node.match !== undefined}
-                    onChange={(e) => edit((p) => updateNode(p, item.node.id, { match: e.target.checked ? item.node.move + 1 : 0 }))}
-                  />
-                </label>
-                {item.node.match !== undefined && (
-                  <Stepper
-                    label={t.item.matchMove}
-                    value={item.node.match}
-                    min={item.node.move + 1}
-                    decreaseLabel={t.item.decrease}
-                    increaseLabel={t.item.increase}
-                    onPressStart={beginBatch}
-                    onPressEnd={endBatch}
-                    onChange={(match) => edit((p) => updateNode(p, item.node.id, { match }))}
-                  />
-                )}
-              </section>
-            )}
+            <section className="flex flex-col gap-2">
+              <label className="flex min-h-11 items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-[15px] font-semibold">{foot ? t.item.footSwap : t.item.match}</span>
+                  <span className="text-sm text-muted">{foot ? t.item.footSwapHint : t.item.matchHint}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="size-7 shrink-0 accent-accent"
+                  checked={item.node.match !== undefined}
+                  onChange={(e) => edit((p) => updateNode(p, item.node.id, { match: e.target.checked ? item.node.move + 1 : 0 }))}
+                />
+              </label>
+              {item.node.match !== undefined && (
+                <Stepper
+                  label={foot ? t.item.footSwapMove : t.item.matchMove}
+                  value={item.node.match}
+                  min={item.node.move + 1}
+                  decreaseLabel={t.item.decrease}
+                  increaseLabel={t.item.increase}
+                  onPressStart={beginBatch}
+                  onPressEnd={endBatch}
+                  onChange={(match) => edit((p) => updateNode(p, item.node.id, { match }))}
+                />
+              )}
+            </section>
           </>
         )}
 
