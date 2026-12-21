@@ -2,13 +2,13 @@
 /**
  * Builds the static crag catalog (src/catalog/static.ts) from OpenStreetMap: every named crag,
  * boulder area and climbing area in the world, plus the rock faces tagged sport=climbing, with
- * their parent areas. A few Overpass queries a week from GitHub Actions (one per region) instead
+ * their parent areas. A few Overpass queries a year from GitHub Actions (one per region) instead
  * of one per search from every phone.
  *
  *   npx tsx scripts/build-catalog.ts <out dir> [elements.json]
  *
  * The optional file is a saved Overpass answer (for tests and offline runs). Exits non-zero when
- * the answer looks broken (too few places), so the deploy keeps last week's catalog.
+ * the answer looks broken (too few places), so the deploy keeps the last catalog.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -50,7 +50,7 @@ export function regionQuery([w, s, e, n]: Box): string {
 }
 
 /**
- * The app's servers, then VK Maps' public world instance (listed on the OSM wiki), for the weekly
+ * The app's servers, then VK Maps' public world instance (listed on the OSM wiki), for the yearly
  * build only: the busy public servers turn GitHub's shared runner addresses away first.
  */
 export const BUILD_ENDPOINTS = [...OVERPASS_ENDPOINTS, 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -77,7 +77,7 @@ async function ask(url: string, query: string): Promise<OsmElement[]> {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': 'ChalkNotes crag catalog (weekly, https://github.com/pietro-tosana/ChalkNotes)',
+      'User-Agent': 'ChalkNotes crag catalog (yearly, https://github.com/pietro-tosana/ChalkNotes)',
     },
     body: 'data=' + encodeURIComponent(query),
     signal: AbortSignal.timeout(5 * 60_000),

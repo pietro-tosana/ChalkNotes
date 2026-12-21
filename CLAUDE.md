@@ -40,7 +40,7 @@ These hold for every phase from now on.
 - **Phase 4, share without a server.** A shared beta travels as a link whose project JSON is
   compressed in the URL fragment (the fragment never reaches a server), without photos; opening
   it goes through `parseProject()`. The static crag catalog is already in (see Releases): JSON
-  tiles of OSM crags rebuilt weekly by GitHub Actions, keeping their ids so `meta.location.refs`
+  tiles of OSM crags rebuilt yearly by GitHub Actions, keeping their ids so `meta.location.refs`
   still match; OpenBeta joins it when it has an export of areas with ids. Android ships through
   Capacitor (Google Play, F-Droid) from the same web build.
 - **Phase 5, anonymous community.** No email, password or phone number. On first publish the
@@ -81,7 +81,7 @@ src/features/   home/, library/ (My projects + project sheets), explore/, profil
                 editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials)
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
-scripts/        build-catalog.ts (the weekly static crag catalog)
+scripts/        build-catalog.ts (the yearly static crag catalog)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
@@ -112,11 +112,16 @@ tests/e2e/      Playwright specs (mobile viewport)
    Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
    are tags that group projects (filters, Explore); `meta.sector` is free text.
 10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
-11. `BetaNode.match` (v8): a matched hold. Hands only: the other hand joins the same hold at move
-    `match` (always > `move`). The node is then in two moves of the sequence and in both hands'
-    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too.
-    There is no "same move" tool: every new node opens the next move, and hand and foot together
-    are set with the move stepper of the item sheet.
+11. `BetaNode.match` (v8): a matched hold. The other hand joins the same hold at move
+    `match` (always > `move`). On a foot (v16) it is a foot swap: the other foot takes the hold over
+    (`partnerOf`). The node is then in two moves of the sequence and in both limbs'
+    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too; turning a
+    hand into a foot or back drops it. There is no "same move" tool: a new node opens the next move,
+    unless it is clearly lower (one grid cell) than its limb's last stop: then it was forgotten and is
+    inserted at the move of its height (`moveForNode`, between that limb's stops; `insertMove` shifts
+    the rest). A new marker takes the move of its height the same way (`moveForMarker`: after the
+    last move while it is within where the climber is now, else the last move before the hands pass
+    it). Hand and foot together are set with the move stepper of the item sheet.
 12. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
     ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
     in grid cells from the bottom, so extending the sheet keeps them), never stored.
@@ -169,6 +174,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`min-h-11 min-w-11`, Apple's minimum): smaller visuals get a padded touch area.
 - Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
 - No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
+- The item sheet (a hold or a marker) saves every choice as it is made; its footer is a wide "Done"
+  (primary) that closes it, with a smaller Delete beside it.
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
   Per-project actions (diary, edit details, change preview, share image, export backup, duplicate,
   delete) live in the ⋯ menu
@@ -217,7 +224,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square, smaller than the hands. A node with a hold type is drawn as its hold symbol
   (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
-  shape moves to its move-number tag. A 'generic' node is the plain circle or square. Feet use their own
+  shape moves to its move-number tag. A 'generic' node is the plain circle or square. A foot swap is
+  split like a matched hold, and its tag is two outlined squares, each foot's move in its own. Feet use their own
   simpler, smaller set (`FOOT_GLYPHS`: dots and short lines). Sidepull and gaston are one symbol
   (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
   the left, and its tag is a pill with each hand's move in that hand's colour.
@@ -313,8 +321,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
 - The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
-  rebuilt by the same workflow when the `crag-catalog` artifact (kept 90 days) is a week old, and
-  reused from it otherwise. The public Overpass servers are often busy: the daily schedule and a
+  rebuilt by the same workflow when the kept one is a year old (`CATALOG_MAX_AGE_DAYS`, its `built`
+  date; crags change slowly), or by a manual run with "rebuild_catalog", and reused otherwise. It is
+  kept as the `crag-catalog.zip` asset of the `crag-catalog` pre-release (the workflow has
+  `contents: write` for that alone): artifacts of a public repository expire after 90 days. The public Overpass servers are often busy: the daily schedule and a
   manual run keep trying for up to 4 h (`CATALOG_BUDGET_MIN`), a push for 10 min; the build also
   tries VK Maps' public instance (build only, never the app). Each cell is saved as it arrives
   (`CATALOG_CELLS_DIR`, the `crag-catalog-cells` artifact) and reused for a week, so a run that

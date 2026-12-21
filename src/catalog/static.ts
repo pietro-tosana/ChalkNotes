@@ -4,7 +4,7 @@ import { distanceM, fold } from './geo';
 import type { CatalogPlace, LatLon } from './types';
 
 /**
- * Our static crag catalog: every named crag and area of OpenStreetMap, rebuilt every week by
+ * Our static crag catalog: every named crag and area of OpenStreetMap, rebuilt once a year by
  * GitHub Actions (`scripts/build-catalog.ts`) and served with the app as plain JSON files:
  *
  *   catalog/index.json         format, build date, the list of tiles
