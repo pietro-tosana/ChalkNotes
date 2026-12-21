@@ -6,7 +6,6 @@ import type { Strings } from './en';
 /** French UI strings (same shape as en.ts). */
 export const fr: Strings = {
   appName: 'ChalkNotes',
-  tagline: 'Ton carnet de méthodes',
   tabs: {
     label: 'Sections',
     home: 'Accueil',
@@ -25,7 +24,6 @@ export const fr: Strings = {
     importHint: 'Une sauvegarde .json de ChalkNotes',
     more: (name: string) => `Plus d’actions pour ${name}`,
     updated: 'Modifié',
-    build: 'Version',
     broken: (n: number) => (n === 1 ? '1 projet illisible : vérifie tes sauvegardes.' : `${n} projets illisibles : vérifie tes sauvegardes.`),
     search: 'Chercher une voie, un site',
     filterAll: 'Tous',
@@ -56,7 +54,6 @@ export const fr: Strings = {
   home: {
     hello: 'Salut',
     helloName: (name: string) => `Salut ${name}`,
-    subtitle: 'Ton carnet de méthodes',
     continue: 'Reprendre',
     open: 'Ouvrir',
     recent: 'Dernières séances',
@@ -65,7 +62,6 @@ export const fr: Strings = {
     days: 'Jours',
     attempts: 'Essais',
     sends: 'Enchaînés',
-    seeAll: 'Tous les projets',
     session: (n: number, last: string) => `${n === 1 ? '1 essai' : `${n} essais`} · ${last}`,
   },
   explore: {
@@ -170,9 +166,6 @@ export const fr: Strings = {
     sectorPlaceholder: 'ex. Face de la Cascade',
     create: 'Créer et ouvrir',
     save: 'Enregistrer',
-    cancel: 'Annuler',
-    delete: 'Supprimer le projet',
-    confirmDelete: 'Touche encore pour supprimer',
     nameRequired: 'Le nom est obligatoire.',
   },
   place: {
@@ -382,7 +375,6 @@ export const fr: Strings = {
     download: 'Télécharger',
     prepareError: 'Impossible de préparer le fichier.',
     import: 'Importer un fichier',
-    importing: 'Import…',
     imported: (name: string) => `Importé : ${name}`,
     photoMissing: 'La photo n’était pas dans le fichier : le projet utilise le croquis.',
     mediaMissing: 'Des notes vocales ou la photo de couverture n’étaient pas dans le fichier : elles ont été laissées de côté.',
@@ -452,12 +444,9 @@ export const fr: Strings = {
     fellAt: (move: number) => `chute au mouvement ${move}`,
     fell: 'chute',
     attempts: 'Essais',
-    inSessions: (n: number) => (n === 1 ? 'en 1 séance' : `en ${n} séances`),
     highPoint: 'Point le plus haut',
     crux: 'Pas-clé',
-    falls: (n: number) => (n === 1 ? '1 chute' : `${n} chutes`),
     sentOn: { boulder: 'Top', lead: 'Enchaîné' } satisfies Record<ClimbStyle, string>,
-    notYet: 'pas encore',
     moveN: (n: number) => `mouvement ${n}`,
     reasonsLine: 'Causes',
     deleteAttempt: 'Supprimer l’essai',
@@ -515,7 +504,6 @@ export const fr: Strings = {
     pages: 'Tes journées',
     empty: 'Le carnet est vide. Note tes essais à la falaise ou écris la note du jour.',
     notFound: 'Projet introuvable.',
-    saved: 'Enregistré',
   },
   pwa: {
     offlineReady: 'Prête pour une utilisation hors ligne.',

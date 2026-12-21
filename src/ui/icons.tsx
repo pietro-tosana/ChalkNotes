@@ -130,11 +130,6 @@ export const BookIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11M9 8h6" />
   </svg>
 );
-export const ListIcon = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...base(p)}>
-    <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" strokeWidth={2.5} />
-  </svg>
-);
 export const HomeIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5h3v5H18V9.5" />
@@ -201,11 +196,6 @@ export const SlidersIcon = (p: SVGProps<SVGSVGElement>) => (
 export const LayersIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />
-  </svg>
-);
-export const FlagIcon = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...base(p)}>
-    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
   </svg>
 );
 export const EyeIcon = (p: SVGProps<SVGSVGElement>) => (

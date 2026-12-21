@@ -6,7 +6,6 @@ import type { Strings } from './en';
 /** Italian UI strings (same shape as en.ts). */
 export const it: Strings = {
   appName: 'ChalkNotes',
-  tagline: 'Il tuo quaderno del beta',
   tabs: {
     label: 'Sezioni',
     home: 'Home',
@@ -25,7 +24,6 @@ export const it: Strings = {
     importHint: 'Un backup .json di ChalkNotes',
     more: (name: string) => `Altre azioni per ${name}`,
     updated: 'Modificato',
-    build: 'Versione',
     broken: (n: number) => (n === 1 ? '1 progetto non leggibile: controlla i backup.' : `${n} progetti non leggibili: controlla i backup.`),
     search: 'Cerca via o falesia',
     filterAll: 'Tutti',
@@ -56,7 +54,6 @@ export const it: Strings = {
   home: {
     hello: 'Ciao',
     helloName: (name: string) => `Ciao ${name}`,
-    subtitle: 'Il tuo quaderno del beta',
     continue: 'Continua',
     open: 'Apri',
     recent: 'Ultime sessioni',
@@ -65,7 +62,6 @@ export const it: Strings = {
     days: 'Giorni',
     attempts: 'Tentativi',
     sends: 'Chiusi',
-    seeAll: 'Tutti i progetti',
     session: (n: number, last: string) => `${n === 1 ? '1 tentativo' : `${n} tentativi`} · ${last}`,
   },
   explore: {
@@ -170,9 +166,6 @@ export const it: Strings = {
     sectorPlaceholder: 'es. Parete destra',
     create: 'Crea e apri',
     save: 'Salva',
-    cancel: 'Annulla',
-    delete: 'Elimina progetto',
-    confirmDelete: 'Tocca di nuovo per eliminare',
     nameRequired: 'Il nome è obbligatorio.',
   },
   place: {
@@ -382,7 +375,6 @@ export const it: Strings = {
     download: 'Scarica',
     prepareError: 'Non riesco a preparare il file.',
     import: 'Importa da file',
-    importing: 'Importo…',
     imported: (name: string) => `Importato: ${name}`,
     photoMissing: 'La foto non era nel file: il progetto usa il blueprint.',
     mediaMissing: 'Alcune note vocali o la foto di copertina non erano nel file: sono state tralasciate.',
@@ -452,12 +444,9 @@ export const it: Strings = {
     fellAt: (move: number) => `caduto sulla mossa ${move}`,
     fell: 'caduto',
     attempts: 'Tentativi',
-    inSessions: (n: number) => (n === 1 ? 'in 1 sessione' : `in ${n} sessioni`),
     highPoint: 'Punto più alto',
     crux: 'Mossa critica',
-    falls: (n: number) => (n === 1 ? '1 caduta' : `${n} cadute`),
     sentOn: { boulder: 'Top', lead: 'In catena' } satisfies Record<ClimbStyle, string>,
-    notYet: 'non ancora',
     moveN: (n: number) => `mossa ${n}`,
     reasonsLine: 'Motivi',
     deleteAttempt: 'Elimina tentativo',
@@ -515,7 +504,6 @@ export const it: Strings = {
     pages: 'Le tue giornate',
     empty: 'Il diario è vuoto. Registra i tentativi in falesia oppure scrivi la nota di oggi.',
     notFound: 'Progetto non trovato.',
-    saved: 'Salvato',
   },
   pwa: {
     offlineReady: 'Pronta per l’uso offline.',

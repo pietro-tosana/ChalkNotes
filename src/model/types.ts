@@ -64,7 +64,7 @@ export type ProjectCover = { kind: 'photo'; imageId: ID; width: number; height: 
 /**
  * Crag catalogs a record can come from. 'osm': OpenStreetMap climbing data (ODbL), id like
  * "node/123", "way/45", "relation/678". 'openbeta': OpenBeta (CC0), id = its uuid.
- * [M6] 'chalknotes': our shared catalog (imported records and user additions). Its records keep
+ * [Phase 5] 'chalknotes': our shared catalog (imported records and user additions). Its records keep
  * the OSM/OpenBeta ids they were imported from, so the refs stored today map onto it.
  */
 export type CatalogSource = 'osm' | 'openbeta';

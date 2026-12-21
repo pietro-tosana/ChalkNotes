@@ -11,7 +11,8 @@ agreed for the code. Read both before changing anything.
 - Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
   crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
   is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
-  `ASSETS.md`; the donation page and the registered name come next. Phase 4 shares
+  `ASSETS.md`, and Beta 4 brought the real crag map; the donation page (Open Collective), the
+  registered name and the public launch come next (README › Next steps). Phase 4 shares
   without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
 - Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
   no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
@@ -82,7 +83,7 @@ src/features/   home/, library/ (My projects + project sheets), explore/, profil
                 news/ (the once-per-release "What's new")
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
-scripts/        build-catalog.ts (the yearly static crag catalog)
+scripts/        build-catalog.ts (the yearly static crag catalog), gen-icons.mjs (`npm run icons`)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)

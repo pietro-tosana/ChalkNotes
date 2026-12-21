@@ -6,7 +6,6 @@ import type { Strings } from './en';
 /** Spanish UI strings (same shape as en.ts). */
 export const es: Strings = {
   appName: 'ChalkNotes',
-  tagline: 'Tu cuaderno de betas',
   tabs: {
     label: 'Secciones',
     home: 'Inicio',
@@ -25,7 +24,6 @@ export const es: Strings = {
     importHint: 'Una copia .json de ChalkNotes',
     more: (name: string) => `Más acciones para ${name}`,
     updated: 'Modificado',
-    build: 'Versión',
     broken: (n: number) => (n === 1 ? '1 proyecto no se puede leer: revisa tus copias.' : `${n} proyectos no se pueden leer: revisa tus copias.`),
     search: 'Buscar vía o sector',
     filterAll: 'Todos',
@@ -56,7 +54,6 @@ export const es: Strings = {
   home: {
     hello: 'Hola',
     helloName: (name: string) => `Hola, ${name}`,
-    subtitle: 'Tu cuaderno de betas',
     continue: 'Continuar',
     open: 'Abrir',
     recent: 'Últimas sesiones',
@@ -65,7 +62,6 @@ export const es: Strings = {
     days: 'Días',
     attempts: 'Pegues',
     sends: 'Encadenes',
-    seeAll: 'Todos los proyectos',
     session: (n: number, last: string) => `${n === 1 ? '1 pegue' : `${n} pegues`} · ${last}`,
   },
   explore: {
@@ -170,9 +166,6 @@ export const es: Strings = {
     sectorPlaceholder: 'p. ej. Pared derecha',
     create: 'Crear y abrir',
     save: 'Guardar',
-    cancel: 'Cancelar',
-    delete: 'Eliminar proyecto',
-    confirmDelete: 'Toca otra vez para eliminar',
     nameRequired: 'El nombre es obligatorio.',
   },
   place: {
@@ -382,7 +375,6 @@ export const es: Strings = {
     download: 'Descargar',
     prepareError: 'No se puede preparar el archivo.',
     import: 'Importar archivo',
-    importing: 'Importando…',
     imported: (name: string) => `Importado: ${name}`,
     photoMissing: 'La foto no estaba en el archivo: el proyecto usa el croquis.',
     mediaMissing: 'Algunas notas de voz o la foto de portada no estaban en el archivo: se han dejado fuera.',
@@ -452,12 +444,9 @@ export const es: Strings = {
     fellAt: (move: number) => `caída en el movimiento ${move}`,
     fell: 'caída',
     attempts: 'Pegues',
-    inSessions: (n: number) => (n === 1 ? 'en 1 sesión' : `en ${n} sesiones`),
     highPoint: 'Punto más alto',
     crux: 'Paso clave',
-    falls: (n: number) => (n === 1 ? '1 caída' : `${n} caídas`),
     sentOn: { boulder: 'Top', lead: 'Encadenada' } satisfies Record<ClimbStyle, string>,
-    notYet: 'todavía no',
     moveN: (n: number) => `movimiento ${n}`,
     reasonsLine: 'Motivos',
     deleteAttempt: 'Eliminar pegue',
@@ -515,7 +504,6 @@ export const es: Strings = {
     pages: 'Tus jornadas',
     empty: 'El diario está vacío. Apunta tus pegues en la escuela o escribe la nota de hoy.',
     notFound: 'Proyecto no encontrado.',
-    saved: 'Guardado',
   },
   pwa: {
     offlineReady: 'Lista para usarse sin conexión.',

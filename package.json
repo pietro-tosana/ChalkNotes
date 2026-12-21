@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

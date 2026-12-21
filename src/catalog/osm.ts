@@ -14,7 +14,8 @@ import type { CatalogPlace, LatLon } from './types';
 /**
  * Public Overpass servers, tried in order. They are shared volunteer servers meant for light use
  * (a few dozen queries a day per app): fine for a personal notebook, not as the backend of a
- * public app. [M6] our catalog is built from OSM extracts on our own server instead.
+ * public app. Crag names and nearby crags come from our static catalog first (static.ts), so
+ * Overpass is left for routes and for when that catalog is missing.
  */
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',

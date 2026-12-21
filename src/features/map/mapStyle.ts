@@ -15,9 +15,6 @@ export const OPENFREEMAP_GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstac
 export const NATURAL_EARTH_RELIEF = 'https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png';
 export const TERRAIN_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
-/** Every host the map reads from: the service worker caches these (vite.config.ts). */
-export const MAP_HOSTS = ['tiles.openfreemap.org', 's3.amazonaws.com'] as const;
-
 const OSM_ATTRIBUTION =
   '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> ' +
