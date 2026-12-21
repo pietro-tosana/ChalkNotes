@@ -589,6 +589,30 @@ export const it: Strings = {
       pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi, che puoi spostare a un altro giorno.' },
     },
   },
+  news: {
+    title: 'Novità della Beta 4',
+    thanks: 'Grazie di cuore per i feedback: quasi tutto quello che è cambiato nasce dai vostri messaggi.',
+    map: {
+      title: 'Una vera mappa delle tue falesie',
+      text: 'Esplora si apre su una vera mappa con il rilievo, di giorno e di notte. Le tue falesie sono puntine, e quello che hai già visto resta lì anche offline.',
+    },
+    where: {
+      title: 'Trova la falesia sulla mappa',
+      text: 'In Dove › Sulla mappa, circa 25.000 falesie di OpenStreetMap sono punti verdi: tocca la tua. Manca? Metti la croce sopra e tocca Metti qui.',
+    },
+    editor: {
+      title: 'Disegnare è più facile',
+      text: 'Una presa aggiunta più in basso prende il movimento della sua altezza. Nuovi: Cambio piede, e un bel tasto Fatto per chiudere la scheda della presa.',
+    },
+    share: {
+      title: 'Mandami i tuoi progetti',
+      text: 'Mi piacerebbe tanto vedere come usi ChalkNotes. Sulla scheda di un progetto tocca ⋯ › Esporta backup e mandami il file (con foto e note vocali).',
+    },
+    write: 'Scrivi a Pietro',
+    mailSubject: 'I miei progetti ChalkNotes',
+    signature: 'Pietro',
+    close: 'Si scala!',
+  },
   help: {
     title: 'Aiuto',
     tours: 'Rivedi i tutorial',

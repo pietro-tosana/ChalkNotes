@@ -78,7 +78,8 @@ src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
-                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials)
+                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials),
+                news/ (the once-per-release "What's new")
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
 scripts/        build-catalog.ts (the yearly static crag catalog)
@@ -267,6 +268,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   state in localStorage (`chalknotes:onboarding`, `src/store/onboarding.ts`), never in a project;
   Profile › Help shows the tours again. E2E specs start as a returning user
   (`tests/e2e/returning-user.json`); `first-run.spec.ts` starts from nothing.
+- "What's new" (`src/features/news/WhatsNew.tsx`, strings under `news`): a sheet shown once per
+  release on a device that knew an earlier one, after the tour of the screen, never on a new
+  device. `LATEST_NEWS` in `onboarding.ts` names it and `news` in `chalknotes:onboarding` keeps the
+  last one closed. A new release's news = new text + a new id (also in `returning-user.json`).
 
 ## Canvas gesture rules
 

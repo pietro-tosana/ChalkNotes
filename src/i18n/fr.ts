@@ -589,6 +589,30 @@ export const fr: Strings = {
       pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais, que tu peux déplacer à un autre jour.' },
     },
   },
+  news: {
+    title: 'Quoi de neuf dans la Bêta 4',
+    thanks: 'Merci pour chacun de tes messages : presque tout ce qui a changé vient de tes retours.',
+    map: {
+      title: 'Une vraie carte de tes sites',
+      text: 'Explorer s’ouvre sur une vraie carte avec le relief, de jour comme de nuit. Tes sites sont des épingles, et ce que tu as vu reste là hors ligne.',
+    },
+    where: {
+      title: 'Trouve le site sur la carte',
+      text: 'Dans Où › Sur la carte, environ 25 000 sites d’OpenStreetMap sont des points verts : touche le tien. Il manque ? Mets la croix dessus et touche Placer ici.',
+    },
+    editor: {
+      title: 'Dessiner plus facilement',
+      text: 'Une prise ajoutée plus bas prend le mouvement de sa hauteur. Nouveau : Changement de pied, et un large Valider pour fermer la fiche de la prise.',
+    },
+    share: {
+      title: 'Envoie-moi tes projets',
+      text: 'J’aimerais beaucoup voir comment tu utilises ChalkNotes. Sur la carte d’un projet, touche ⋯ › Exporter la sauvegarde et envoie-moi le fichier (photos et notes vocales comprises).',
+    },
+    write: 'Écrire à Pietro',
+    mailSubject: 'Mes projets ChalkNotes',
+    signature: 'Pietro',
+    close: 'Allez, on grimpe',
+  },
   help: {
     title: 'Aide',
     tours: 'Revoir les tutoriels',
