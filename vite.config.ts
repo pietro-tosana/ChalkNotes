@@ -95,7 +95,7 @@ export default defineConfig({
             },
           },
           {
-            // Our crag catalog (rebuilt weekly): shown at once from the cache, refreshed behind.
+            // Our crag catalog (rebuilt yearly): shown at once from the cache, refreshed behind.
             urlPattern: ({ url }) => url.pathname.includes('/catalog/') && url.pathname.endsWith('.json'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'crag-catalog', expiration: { maxEntries: 600, purgeOnQuotaError: true } },

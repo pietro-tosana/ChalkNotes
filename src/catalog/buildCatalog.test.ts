@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { backoffMs, BUILD_ENDPOINTS, cellFile, CELL_MAX_AGE_MS, freshCell, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
 import { OVERPASS_ENDPOINTS } from './osm';
 
-describe('weekly catalog build', () => {
+describe('yearly catalog build', () => {
   it('covers the world once, in cells the public servers accept', () => {
     expect(REGIONS).toHaveLength(32);
     const area = REGIONS.reduce((sum, [w, s, e, n]) => sum + (e - w) * (n - s), 0);

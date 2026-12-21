@@ -46,8 +46,6 @@ export function ProgressBar({ ratio, className = '' }: { ratio: number; classNam
   );
 }
 
-export { Thumb } from './Cover';
-
 export function MoreButton({ project }: { project: Project }) {
   const openSheet = useLibraryUi((s) => s.openSheet);
   return (

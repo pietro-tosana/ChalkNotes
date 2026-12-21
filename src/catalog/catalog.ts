@@ -11,7 +11,7 @@ export { distanceM };
 /**
  * Search crags, sectors and routes in the open catalogs (OpenStreetMap, OpenBeta) and turn a
  * picked result into project fields. Straight from the app to the public APIs, no backend:
- * [M6] the same calls move behind our shared catalog, and `meta.location` refs map onto it.
+ * [Phase 5] the same calls move behind our shared catalog, and `meta.location` refs map onto it.
  */
 
 export const NEAR_RADIUS_M = 15_000;

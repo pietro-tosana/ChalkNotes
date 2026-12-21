@@ -9,7 +9,6 @@ import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, Place
  */
 export const en = {
   appName: 'ChalkNotes',
-  tagline: 'Your beta notebook',
   tabs: {
     label: 'Sections',
     home: 'Home',
@@ -28,7 +27,6 @@ export const en = {
     importHint: 'A ChalkNotes .json backup',
     more: (name: string) => `More actions for ${name}`,
     updated: 'Updated',
-    build: 'Version',
     broken: (n: number) => (n === 1 ? '1 project could not be read: check your backups.' : `${n} projects could not be read: check your backups.`),
     search: 'Search routes and crags',
     filterAll: 'All',
@@ -59,7 +57,6 @@ export const en = {
   home: {
     hello: 'Hi',
     helloName: (name: string) => `Hi ${name}`,
-    subtitle: 'Your beta notebook',
     continue: 'Continue',
     open: 'Open',
     recent: 'Recent sessions',
@@ -68,7 +65,6 @@ export const en = {
     days: 'Days',
     attempts: 'Attempts',
     sends: 'Sends',
-    seeAll: 'All projects',
     session: (n: number, last: string) => `${n === 1 ? '1 attempt' : `${n} attempts`} · ${last}`,
   },
   explore: {
@@ -173,9 +169,6 @@ export const en = {
     sectorPlaceholder: 'e.g. Right wall',
     create: 'Create and open',
     save: 'Save',
-    cancel: 'Cancel',
-    delete: 'Delete project',
-    confirmDelete: 'Tap again to delete',
     nameRequired: 'A name is required.',
   },
   place: {
@@ -385,7 +378,6 @@ export const en = {
     download: 'Download',
     prepareError: 'Can’t prepare the file.',
     import: 'Import from file',
-    importing: 'Importing…',
     imported: (name: string) => `Imported: ${name}`,
     photoMissing: 'The photo was not in the file: the project uses the blueprint.',
     mediaMissing: 'Some voice notes or the cover photo were not in the file: they were left out.',
@@ -455,12 +447,9 @@ export const en = {
     fellAt: (move: number) => `fell on move ${move}`,
     fell: 'fell',
     attempts: 'Attempts',
-    inSessions: (n: number) => (n === 1 ? 'in 1 session' : `in ${n} sessions`),
     highPoint: 'High point',
     crux: 'Crux move',
-    falls: (n: number) => (n === 1 ? '1 fall' : `${n} falls`),
     sentOn: { boulder: 'Topped', lead: 'Sent' } satisfies Record<ClimbStyle, string>,
-    notYet: 'not yet',
     moveN: (n: number) => `move ${n}`,
     reasonsLine: 'Reasons',
     deleteAttempt: 'Delete attempt',
@@ -518,7 +507,6 @@ export const en = {
     pages: 'Your days',
     empty: 'The diary is empty. Log your attempts at the crag or write today’s note.',
     notFound: 'Project not found.',
-    saved: 'Saved',
   },
   pwa: {
     offlineReady: 'Ready to work offline.',
