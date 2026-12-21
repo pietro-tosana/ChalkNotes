@@ -592,6 +592,30 @@ export const en = {
       pages: { title: 'Your days', text: 'One page per day: a note, voice notes and the attempts, which you can move to another day.' },
     },
   },
+  news: {
+    title: 'What’s new in Beta 4',
+    thanks: 'Thank you for every message you sent: most of what changed comes from your feedback.',
+    map: {
+      title: 'A real map of your crags',
+      text: 'Explore opens on a real map with relief, by day and by night. Your crags are pins, and what you have seen stays there offline.',
+    },
+    where: {
+      title: 'Find the crag on the map',
+      text: 'In Where › On the map, about 25,000 crags of OpenStreetMap are green dots: tap yours. Missing? Put the cross on it and tap Place here.',
+    },
+    editor: {
+      title: 'Easier drawing',
+      text: 'A hold added lower down takes the move of its height. New: Foot swap, and a wide Done to close the hold sheet.',
+    },
+    share: {
+      title: 'Send me your projects',
+      text: 'I would love to see how you use ChalkNotes. On a project card tap ⋯ › Export backup and send me the file (photos and voice notes included).',
+    },
+    write: 'Write to Pietro',
+    mailSubject: 'My ChalkNotes projects',
+    signature: 'Pietro',
+    close: 'Let’s climb',
+  },
   help: {
     title: 'Help',
     tours: 'Show the tutorials again',

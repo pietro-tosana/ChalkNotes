@@ -589,6 +589,30 @@ export const es: Strings = {
       pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues, que puedes mover a otro día.' },
     },
   },
+  news: {
+    title: 'Novedades de la Beta 4',
+    thanks: 'Gracias por cada mensaje que me enviaste: casi todo lo que ha cambiado viene de tus comentarios.',
+    map: {
+      title: 'Un mapa de verdad de tus escuelas',
+      text: 'Explorar se abre con un mapa de verdad con relieve, de día y de noche. Tus escuelas son pines, y lo que ya has visto sigue ahí sin conexión.',
+    },
+    where: {
+      title: 'Encuentra la escuela en el mapa',
+      text: 'En Dónde › En el mapa, unas 25.000 escuelas de OpenStreetMap son puntos verdes: toca la tuya. ¿Falta? Pon la cruz encima y toca Poner aquí.',
+    },
+    editor: {
+      title: 'Dibujar es más fácil',
+      text: 'Una presa añadida más abajo toma el movimiento de su altura. Nuevo: Cambio de pie, y un Listo bien ancho para cerrar la ficha de la presa.',
+    },
+    share: {
+      title: 'Envíame tus proyectos',
+      text: 'Me encantaría ver cómo usas ChalkNotes. En la tarjeta de un proyecto toca ⋯ › Exportar copia y envíame el archivo (con fotos y notas de voz).',
+    },
+    write: 'Escribir a Pietro',
+    mailSubject: 'Mis proyectos de ChalkNotes',
+    signature: 'Pietro',
+    close: '¡A escalar!',
+  },
   help: {
     title: 'Ayuda',
     tours: 'Ver de nuevo los tutoriales',
