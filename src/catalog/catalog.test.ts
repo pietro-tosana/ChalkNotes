@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
 import { childrenOf, dedupe, deviceLocation, distanceM, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';

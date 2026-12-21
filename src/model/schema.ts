@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { z } from 'zod';
 import { FILE_FORMAT, LIMB_PALETTE, ROCK_KINDS, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
 
@@ -32,7 +33,7 @@ export const projectMetaSchema = z.object({
       ),
       lat: z.number().min(-90).max(90).optional(),
       lon: z.number().min(-180).max(180).optional(),
-      coordsFrom: z.enum(['catalog', 'device']).optional(),
+      coordsFrom: z.enum(['catalog', 'device', 'map']).optional(),
     })
     .optional(),
   cover: z

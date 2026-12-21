@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -7,6 +8,13 @@ import { useSyncExternalStore } from 'react';
  * part of a project or of the export.
  */
 export const TOURS = ['home', 'projects', 'explore', 'profile', 'editor', 'journal'] as const;
+
+/**
+ * The current "What's new" message (`features/news/WhatsNew.tsx`, text under `news` in i18n).
+ * Climbers who used an earlier release see it once; to announce a new release, change its text and
+ * this id (and the id in tests/e2e/returning-user.json, so the specs do not meet it).
+ */
+export const LATEST_NEWS = 'beta-4';
 export type TourName = (typeof TOURS)[number];
 
 export interface Onboarding {
@@ -19,6 +27,8 @@ export interface Onboarding {
   offered?: string[];
   /** Tours finished or skipped. */
   seen: TourName[];
+  /** The last "What's new" closed on this device (`LATEST_NEWS`); missing = none. */
+  news?: string;
 }
 
 const STORAGE_KEY = 'chalknotes:onboarding';
@@ -30,13 +40,21 @@ export function sanitizeOnboarding(raw: unknown): Onboarding {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const seen = Array.isArray(r.seen) ? [...new Set(r.seen.filter(isTour))] : [];
   const offered = Array.isArray(r.offered) ? [...new Set(r.offered.filter((k): k is string => typeof k === 'string'))] : undefined;
-  return { samples: r.samples === true, seen, ...(offered ? { offered } : {}) };
+  const news = typeof r.news === 'string' ? r.news : undefined;
+  return { samples: r.samples === true, seen, ...(offered ? { offered } : {}), ...(news ? { news } : {}) };
+}
+
+/**
+ * The stored value, or what a new device starts from: the tours, which already show everything,
+ * and no "What's new" (it is for climbers who knew an earlier release).
+ */
+export function fromStorage(stored: string | null): Onboarding {
+  return stored ? sanitizeOnboarding(JSON.parse(stored)) : { ...EMPTY, news: LATEST_NEWS };
 }
 
 function readStored(): Onboarding {
   try {
-    const v = globalThis.localStorage?.getItem(STORAGE_KEY);
-    return sanitizeOnboarding(v ? JSON.parse(v) : null);
+    return fromStorage(globalThis.localStorage?.getItem(STORAGE_KEY) ?? null);
   } catch {
     return EMPTY;
   }
@@ -77,12 +95,19 @@ export function markSamplesOffered(keys: readonly string[]): void {
   write({ ...current, samples: true, offered });
 }
 
+/** Whether this device still has to show the current "What's new". */
+export const newsPending = (state: Onboarding = current) => state.news !== LATEST_NEWS;
+
+export function markNewsSeen(): void {
+  if (newsPending()) write({ ...current, news: LATEST_NEWS });
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-/** Re-renders the caller when a tour is seen or the tours are reset. */
+/** Re-renders the caller when a tour or the news is seen, or the tours are reset. */
 export function useOnboarding(): Onboarding {
   return useSyncExternalStore(subscribe, getOnboarding, getOnboarding);
 }

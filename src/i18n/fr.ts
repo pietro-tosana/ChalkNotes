@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -84,6 +85,14 @@ export const fr: Strings = {
     mapMine: 'Tes projets',
     mapFriends: 'Amis (avec les comptes, bientôt)',
     mapUnplaced: (n: number) => (n === 1 ? '1 projet n\'a pas encore de position : relie-le dans Modifier les détails › Où.' : `${n} projets n'ont pas encore de position : relie-les dans Modifier les détails › Où.`),
+  },
+  map: {
+    loading: 'Chargement de la carte…',
+    myPosition: 'Aller à ma position',
+    showAll: 'Voir toutes mes falaises',
+    expand: 'Carte en plein écran',
+    close: 'Fermer la carte en plein écran',
+    sketch: 'Carte simplifiée : la vraie carte a besoin du réseau la première fois.',
   },
   settings: {
     darkMode: 'Mode sombre',
@@ -201,6 +210,20 @@ export const fr: Strings = {
     offline: 'Pas de connexion : écris le lieu dans les champs ci-dessous.',
     geoDenied: 'La localisation est désactivée pour cette app : autorise-la dans les réglages, ou cherche par nom.',
     geoFailed: 'Impossible de trouver ta position.',
+    onMap: 'Sur la carte',
+    mapHint: 'Déplace la carte jusqu\'à ce que la croix soit sur la falaise, puis touche Placer ici. Les points verts sont des falaises déjà cartographiées : touches-en une pour l\'ouvrir.',
+    placeHere: 'Placer ici',
+    isIt: (name: string) => `C'est ${name} ?`,
+    isItHint: 'Une falaise cartographiée est juste sous la croix.',
+    yesUse: (name: string) => `Oui, utiliser ${name}`,
+    noPin: 'Non, garder mon repère',
+    pinned: 'Placée sur la carte',
+    satellite: 'Vue satellite',
+    notListed: 'La falaise n\'est pas sur la carte ?',
+    addOnOpenClimbing: 'L\'ajouter sur OpenClimbing',
+    zoomForCrags: 'Zoome pour voir les falaises cartographiées.',
+    cragsLoading: 'Recherche des falaises ici…',
+    searchHere: 'Chercher dans cette zone',
     attribution: 'Données © contributeurs OpenStreetMap (ODbL) et OpenBeta (CC0).',
   },
   style: {
@@ -290,6 +313,10 @@ export const fr: Strings = {
     matchHint: 'L’autre main la prend aussi, un mouvement plus tard.',
     matchMove: 'Mouvement de l’autre main',
     movesShort: (a: number, b: number) => `mvts ${a}+${b}`,
+    footSwap: 'Changement de pied',
+    footSwapHint: 'L’autre pied prend sa place, un mouvement plus tard.',
+    footSwapMove: 'Mouvement de l’autre pied',
+    done: 'Valider',
     hold: 'Type de prise',
     limb: 'Membre',
     note: 'Note',
@@ -537,7 +564,7 @@ export const fr: Strings = {
       more: { title: 'Plus d’actions', text: 'Carnet, modifier, aperçu, partager une image, sauvegarde, dupliquer et supprimer.' },
     },
     explore: {
-      map: { title: 'Tes falaises sur une carte', text: 'Une épingle par falaise avec son nombre de projets. Touche-la pour les voir.' },
+      map: { title: 'Tes falaises sur une carte', text: 'Une vraie carte : écarte deux doigts pour zoomer jusqu’à la vallée. Une épingle par falaise avec son nombre de projets ; touche-la pour les voir.' },
       places: { title: 'Par lieu', text: 'Tes projets regroupés par zone et falaise.' },
       community: { title: 'Bientôt', text: 'Les méthodes des autres grimpeurs sur la même ligne arriveront avec les comptes et la synchronisation.' },
     },
@@ -561,6 +588,30 @@ export const fr: Strings = {
       log: { title: 'Noter un essai', text: 'Ouvre le mur : touche Chute, Top ! ou Enchaîné !, puis la prise d’où tu es tombé.' },
       pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais, que tu peux déplacer à un autre jour.' },
     },
+  },
+  news: {
+    title: 'Quoi de neuf dans la Bêta 4',
+    thanks: 'Merci pour chacun de tes messages : presque tout ce qui a changé vient de tes retours.',
+    map: {
+      title: 'Une vraie carte de tes sites',
+      text: 'Explorer s’ouvre sur une vraie carte avec le relief, de jour comme de nuit. Tes sites sont des épingles, et ce que tu as vu reste là hors ligne.',
+    },
+    where: {
+      title: 'Trouve le site sur la carte',
+      text: 'Dans Où › Sur la carte, environ 25 000 sites d’OpenStreetMap sont des points verts : touche le tien. Il manque ? Mets la croix dessus et touche Placer ici.',
+    },
+    editor: {
+      title: 'Dessiner plus facilement',
+      text: 'Une prise ajoutée plus bas prend le mouvement de sa hauteur. Nouveau : Changement de pied, et un large Valider pour fermer la fiche de la prise.',
+    },
+    share: {
+      title: 'Envoie-moi tes projets',
+      text: 'J’aimerais beaucoup voir comment tu utilises ChalkNotes. Sur la carte d’un projet, touche ⋯ › Exporter la sauvegarde et envoie-moi le fichier (photos et notes vocales comprises).',
+    },
+    write: 'Écrire à Pietro',
+    mailSubject: 'Mes projets ChalkNotes',
+    signature: 'Pietro',
+    close: 'Allez, on grimpe',
   },
   help: {
     title: 'Aide',

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef } from 'react';
 import { projects } from '../db/projects';
@@ -6,6 +7,7 @@ import { HomeScreen } from '../features/home/HomeScreen';
 import { LibrarySheets, NoticeToast } from '../features/library/LibrarySheets';
 import { ProjectsScreen } from '../features/library/ProjectsScreen';
 import { useThumbs } from '../features/library/useThumbs';
+import { WhatsNew } from '../features/news/WhatsNew';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { Tour } from '../features/tour/Tour';
 import { isExample } from '../model/samples';
@@ -43,6 +45,7 @@ export function TabsShell({ tab }: { tab: TabName }) {
       <TabBar active={tab} />
       <LibrarySheets list={list} />
       <Tour key={tab} name={tab} ready={!!data} context={{ examples: list.some(isExample) }} />
+      <WhatsNew tab={tab} ready={!!data} />
     </div>
   );
 }

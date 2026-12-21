@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -84,6 +85,14 @@ export const it: Strings = {
     mapMine: 'I tuoi progetti',
     mapFriends: 'Amici (con gli account, in arrivo)',
     mapUnplaced: (n: number) => (n === 1 ? '1 progetto non ha ancora una posizione: collegalo da Modifica dettagli › Dove.' : `${n} progetti non hanno ancora una posizione: collegali da Modifica dettagli › Dove.`),
+  },
+  map: {
+    loading: 'Carico la mappa…',
+    myPosition: 'Vai alla mia posizione',
+    showAll: 'Mostra tutte le mie falesie',
+    expand: 'Mappa a schermo intero',
+    close: 'Chiudi la mappa a schermo intero',
+    sketch: 'Mappa semplice: la mappa vera ha bisogno della rete la prima volta che si apre.',
   },
   settings: {
     darkMode: 'Tema scuro',
@@ -201,6 +210,20 @@ export const it: Strings = {
     offline: 'Nessuna connessione: scrivi il posto nei campi qui sotto.',
     geoDenied: 'La posizione è disattivata per questa app: attivala nelle impostazioni, o cerca per nome.',
     geoFailed: 'Non riesco a trovare la tua posizione.',
+    onMap: 'Sulla mappa',
+    mapHint: 'Sposta la mappa finché il mirino è sulla falesia, poi tocca Metti qui. I punti verdi sono falesie già mappate: toccane una per aprirla.',
+    placeHere: 'Metti qui',
+    isIt: (name: string) => `È ${name}?`,
+    isItHint: 'Sotto il mirino c\'è una falesia già mappata.',
+    yesUse: (name: string) => `Sì, usa ${name}`,
+    noPin: 'No, tieni il mio segnaposto',
+    pinned: 'Messa sulla mappa',
+    satellite: 'Vista satellite',
+    notListed: 'La falesia non è sulla mappa?',
+    addOnOpenClimbing: 'Aggiungila su OpenClimbing',
+    zoomForCrags: 'Avvicinati per vedere le falesie mappate.',
+    cragsLoading: 'Cerco le falesie qui…',
+    searchHere: 'Cerca in questa zona',
     attribution: 'Dati © contributori di OpenStreetMap (ODbL) e OpenBeta (CC0).',
   },
   style: {
@@ -290,6 +313,10 @@ export const it: Strings = {
     matchHint: 'La prende anche l’altra mano, in una mossa successiva.',
     matchMove: 'Mossa dell’altra mano',
     movesShort: (a: number, b: number) => `mosse ${a}+${b}`,
+    footSwap: 'Cambio piede',
+    footSwapHint: 'L’altro piede prende il suo posto, in una mossa successiva.',
+    footSwapMove: 'Mossa dell’altro piede',
+    done: 'Fatto',
     hold: 'Tipo di presa',
     limb: 'Arto',
     note: 'Nota',
@@ -537,7 +564,7 @@ export const it: Strings = {
       more: { title: 'Altre azioni', text: 'Diario, modifica dati, anteprima, condividi immagine, backup, duplica ed elimina.' },
     },
     explore: {
-      map: { title: 'Le tue falesie sulla mappa', text: 'Un segnaposto per falesia con il numero di progetti. Toccalo per vederli.' },
+      map: { title: 'Le tue falesie sulla mappa', text: 'Una mappa vera: allarga con due dita fino alla valle. Un segnaposto per falesia con il numero di progetti; toccalo per vederli.' },
       places: { title: 'Per luogo', text: 'I tuoi progetti raggruppati per zona e falesia.' },
       community: { title: 'In arrivo', text: 'Il beta degli altri climber sulla stessa linea arriverà con gli account e la sincronizzazione.' },
     },
@@ -561,6 +588,30 @@ export const it: Strings = {
       log: { title: 'Segna un tentativo', text: 'Apre la parete: tocca Caduto, Top! o Catena!, poi la presa da cui sei venuto giù.' },
       pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi, che puoi spostare a un altro giorno.' },
     },
+  },
+  news: {
+    title: 'Novità della Beta 4',
+    thanks: 'Grazie di cuore per i feedback: quasi tutto quello che è cambiato nasce dai vostri messaggi.',
+    map: {
+      title: 'Una vera mappa delle tue falesie',
+      text: 'Esplora si apre su una vera mappa con il rilievo, di giorno e di notte. Le tue falesie sono puntine, e quello che hai già visto resta lì anche offline.',
+    },
+    where: {
+      title: 'Trova la falesia sulla mappa',
+      text: 'In Dove › Sulla mappa, circa 25.000 falesie di OpenStreetMap sono punti verdi: tocca la tua. Manca? Metti la croce sopra e tocca Metti qui.',
+    },
+    editor: {
+      title: 'Disegnare è più facile',
+      text: 'Una presa aggiunta più in basso prende il movimento della sua altezza. Nuovi: Cambio piede, e un bel tasto Fatto per chiudere la scheda della presa.',
+    },
+    share: {
+      title: 'Mandami i tuoi progetti',
+      text: 'Mi piacerebbe tanto vedere come usi ChalkNotes. Sulla scheda di un progetto tocca ⋯ › Esporta backup e mandami il file (con foto e note vocali).',
+    },
+    write: 'Scrivi a Pietro',
+    mailSubject: 'I miei progetti ChalkNotes',
+    signature: 'Pietro',
+    close: 'Si scala!',
   },
   help: {
     title: 'Aiuto',

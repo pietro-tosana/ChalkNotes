@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useRef, useState, type ChangeEvent } from 'react';
 import { images } from '../../../db/images';
 import { DEFAULT_PHOTO_ADJUST } from '../../../model/defaults';

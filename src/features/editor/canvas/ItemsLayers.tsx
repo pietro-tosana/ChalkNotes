@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { Arrow, Circle, Group, Layer, Path, Rect, Text } from 'react-konva';
 import { highPointFallId, isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';
@@ -177,9 +178,10 @@ function Node({
   const foot = isFoot(node.limb);
   const label = String(node.move);
   const glyph = glyphFor(node.hold, node.limb);
-  const matched = !foot && node.match !== undefined;
-  const leftMove = node.limb === 'LH' ? node.move : node.match;
-  const rightMove = node.limb === 'RH' ? node.move : node.match;
+  // A matched hold (hands) or a foot swap (feet): both sides of the body use it.
+  const matched = node.match !== undefined;
+  const leftMove = node.limb[0] === 'L' ? node.move : node.match;
+  const rightMove = node.limb[0] === 'R' ? node.move : node.match;
   const glyphSize = foot ? SIZE.footGlyph : SIZE.glyph;
   // Where the tag and the note dot sit around a symbol: its top corners.
   const corner = foot ? { x: 13, y: -12 } : { x: 19, y: -18 };
@@ -201,13 +203,33 @@ function Node({
             pal={pal}
           />
           {matched ? (
-            <MatchTag x={0} y={-(glyphSize / 2 + 4) * k} h={18} k={k} minFont={minFont} left={String(leftMove)} right={String(rightMove)} pal={pal} />
+            <MatchTag
+              x={0}
+              y={-(glyphSize / 2 + 4) * k}
+              h={foot ? 15 : 18}
+              k={k}
+              minFont={minFont}
+              foot={foot}
+              left={String(leftMove)}
+              right={String(rightMove)}
+              pal={pal}
+            />
           ) : (
             <NumberTag x={corner.x * k} y={corner.y * k} k={k} minFont={minFont} foot={foot} color={color} label={label} size={foot ? 16 : 22} pal={pal} />
           )}
         </>
       ) : matched ? (
-        <MatchTag x={0} y={0} h={SIZE.hand - 2} k={k} minFont={minFont} left={String(leftMove)} right={String(rightMove)} pal={pal} />
+        <MatchTag
+          x={0}
+          y={0}
+          h={foot ? SIZE.foot : SIZE.hand - 2}
+          k={k}
+          minFont={minFont}
+          foot={foot}
+          left={String(leftMove)}
+          right={String(rightMove)}
+          pal={pal}
+        />
       ) : (
         <NumberTag x={0} y={0} k={k} minFont={minFont} foot={foot} color={color} label={label} size={foot ? SIZE.foot : SIZE.hand} pal={pal} />
       )}
@@ -290,13 +312,17 @@ function TagText({ label, box, fontSize, fill, x = -box / 2 }: { label: string; 
   );
 }
 
-/** The tag of a matched hold: a pill, left half the left hand's move, right half the right hand's. */
+/**
+ * The tag of a matched hold: a pill, left half the left hand's move, right half the right hand's.
+ * A foot swap keeps the feet's shape: two outlined squares side by side, each foot's move in its own.
+ */
 function MatchTag({
   x,
   y,
   h,
   k,
   minFont,
+  foot = false,
   left,
   right,
   pal,
@@ -306,6 +332,7 @@ function MatchTag({
   h: number;
   k: number;
   minFont: number;
+  foot?: boolean;
   left: string;
   right: string;
   pal: CanvasPalette;
@@ -313,6 +340,17 @@ function MatchTag({
   const box = h * k;
   const r = box / 2;
   const fontSize = fontOf(left.length > right.length ? left : right, h, k, minFont);
+  if (foot) {
+    const stroke = (h >= SIZE.foot ? SIZE.footStroke : 2.6) * k;
+    return (
+      <Group x={x} y={y}>
+        <Rect x={-box} y={-r} width={box} height={box} cornerRadius={2 * k} fill={pal.paper} stroke={pal.left} strokeWidth={stroke} />
+        <Rect x={0} y={-r} width={box} height={box} cornerRadius={2 * k} fill={pal.paper} stroke={pal.right} strokeWidth={stroke} />
+        <TagText label={left} box={box} x={-box} fontSize={fontSize} fill={pal.ink} />
+        <TagText label={right} box={box} x={0} fontSize={fontSize} fill={pal.ink} />
+      </Group>
+    );
+  }
   return (
     <Group x={x} y={y}>
       <Path data={`M0 ${-r} H${-box + r} A${r} ${r} 0 0 0 ${-box + r} ${r} H0 Z`} fill={pal.left} />

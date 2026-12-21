@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useSyncExternalStore } from 'react';
 import { en, type Strings } from './en';
 import { es } from './es';

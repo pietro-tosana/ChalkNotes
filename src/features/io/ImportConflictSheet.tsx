@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { dateLocale, t } from '../../i18n';
 import type { Project } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';

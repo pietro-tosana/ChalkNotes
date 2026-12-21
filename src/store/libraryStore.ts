@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { create } from 'zustand';
 import { NO_FILTER, type ProjectFilter } from '../model/overview';
 import type { Project } from '../model/types';

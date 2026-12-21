@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { LimbColorName } from '../store/prefs';
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
@@ -87,6 +88,14 @@ export const en = {
     mapMine: 'Your projects',
     mapFriends: 'Friends (with accounts, coming soon)',
     mapUnplaced: (n: number) => (n === 1 ? '1 project has no position yet: link it under Edit details › Where.' : `${n} projects have no position yet: link them under Edit details › Where.`),
+  },
+  map: {
+    loading: 'Loading the map…',
+    myPosition: 'Go to my position',
+    showAll: 'Show all my crags',
+    expand: 'Full screen map',
+    close: 'Close the full screen map',
+    sketch: 'Simple map: the real map needs a connection the first time it opens.',
   },
   settings: {
     darkMode: 'Dark mode',
@@ -204,6 +213,20 @@ export const en = {
     offline: 'No connection: type the place in the fields below.',
     geoDenied: 'Location is off for this app: allow it in the settings, or search by name.',
     geoFailed: 'Could not find your position.',
+    onMap: 'On the map',
+    mapHint: 'Move the map until the cross is on the crag, then tap Place here. Green dots are mapped crags: tap one to open it.',
+    placeHere: 'Place here',
+    isIt: (name: string) => `Is it ${name}?`,
+    isItHint: 'A mapped crag is right under the cross.',
+    yesUse: (name: string) => `Yes, use ${name}`,
+    noPin: 'No, keep my pin',
+    pinned: 'Placed on the map',
+    satellite: 'Satellite view',
+    notListed: 'Crag not on the map?',
+    addOnOpenClimbing: 'Add it on OpenClimbing',
+    zoomForCrags: 'Zoom in to see the mapped crags.',
+    cragsLoading: 'Looking for crags here…',
+    searchHere: 'Search this area',
     attribution: 'Data © OpenStreetMap contributors (ODbL) and OpenBeta (CC0).',
   },
   style: {
@@ -293,6 +316,10 @@ export const en = {
     matchHint: 'The other hand takes it too, a move later.',
     matchMove: 'Other hand’s move',
     movesShort: (a: number, b: number) => `moves ${a}+${b}`,
+    footSwap: 'Foot swap',
+    footSwapHint: 'The other foot takes it over, a move later.',
+    footSwapMove: 'Other foot’s move',
+    done: 'Done',
     hold: 'Hold type',
     limb: 'Limb',
     note: 'Note',
@@ -540,7 +567,7 @@ export const en = {
       more: { title: 'More actions', text: 'Diary, edit details, preview, share an image, backup, duplicate and delete.' },
     },
     explore: {
-      map: { title: 'Your crags on a map', text: 'One pin per crag with its number of projects. Tap a pin to see them.' },
+      map: { title: 'Your crags on a map', text: 'A real map: pinch to zoom down to the valley. One pin per crag with its number of projects; tap it to see them.' },
       places: { title: 'By place', text: 'Your projects grouped by area and crag.' },
       community: { title: 'Coming soon', text: 'Other climbers’ beta for the same line arrives with accounts and cloud sync.' },
     },
@@ -564,6 +591,30 @@ export const en = {
       log: { title: 'Log an attempt', text: 'Opens the wall: tap Fell, Topped! or Sent!, then the hold where you came off.' },
       pages: { title: 'Your days', text: 'One page per day: a note, voice notes and the attempts, which you can move to another day.' },
     },
+  },
+  news: {
+    title: 'What’s new in Beta 4',
+    thanks: 'Thank you for every message you sent: most of what changed comes from your feedback.',
+    map: {
+      title: 'A real map of your crags',
+      text: 'Explore opens on a real map with relief, by day and by night. Your crags are pins, and what you have seen stays there offline.',
+    },
+    where: {
+      title: 'Find the crag on the map',
+      text: 'In Where › On the map, about 25,000 crags of OpenStreetMap are green dots: tap yours. Missing? Put the cross on it and tap Place here.',
+    },
+    editor: {
+      title: 'Easier drawing',
+      text: 'A hold added lower down takes the move of its height. New: Foot swap, and a wide Done to close the hold sheet.',
+    },
+    share: {
+      title: 'Send me your projects',
+      text: 'I would love to see how you use ChalkNotes. On a project card tap ⋯ › Export backup and send me the file (photos and voice notes included).',
+    },
+    write: 'Write to Pietro',
+    mailSubject: 'My ChalkNotes projects',
+    signature: 'Pietro',
+    close: 'Let’s climb',
   },
   help: {
     title: 'Help',

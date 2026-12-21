@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -84,6 +85,14 @@ export const es: Strings = {
     mapMine: 'Tus proyectos',
     mapFriends: 'Amigos (con las cuentas, pronto)',
     mapUnplaced: (n: number) => (n === 1 ? '1 proyecto aún no tiene posición: vincúlalo en Editar detalles › Dónde.' : `${n} proyectos aún no tienen posición: vincúlalos en Editar detalles › Dónde.`),
+  },
+  map: {
+    loading: 'Cargando el mapa…',
+    myPosition: 'Ir a mi posición',
+    showAll: 'Ver todas mis escuelas',
+    expand: 'Mapa a pantalla completa',
+    close: 'Cerrar el mapa a pantalla completa',
+    sketch: 'Mapa simple: el mapa real necesita conexión la primera vez que se abre.',
   },
   settings: {
     darkMode: 'Modo oscuro',
@@ -201,6 +210,20 @@ export const es: Strings = {
     offline: 'Sin conexión: escribe el lugar en los campos de abajo.',
     geoDenied: 'La ubicación está desactivada para esta app: actívala en los ajustes, o busca por nombre.',
     geoFailed: 'No se pudo encontrar tu posición.',
+    onMap: 'En el mapa',
+    mapHint: 'Mueve el mapa hasta que la cruz esté sobre la escuela y toca Poner aquí. Los puntos verdes son escuelas ya mapeadas: toca una para abrirla.',
+    placeHere: 'Poner aquí',
+    isIt: (name: string) => `¿Es ${name}?`,
+    isItHint: 'Justo bajo la cruz hay una escuela ya mapeada.',
+    yesUse: (name: string) => `Sí, usar ${name}`,
+    noPin: 'No, mantener mi marca',
+    pinned: 'Puesta en el mapa',
+    satellite: 'Vista satélite',
+    notListed: '¿La escuela no está en el mapa?',
+    addOnOpenClimbing: 'Añadirla en OpenClimbing',
+    zoomForCrags: 'Acércate para ver las escuelas mapeadas.',
+    cragsLoading: 'Buscando escuelas aquí…',
+    searchHere: 'Buscar en esta zona',
     attribution: 'Datos © colaboradores de OpenStreetMap (ODbL) y OpenBeta (CC0).',
   },
   style: {
@@ -290,6 +313,10 @@ export const es: Strings = {
     matchHint: 'La otra mano también la coge, un movimiento después.',
     matchMove: 'Movimiento de la otra mano',
     movesShort: (a: number, b: number) => `movs. ${a}+${b}`,
+    footSwap: 'Cambio de pie',
+    footSwapHint: 'El otro pie ocupa su sitio, un movimiento después.',
+    footSwapMove: 'Movimiento del otro pie',
+    done: 'Listo',
     hold: 'Tipo de presa',
     limb: 'Extremidad',
     note: 'Nota',
@@ -537,7 +564,7 @@ export const es: Strings = {
       more: { title: 'Más acciones', text: 'Diario, editar datos, vista previa, compartir imagen, copia, duplicar y borrar.' },
     },
     explore: {
-      map: { title: 'Tus escuelas en un mapa', text: 'Un pin por escuela con su número de proyectos. Tócalo para verlos.' },
+      map: { title: 'Tus escuelas en un mapa', text: 'Un mapa de verdad: separa dos dedos para acercarte hasta el valle. Un pin por escuela con su número de proyectos; tócalo para verlos.' },
       places: { title: 'Por lugar', text: 'Tus proyectos agrupados por zona y escuela.' },
       community: { title: 'Muy pronto', text: 'El beta de otros escaladores para la misma línea llegará con las cuentas y la sincronización.' },
     },
@@ -561,6 +588,30 @@ export const es: Strings = {
       log: { title: 'Apuntar un pegue', text: 'Abre la pared: toca Caída, ¡Top! o ¡Encadenada!, y luego la presa de la que caíste.' },
       pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues, que puedes mover a otro día.' },
     },
+  },
+  news: {
+    title: 'Novedades de la Beta 4',
+    thanks: 'Gracias por cada mensaje que me enviaste: casi todo lo que ha cambiado viene de tus comentarios.',
+    map: {
+      title: 'Un mapa de verdad de tus escuelas',
+      text: 'Explorar se abre con un mapa de verdad con relieve, de día y de noche. Tus escuelas son pines, y lo que ya has visto sigue ahí sin conexión.',
+    },
+    where: {
+      title: 'Encuentra la escuela en el mapa',
+      text: 'En Dónde › En el mapa, unas 25.000 escuelas de OpenStreetMap son puntos verdes: toca la tuya. ¿Falta? Pon la cruz encima y toca Poner aquí.',
+    },
+    editor: {
+      title: 'Dibujar es más fácil',
+      text: 'Una presa añadida más abajo toma el movimiento de su altura. Nuevo: Cambio de pie, y un Listo bien ancho para cerrar la ficha de la presa.',
+    },
+    share: {
+      title: 'Envíame tus proyectos',
+      text: 'Me encantaría ver cómo usas ChalkNotes. En la tarjeta de un proyecto toca ⋯ › Exportar copia y envíame el archivo (con fotos y notas de voz).',
+    },
+    write: 'Escribir a Pietro',
+    mailSubject: 'Mis proyectos de ChalkNotes',
+    signature: 'Pietro',
+    close: '¡A escalar!',
   },
   help: {
     title: 'Ayuda',

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { dateLocale } from '../i18n';
 import { dayKey } from '../model/log';
 import { CalendarIcon, ChevronDownIcon } from './icons';

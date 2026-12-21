@@ -5,15 +5,62 @@ agreed for the code. Read both before changing anything.
 
 ## Scope
 
-- Phase 1 (personal MVP) is done. **Phase 2 is in progress, one milestone at a time:**
-  M4 playback ("mental rehearsal") → M5 session & attempt tracker → M6 cloud sync and accounts.
-  Build only the milestone agreed with the owner. Still no forum, no morphology filters,
-  no 8a.nu / TheCrag integration, and no backend until M6 is planned. The crag lookup (Phase 3
-  step 1-2) is in: the app reads OpenStreetMap (Overpass) and OpenBeta directly, read-only.
+- ChalkNotes is an **open source app funded by donations**: no subscriptions, no ads, no
+  tracking, no accounts with email and password, no AI on a server. The roadmap is in
+  `README.md`, one phase at a time; build only the phase agreed with the owner.
+- Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
+  crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
+  is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
+  `ASSETS.md`; the donation page and the registered name come next. Phase 4 shares
+  without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
+- Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
+  no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
+  (Overpass) and OpenBeta directly, read-only.
 - Later features (forks, body positions, multi-pitch) are prepared **only in the data
   model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
   Do not build UI for them.
 - Work on the `dev` branch. Do not push to `main` without explicit permission.
+
+## Roadmap rules (open source, low cost)
+
+These hold for every phase from now on.
+
+- **Runs on free tiers.** Anything outside the app must have a free plan that covers a small
+  community or be self-hostable on a small home server: static files on GitHub Pages, GitHub
+  Actions, and for Phase 5 Cloudflare Workers + D1 + R2 (or the same API on a mini PC). No paid
+  service is required to build, run or self-host the app. Ask before adding any hosted service.
+- **No secrets in the repository.** Keys are repository variables or secrets injected at build
+  time (as `FEEDBACK_KEY`); a fork without them still builds and runs, with that feature hidden.
+- **Dependencies:** prefer MIT, BSD, ISC, Apache-2.0 or MPL-2.0; ask before adding a GPL/AGPL
+  one (the iOS App Store does not accept GPL terms). No analytics, crash reporters or SDKs that
+  call home.
+- **Local-first stays.** Everything works offline and without the network part. Private data
+  (diary, sessions, attempts, falls, day notes, voice notes, profile name and photo) never leaves
+  the device except in a file the climber exports.
+- **Phase 4, share without a server.** A shared beta travels as a link whose project JSON is
+  compressed in the URL fragment (the fragment never reaches a server), without photos; opening
+  it goes through `parseProject()`. The static crag catalog is already in (see Releases): JSON
+  tiles of OSM crags rebuilt yearly by GitHub Actions, keeping their ids so `meta.location.refs`
+  still match; OpenBeta joins it when it has an export of areas with ids. Android ships through
+  Capacitor (Google Play, F-Droid) from the same web build.
+- **Phase 5, anonymous community.** No email, password or phone number. On first publish the
+  device creates a key pair (WebCrypto, Ed25519 where available, else ECDSA P-256) and the
+  climber picks a unique username; the server stores only the username, the public key and what
+  was published, and every write is signed. The private key stays on the device and goes into
+  the export file and a recovery code. A public beta holds username, place (`meta.location`),
+  route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
+  published under CC BY-SA 4.0 and can be deleted by its author. A project can be placed on a
+  catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map', v15,
+  already in). A new pin near an existing crag is offered as that crag. The map (already in, see
+  UX rules) uses MapLibre with OpenFreeMap tiles and shows crags only, never people or live
+  positions. Every public item has
+  a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
+- **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
+  `scripts/` and the config files) starts with `// SPDX-License-Identifier: MPL-2.0` (CSS:
+  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions are signed off (DCO); the name
+  and icon are not under the code license.
+- **Attribution:** OSM data is ODbL (credit "© OpenStreetMap contributors" wherever it is shown
+  or exported), OpenBeta is CC0.
 
 ## Stack (do not swap without discussion)
 
@@ -31,8 +78,11 @@ src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
-                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials)
-src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, catalog.ts)
+                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials),
+                news/ (the once-per-release "What's new")
+src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
+src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
+scripts/        build-catalog.ts (the yearly static crag catalog)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
@@ -63,21 +113,26 @@ tests/e2e/      Playwright specs (mobile viewport)
    Fontainebleau for boulder); older free-text grades are kept. `meta.area` (v4) and `meta.crag`
    are tags that group projects (filters, Explore); `meta.sector` is free text.
 10. IDs come from `crypto.randomUUID()` (with the fallback in `src/model/id.ts`) and never change.
-11. `BetaNode.match` (v8): a matched hold. Hands only: the other hand joins the same hold at move
-    `match` (always > `move`). The node is then in two moves of the sequence and in both hands'
-    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too.
-    There is no "same move" tool: every new node opens the next move, and hand and foot together
-    are set with the move stepper of the item sheet.
+11. `BetaNode.match` (v8): a matched hold. The other hand joins the same hold at move
+    `match` (always > `move`). On a foot (v16) it is a foot swap: the other foot takes the hold over
+    (`partnerOf`). The node is then in two moves of the sequence and in both limbs'
+    paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too; turning a
+    hand into a foot or back drops it. There is no "same move" tool: a new node opens the next move,
+    unless it is clearly lower (one grid cell) than its limb's last stop: then it was forgotten and is
+    inserted at the move of its height (`moveForNode`, between that limb's stops; `insertMove` shifts
+    the rest). A new marker takes the move of its height the same way (`moveForMarker`: after the
+    last move while it is within where the climber is now, else the last move before the hands pass
+    it). Hand and foot together are set with the move stepper of the item sheet.
 12. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
     ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
     in grid cells from the bottom, so extending the sheet keeps them), never stored.
 13. `meta.location` (v7) links a project to crag catalogs: `refs` = the picked record then its
     parents, nearest first, each `{source, id, kind, name}` (OSM `node/123`, OpenBeta uuid), plus
-    the crag's coordinates (`coordsFrom` 'catalog', or 'device' when the climber saved the phone's
-    position because nothing was listed). The text fields (name, area, crag, sector) stay what is
-    shown and filtered on; a pick only fills them (`pickFields`). [M6] the shared catalog keeps
-    the OSM/OpenBeta ids of what it imports, so these refs map onto it; a project whose first ref
-    is not a route becomes a user-added route under that crag.
+    the crag's coordinates (`coordsFrom` 'catalog', 'device' when the climber saved the phone's
+    position because nothing was listed, or 'map' (v15) for a pin placed on the map). The text fields (name, area, crag, sector) stay what is
+    shown and filtered on; a pick only fills them (`pickFields`). [Phase 4-5] the static catalog
+    keeps the OSM/OpenBeta ids of what it imports, so these refs map onto it; a published project
+    whose first ref is not a route becomes a user-added route under that crag.
 14. `limbColors` (v9) are the route's own side colours, names from `LIMB_PALETTE` (never hex), the
     two always different; missing = the device defaults. v9 also added the 'crux' marker (a key).
 15. v10 added the 'anchor' tactical marker: the chain (lower-off) at the top of the route.
@@ -101,14 +156,17 @@ tests/e2e/      Playwright specs (mobile viewport)
 18. v14 added the jams as hold types: 'finger-jam' and 'fist-jam' for hands (next to 'crack', now named
     "Hand jam"), 'foot-jam' and 'knee-bar' for feet (the knee bar is the leg of that side).
 19. The example projects (`src/model/samples.ts`, the owner's own versions, keyed `burden`, `cobra`,
-    `kosterlitz`): Burden of Dreams (boulder 9A) and Kosterlitz (boulder 6B, Valle Orco · Sergent, his
-    real diary from 2020 to the send in 2025) on their photos (`src/assets/samples/`, precached);
-    Cobra Crack (route 8c, granite sheet, every jam, 🐍 cover, made-up beta with a note saying so).
+    `kosterlitz`): Burden of Dreams (boulder 9A, boulders sheet), Kosterlitz (boulder 6B, Valle Orco ·
+    Sergent, granite sheet, his real diary from 2020 to the send in 2025) and Cobra Crack (route 8c,
+    granite sheet, every jam, 🐍 cover, made-up beta with a note saying so). No example ships a photo
+    for now, so they are all on the blueprint; a sample's `photo` plus its file in `PHOTO_URLS`
+    (`src/assets/samples/`, precached) puts one back.
     They are ordinary projects built fresh with new IDs, notes in the UI language. At every start
     `seedSamplesOnce()` (`src/db/samples.ts`, before the first render) adds the ones this device has
     not had yet (`offered` keys in `chalknotes:onboarding`), whatever is in the library: an empty
     library gets Burden of Dreams first, a library with projects gets them at the bottom. Photos go
-    to `images` (one that cannot be loaded leaves its sample on the blueprint). A device from Beta 2
+    to `images` (one that cannot be loaded leaves its sample on the blueprint; a device that already
+    stored the old Burden of Dreams or Kosterlitz photo keeps it). A device from Beta 2
     (only `samples: true`) gets the ones it does not hold by name. Profile › Help adds them all again.
 
 ## UX rules (crag ergonomics)
@@ -117,6 +175,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`min-h-11 min-w-11`, Apple's minimum): smaller visuals get a padded touch area.
 - Primary actions live in the **bottom thumb zone**, and respect `env(safe-area-inset-bottom)`.
 - No nested menus: at most one bottom sheet deep (a sheet may replace another, e.g. ⋯ → Edit details).
+- The item sheet (a hold or a marker) saves every choice as it is made; its footer is a wide "Done"
+  (primary) that closes it, with a smaller Delete beside it.
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
   Per-project actions (diary, edit details, change preview, share image, export backup, duplicate,
   delete) live in the ⋯ menu
@@ -133,24 +193,40 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`uiStore.fullscreen`, transient) hides the header and every bar to just look at the wall (the
   browser's own full screen too where it exists): pinch and pan still work, a tap anywhere only
   brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
-- Explore and Profile are local until M6: no backend, community and account are announced only.
-  Explore opens with a stylised map (`src/features/explore/ProjectMap.tsx`, plain SVG, no tiles, works
-  offline): one pin per crag with the number of projects, from `meta.location`; a pin opens that
-  crag's projects. Friends' pins are announced in the legend until M6.
-- The project form starts with "Where": find a crag/route by name or near the phone. The finder
+- Explore and Profile are local until Phase 5: no backend; the community is announced only (some
+  older strings still speak of accounts and cloud sync: reword them when Phase 5 starts).
+  Explore opens with a real map (`src/features/explore/ProjectMap.tsx` on `src/features/map/`):
+  MapLibre (BSD), lazy-loaded, with OpenFreeMap vector tiles and the AWS Terrain Tiles relief
+  (both free, no key), styled in the Rifugio palette by day and night (`mapStyle.ts`, no satellite).
+  One rust pin per crag with its number of projects, from `meta.location`, grouped when close; a
+  pin opens that crag's projects. Buttons bottom right: my position (only moves the view), show
+  all, full screen. The service worker caches the tiles that were seen, so they work offline;
+  without WebGL or a first load the old SVG map (`SketchMap.tsx`) is shown. OSM credit stays in
+  the folded attribution. Friends' pins are announced in the legend until Phase 5.
+- The project form starts with "Where": find a crag/route by name, near the phone or on the map.
+  On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
+  "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
+  area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
+  mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
+  the phone's maps app in satellite view to check the spot, OpenClimbing to add a missing crag to
+  OSM. No links to closed catalogs (theCrag, UKClimbing, falesia.it): their data is not open.
+  The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
   and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
   around a known position (otherwise by opening their crag). Offline, the climber types the fields.
-  The public Overpass servers are for light use only: [M6] the search moves to our own catalog.
+  The public Overpass servers are for light use only: crag names and nearby crags come from our
+  static catalog first (`src/catalog/static.ts`), Overpass only when it is missing and for routes.
+  OSM crags are `climbing=area|crag|boulder` plus named `sport=climbing` cliffs/rocks.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
   the longer it is held, and stops at the ends of the range. A held press is one undo step.
 - Limb coding uses color **and** shape: left = blue (`limb-l`), right = orange (`limb-r`); hands = filled circle,
   feet = thick-outlined square, smaller than the hands. A node with a hold type is drawn as its hold symbol
   (`src/ui/holdGlyphs.tsx`, thick line = the edge you hold) in the side's color, and the circle/square
-  shape moves to its move-number tag. A 'generic' node is the plain circle or square. Feet use their own
+  shape moves to its move-number tag. A 'generic' node is the plain circle or square. A foot swap is
+  split like a matched hold, and its tag is two outlined squares, each foot's move in its own. Feet use their own
   simpler, smaller set (`FOOT_GLYPHS`: dots and short lines). Sidepull and gaston are one symbol
   (a vertical edge) mirrored by hand (`glyphFor`). A matched hold is split in half, left side's colour on
   the left, and its tag is a pill with each hand's move in that hand's colour.
@@ -175,7 +251,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
   as `pal` to the canvas layers); the shared PNG export is always the light sheet.
-  Community/private profile and account rows are announced only until M6. These are device
+  Community/private profile and account rows are announced only until Phase 5. These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
   changing theme, colours or arrows clears the library previews so they are redrawn.
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
@@ -192,6 +268,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   state in localStorage (`chalknotes:onboarding`, `src/store/onboarding.ts`), never in a project;
   Profile › Help shows the tours again. E2E specs start as a returning user
   (`tests/e2e/returning-user.json`); `first-run.spec.ts` starts from nothing.
+- "What's new" (`src/features/news/WhatsNew.tsx`, strings under `news`): a sheet shown once per
+  release on a device that knew an earlier one, after the tour of the screen, never on a new
+  device. `LATEST_NEWS` in `onboarding.ts` names it and `news` in `chalknotes:onboarding` keeps the
+  last one closed. A new release's news = new text + a new id (also in `returning-user.json`).
 
 ## Canvas gesture rules
 
@@ -245,6 +325,17 @@ tests/e2e/      Playwright specs (mobile viewport)
 - `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
+- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
+  rebuilt by the same workflow when the kept one is a year old (`CATALOG_MAX_AGE_DAYS`, its `built`
+  date; crags change slowly), or by a manual run with "rebuild_catalog", and reused otherwise. It is
+  kept as the `crag-catalog.zip` asset of the `crag-catalog` pre-release (the workflow has
+  `contents: write` for that alone): artifacts of a public repository expire after 90 days. The public Overpass servers are often busy: the daily schedule and a
+  manual run keep trying for up to 4 h (`CATALOG_BUDGET_MIN`), a push for 10 min; the build also
+  tries VK Maps' public instance (build only, never the app). Each cell is saved as it arrives
+  (`CATALOG_CELLS_DIR`, the `crag-catalog-cells` artifact) and reused for a week, so a run that
+  stops is picked up by the next. A failed build keeps the last catalog. It is copied to
+  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
+  (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
   Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted

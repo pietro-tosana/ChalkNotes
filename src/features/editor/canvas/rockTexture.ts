@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import type { Point, Size } from '../../../model/geometry';
 import type { RockKind } from '../../../model/types';
 import { rand } from './routeSides';

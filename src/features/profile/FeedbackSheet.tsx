@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useState } from 'react';
 import { t } from '../../i18n';
 import {

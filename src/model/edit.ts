@@ -1,5 +1,6 @@
+// SPDX-License-Identifier: MPL-2.0
 import { newId, nowIso } from './id';
-import { compactMoves, lastMove, nextMove } from './sequence';
+import { compactMoves, insertMove, moveForMarker, moveForNode } from './sequence';
 import type {
   Beta,
   BetaNode,
@@ -98,16 +99,28 @@ const cleanNote = (note: string | undefined) => {
   return t && t.trim() ? t : undefined;
 };
 
-/** A new node always opens the next move; hand and foot together are set with the move stepper. */
+/**
+ * How far below (in normalized height) a new item must be to count as placed in the middle of the
+ * route rather than at its current end: one cell of the sheet's grid.
+ */
+const heightTolerance = (p: Project) => p.background.blueprint.cellSize * p.background.aspectRatio;
+
+/**
+ * A new node opens the next move, unless it is clearly lower than where its limb already is: then
+ * it was forgotten and goes in the middle of the sequence, at the move of that height
+ * (`moveForNode`). Hand and foot together are set with the move stepper.
+ */
 export function addNode(p: Project, limb: Limb, pos: NPoint, id: ID = newId()): Project {
   return updateBeta(p, (b) => {
     if (!isEditable(b, 'movement')) return b;
-    const node: BetaNode = { id, limb, hold: 'generic', pos, move: nextMove(b), createdAt: nowIso() };
-    return { ...b, nodes: [...b.nodes, node] };
+    const { move, insert } = moveForNode(b, limb, pos.y, heightTolerance(p));
+    const node: BetaNode = { id, limb, hold: 'generic', pos, move, createdAt: nowIso() };
+    const room = insert ? insertMove(b, move) : b;
+    return { ...room, nodes: [...room.nodes, node] };
   });
 }
 
-/** `match: 0` (or a foot) clears the match of a hold. */
+/** `match: 0` clears the match of a hold (or the foot swap). */
 export type NodePatch = Partial<Pick<BetaNode, 'limb' | 'hold' | 'pos' | 'move' | 'match' | 'note'>>;
 
 export function updateNode(p: Project, id: ID, patch: NodePatch): Project {
@@ -123,9 +136,10 @@ export function updateNode(p: Project, id: ID, patch: NodePatch): Project {
     if (patch.move !== undefined) next.move = Math.max(1, Math.round(patch.move));
     // A heel hook makes no sense on a hand: fall back to generic when the limb changes.
     if (!holdsFor(next.limb).includes(next.hold)) next.hold = 'generic';
-    // A match is the other hand joining later: only on a hand, always after the first hand's move.
+    // A match (the other hand joins later) or a foot swap (the other foot takes over later) comes
+    // always after the first limb's move. Turning a hand into a foot or back drops it.
     if (next.match !== undefined) {
-      if (isFoot(next.limb) || !next.match) delete next.match;
+      if (!next.match || isFoot(next.limb) !== isFoot(old.limb)) delete next.match;
       else next.match = Math.max(next.move + 1, Math.round(next.match));
     }
     if (shallowEqual(next, old)) return b;
@@ -138,16 +152,20 @@ export function deleteNode(p: Project, id: ID): Project {
   return updateBeta(p, (b) => (b.nodes.some((n) => n.id === id) ? tidy({ ...b, nodes: b.nodes.filter((n) => n.id !== id) }) : b));
 }
 
+/** A new marker takes the move at its height (`moveForMarker`). */
 export function addMarker(p: Project, kind: MarkerKind, pos: NPoint, id: ID = newId()): Project {
   return updateBeta(p, (b) => {
     const layer = layerOfMarker(kind);
     if (!isEditable(b, layer)) return b;
-    const last = lastMove(b);
+    // The move at the marker's height: after the last move for a marker at the top.
+    const at = moveForMarker(b, pos.y, heightTolerance(p));
+    // A fall or a crux under the first hold still belongs to the first move.
+    const move = layer === 'crux' && !at && b.nodes.length ? Math.min(...b.nodes.map((n) => n.move)) : at;
     const base = { id, pos, createdAt: nowIso() };
     const marker: Marker =
       layer === 'tactics'
-        ? { ...base, layer, kind: kind as TacticalKind, ...(last ? { afterMove: last } : {}) }
-        : { ...base, layer, kind: kind as CruxKind, ...(last ? { move: last } : {}) };
+        ? { ...base, layer, kind: kind as TacticalKind, ...(move ? { afterMove: move } : {}) }
+        : { ...base, layer, kind: kind as CruxKind, ...(move ? { move } : {}) };
     return { ...b, markers: [...b.markers, marker] };
   });
 }

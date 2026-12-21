@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { newBeta } from '../../../model/defaults';
 import type { Beta } from '../../../model/types';

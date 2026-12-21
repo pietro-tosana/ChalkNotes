@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { useEffect, useState, type ReactNode } from 'react';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n';

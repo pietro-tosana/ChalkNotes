@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 /**
  * ChalkNotes document model.
  *
@@ -7,7 +8,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 14 as const;
+export const SCHEMA_VERSION = 16 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -89,8 +90,11 @@ export interface ProjectLocation {
   /** WGS84 degrees, of the crag or route: never the climber's home. */
   lat?: number;
   lon?: number;
-  /** 'catalog': the coordinates of the picked record. 'device': the phone's position, saved at the crag. */
-  coordsFrom?: 'catalog' | 'device';
+  /**
+   * 'catalog': the coordinates of the picked record. 'device': the phone's position, saved at the
+   * crag. 'map' (v15): a pin the climber dropped on the map because the crag was in no catalog.
+   */
+  coordsFrom?: 'catalog' | 'device' | 'map';
 }
 
 export interface Project {
@@ -248,8 +252,9 @@ export interface BetaNode {
   /** Move number ≥ 1. Several nodes can share a move (hand and foot together). */
   move: number;
   /**
-   * (v8) Matched hold, hands only: the other hand joins this hold at move `match` (> move).
-   * The node then belongs to both hands' paths: `limb` at `move`, the other hand at `match`.
+   * (v8) Matched hold: the other hand joins this hold at move `match` (> move).
+   * (v16) On a foot it is a foot swap: the other foot takes the hold over at move `match`.
+   * The node then belongs to both limbs' paths: `limb` at `move`, its partner at `match`.
    */
   match?: number;
   /** Micro-note, about 140 characters at most. */

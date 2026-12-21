@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import {
@@ -15,6 +16,7 @@ import {
   updateNode,
 } from './edit';
 import { parseProject } from './migrations';
+import { limbPaths } from './sequence';
 
 const base = () => newProject({ name: 'A', style: 'boulder' });
 const at = { x: 0.5, y: 0.5 };
@@ -53,9 +55,22 @@ describe('edit', () => {
       ['b', 3, 4],
       ['c', 2, undefined],
     ]);
-    // A foot cannot match, and 0 clears it.
+    // Turning the hand into a foot drops the match, and 0 clears it.
     expect(beta(updateNode(p, 'b', { limb: 'RF' })).nodes[1]?.match).toBeUndefined();
     expect(beta(updateNode(p, 'b', { match: 0 })).nodes[1]?.match).toBeUndefined();
+  });
+
+  it('swaps feet on a hold: the other foot takes it over later', () => {
+    let p = base();
+    p = addNode(p, 'LF', at, 'a');
+    p = addNode(p, 'RH', at, 'b');
+    p = updateNode(p, 'a', { match: 1 });
+    // The swap comes after the first foot's move, and the hold is on both feet's paths.
+    expect(beta(p).nodes[0]).toMatchObject({ limb: 'LF', move: 1, match: 2 });
+    expect(limbPaths(beta(p)).RF.map((n) => n.id)).toEqual(['a']);
+    expect(parseProject(p)).toEqual(p);
+    // Turning the foot into a hand drops the swap.
+    expect(beta(updateNode(p, 'a', { limb: 'LH' })).nodes[0]?.match).toBeUndefined();
   });
 
   it('compacts after a delete in auto mode, not in manual mode', () => {
@@ -76,6 +91,30 @@ describe('edit', () => {
     p = updateNode(p, 'a', { note: '   ' });
     expect(beta(p).nodes[0]?.note).toBeUndefined();
     expect(updateNode(p, 'a', { limb: 'RH' })).toBe(p);
+  });
+
+  it('puts a node or a marker added afterwards at the move of its height', () => {
+    let p = base();
+    p = addNode(p, 'LH', { x: 0.3, y: 0.8 }, 'a');
+    p = addNode(p, 'RH', { x: 0.6, y: 0.6 }, 'b');
+    p = addNode(p, 'LH', { x: 0.3, y: 0.4 }, 'c');
+    p = addNode(p, 'RH', { x: 0.6, y: 0.2 }, 'd');
+    p = addMarker(p, 'anchor', { x: 0.5, y: 0.05 }, 'top');
+    // A left hand forgotten between a (move 1) and c (move 3): it is inserted, c and d move on.
+    p = addNode(p, 'LH', { x: 0.3, y: 0.6 }, 'e');
+    const moves = Object.fromEntries(beta(p).nodes.map((n) => [n.id, n.move]));
+    expect(moves.e).toBeGreaterThan(1);
+    expect(moves.e).toBeLessThan(moves.c!);
+    expect([moves.a, moves.b, moves.c, moves.d].sort()).toEqual([1, 2, 3, 4].filter((m) => m !== moves.e).concat(5).sort());
+    // The anchor stays after the last move.
+    expect(beta(p).markers[0]).toMatchObject({ afterMove: 5 });
+    // A rest added afterwards low on the wall, between a and b: after a's move.
+    p = addMarker(p, 'rest', { x: 0.5, y: 0.7 }, 'rest');
+    expect(beta(p).markers[1]).toMatchObject({ afterMove: 1 });
+    // A fall at the bottom, under the first hold, still belongs to the first move.
+    p = addMarker(p, 'fall', { x: 0.5, y: 0.95 }, 'fall');
+    expect(beta(p).markers[2]).toMatchObject({ move: 1 });
+    expect(parseProject(p)).toEqual(p);
   });
 
   it('makes the highest fall the high point', () => {

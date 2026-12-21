@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
 import { ROCK_KINDS } from '../../../model/types';
 import { rockTexture, TILE } from './rockTexture';
