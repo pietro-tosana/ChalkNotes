@@ -151,6 +151,15 @@ test('on the map: a pin on a mapped crag is offered as that crag, elsewhere it s
   const picker = dialog.getByTestId('place-map');
   await expect(picker.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
   await expect(picker).toContainText('Zoom in to see the mapped crags.');
+  // + and − zoom with one thumb: in to the crags' zoom, then out again.
+  await expect(async () => {
+    await picker.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    await expect(picker).not.toContainText('Zoom in to see the mapped crags.', { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await expect(async () => {
+    await picker.getByRole('button', { name: 'Zoom out', exact: true }).click();
+    await expect(picker).toContainText('Zoom in to see the mapped crags.', { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
   await picker.getByRole('button', { name: 'My position' }).click();
   // The catalog follows the map: Sergent is a dot once the view is on the valley.
   await expect(picker).toHaveAttribute('data-crags', '1');

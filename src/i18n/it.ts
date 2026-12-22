@@ -86,6 +86,9 @@ export const it: Strings = {
     mapUnplaced: (n: number) => (n === 1 ? '1 progetto non ha ancora una posizione: collegalo da Modifica dettagli › Dove.' : `${n} progetti non hanno ancora una posizione: collegali da Modifica dettagli › Dove.`),
   },
   map: {
+    zoom: 'Zoom',
+    zoomIn: 'Avvicina',
+    zoomOut: 'Allontana',
     loading: 'Carico la mappa…',
     myPosition: 'Vai alla mia posizione',
     showAll: 'Mostra tutte le mie falesie',

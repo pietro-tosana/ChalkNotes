@@ -16,6 +16,8 @@ export interface MapController {
   /** Frames these points (or does nothing without any). */
   fit: (points: LatLon[], animate?: boolean) => void;
   flyTo: (p: LatLon, zoom?: number) => void;
+  /** One step in (+1) or out (-1), around the centre. */
+  zoomBy: (delta: number) => void;
   view: () => MapViewState;
 }
 
@@ -222,6 +224,7 @@ export default function MapView(props: MapViewProps) {
         if (b) m.fitBounds(b, { padding: 48, maxZoom: 13, animate });
       },
       flyTo: (p, zoom) => m.flyTo({ center: [p.lon, p.lat], zoom: zoom ?? Math.max(m.getZoom(), 12), essential: true }),
+      zoomBy: (delta) => (delta > 0 ? m.zoomIn() : m.zoomOut()),
       view,
     };
 

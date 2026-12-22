@@ -86,6 +86,9 @@ export const es: Strings = {
     mapUnplaced: (n: number) => (n === 1 ? '1 proyecto aún no tiene posición: vincúlalo en Editar detalles › Dónde.' : `${n} proyectos aún no tienen posición: vincúlalos en Editar detalles › Dónde.`),
   },
   map: {
+    zoom: 'Zoom',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
     loading: 'Cargando el mapa…',
     myPosition: 'Ir a mi posición',
     showAll: 'Ver todas mis escuelas',
