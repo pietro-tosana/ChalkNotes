@@ -89,6 +89,9 @@ export const en = {
     mapUnplaced: (n: number) => (n === 1 ? '1 project has no position yet: link it under Edit details › Where.' : `${n} projects have no position yet: link them under Edit details › Where.`),
   },
   map: {
+    zoom: 'Zoom',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
     loading: 'Loading the map…',
     myPosition: 'Go to my position',
     showAll: 'Show all my crags',

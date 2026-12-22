@@ -9,7 +9,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { CloseIcon, CollapseIcon, FitIcon, FullscreenIcon, LocateIcon, PlusIcon } from '../../ui/icons';
 import type { MapPoint, MapViewState } from '../map/geo';
 import { LazyMap } from '../map/LazyMap';
-import { MapButton } from '../map/MapButton';
+import { MapButton, ZoomButtons } from '../map/MapButton';
 import type { MapController } from '../map/MapView';
 import { placeKey, useCatalogCrags } from '../map/useCatalogCrags';
 import { mapPins, otherCrags, type MapPin } from './mapLayout';
@@ -122,6 +122,7 @@ export function ProjectMap({
             <div
               className={`absolute right-2 z-10 flex flex-col gap-2 ${full ? 'bottom-[calc(env(safe-area-inset-bottom)+12px)]' : 'bottom-2'}`}
             >
+              <ZoomButtons map={ctrl} />
               <MapButton label={t.map.myPosition} onClick={() => void locate()}>
                 <LocateIcon />
               </MapButton>

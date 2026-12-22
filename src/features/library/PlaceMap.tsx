@@ -8,7 +8,7 @@ import { Button } from '../../ui/Button';
 import { GlobeIcon, LocateIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { openClimbingUrl, satelliteUrl, type MapPoint, type MapViewState } from '../map/geo';
 import { LazyMap } from '../map/LazyMap';
-import { MapButton } from '../map/MapButton';
+import { MapButton, ZoomButtons } from '../map/MapButton';
 import type { MapController } from '../map/MapView';
 import { useCatalogCrags } from '../map/useCatalogCrags';
 
@@ -165,7 +165,8 @@ export function PlaceMap({ start, seed = [], onOpen, onPick, onPin }: Props) {
                 {t.place.placeHere}
               </Button>
             </div>
-            <div className="absolute right-2 bottom-2 z-10">
+            <div className="absolute right-2 bottom-2 z-10 flex flex-col gap-2">
+              <ZoomButtons map={ctrl} />
               <MapButton label={t.map.myPosition} onClick={() => void locate()}>
                 <LocateIcon />
               </MapButton>

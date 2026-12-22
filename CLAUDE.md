@@ -200,8 +200,8 @@ tests/e2e/      Playwright specs (mobile viewport)
   MapLibre (BSD), lazy-loaded, with OpenFreeMap vector tiles and the AWS Terrain Tiles relief
   (both free, no key), styled in the Rifugio palette by day and night (`mapStyle.ts`, no satellite).
   One rust pin per crag with its number of projects, from `meta.location`, grouped when close; a
-  pin opens that crag's projects. Buttons bottom right: my position (only moves the view), show
-  all, full screen. The service worker caches the tiles that were seen, so they work offline;
+  pin opens that crag's projects. Buttons bottom right: zoom + and − (`ZoomButtons`, one thumb), my
+  position (only moves the view), show all, full screen. The service worker caches the tiles that were seen, so they work offline;
   without WebGL or a first load the old SVG map (`SketchMap.tsx`) is shown. OSM credit stays in
   the folded attribution. Zoomed in (z8, `CRAGS_MIN_ZOOM`), the static catalog's other crags are
   green dots (`map/useCatalogCrags.ts`; `otherCrags` leaves out each project's own crag and any
@@ -210,7 +210,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   announced in the legend until Phase 5, when other climbers' public betas become a third layer.
 - The project form starts with "Where": find a crag/route by name, near the phone or on the map.
   On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
-  "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
+  "Place here" (+ and − and my position bottom right); the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
   area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
   mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
   the phone's maps app in satellite view to check the spot, OpenClimbing to add a missing crag to
