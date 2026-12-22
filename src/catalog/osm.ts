@@ -14,7 +14,8 @@ import type { CatalogPlace, LatLon } from './types';
 /**
  * Public Overpass servers, tried in order. They are shared volunteer servers meant for light use
  * (a few dozen queries a day per app): fine for a personal notebook, not as the backend of a
- * public app. [M6] our catalog is built from OSM extracts on our own server instead.
+ * public app. Crags and routes come from our static catalog first (static.ts), so Overpass is
+ * left for crags without routes there and for when that catalog is missing.
  */
 export const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
@@ -67,7 +68,7 @@ export function nameQuery(query: string, near?: LatLon, routesRadiusM = 30_000):
   );
 }
 
-/** Routes by name around a known position (the static catalog holds crags and areas only). */
+/** Routes by name around a known position, when the static catalog has none. */
 export function routeNameQuery(query: string, near: LatLon, routesRadiusM = 30_000): string {
   const re = nameRegex(query);
   return (
@@ -231,10 +232,12 @@ export function parseOverpass(
     const parents = chain(el);
     const all = [...parents, ...extraParents.filter((x) => !parents.some((q) => q.id === x.id))];
     // A route mapped as a way often has a route_bottom node with the same name: show it once.
-    const dedupe = `${kind}|${name.toLowerCase()}|${all[0]?.id ?? ''}`;
+    // Without a crag to tell them apart, the position does (~100 m): "Diedro" is a name of many.
+    const pos = el.lat !== undefined && el.lon !== undefined ? { lat: el.lat, lon: el.lon } : el.center;
+    const where = all[0]?.id ?? (pos ? `${pos.lat.toFixed(3)},${pos.lon.toFixed(3)}` : '');
+    const dedupe = `${kind}|${name.toLowerCase()}|${where}`;
     if (kind === 'route' && shown.has(dedupe)) continue;
     shown.add(dedupe);
-    const pos = el.lat !== undefined && el.lon !== undefined ? { lat: el.lat, lon: el.lon } : el.center;
     places.push({
       source: 'osm',
       id: key(el.type, el.id),

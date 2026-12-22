@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
-import { childrenOf, dedupe, deviceLocation, distanceM, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';
+import { childrenOf, cragOf, dedupe, deviceLocation, distanceM, lookInside, matchRoutes, namesRoute, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';
 import { parseChildren, parseNear, parseSearch } from './openbeta';
 import { childrenQuery, nameQuery, nameRegex, nearQuery, parseOverpass, type OsmElement } from './osm';
 import type { CatalogPlace } from './types';
@@ -275,5 +275,43 @@ describe('network', () => {
     expect(kids).toMatchObject([{ name: 'Via', grade: '6a', parents: [{ name: 'Massone' }] }]);
     const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(body.variables).toEqual({ uuid: 'a' });
+  });
+
+  it('without a static catalog opens an OSM crag on the live server', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ elements: [ROUTE] })));
+    const crag: CatalogPlace = { source: 'osm', id: 'relation/3', kind: 'crag', name: 'Settore A', lat: 45.931, lon: 10.891, parents: [] };
+    const { children, deeper } = await lookInside(crag);
+    expect(children).toMatchObject([{ kind: 'route', parents: [{ name: 'Settore A' }] }]);
+    expect(deeper).toEqual([]);
+  });
+});
+
+describe('routes with the same name', () => {
+  const diedro = (id: number, lat: number): OsmElement => ({ type: 'node', id, lat, lon: 7.3, tags: { climbing: 'route_bottom', name: 'Diedro' } });
+  it('are kept when they are in different places, and shown once in the same one', () => {
+    expect(parseOverpass([diedro(1, 45.4), diedro(2, 45.9)])).toHaveLength(2);
+    expect(parseOverpass([diedro(1, 45.4), diedro(2, 45.40001)])).toHaveLength(1);
+  });
+});
+
+describe('the routes of a linked crag, under the name field', () => {
+  const route = (name: string): CatalogPlace => ({ source: 'osm', id: name, kind: 'route', name, parents: [] });
+  const list = ['Atlantide', 'Fessura Kosterlitz', 'Kosterlitz', 'Éperon'].map(route);
+  it('are all there before a letter is typed, then the ones that start with the text come first', () => {
+    expect(matchRoutes(list, ' ')).toEqual(list);
+    expect(matchRoutes(list, 'kost').map((r) => r.name)).toEqual(['Kosterlitz', 'Fessura Kosterlitz']);
+    expect(matchRoutes(list, 'eper')).toHaveLength(1);
+    expect(matchRoutes(list, 'zzz')).toEqual([]);
+    // OSM often writes the curly apostrophe, a keyboard the straight one.
+    expect(matchRoutes([route('L’eroe dei due mondi')], "l'eroe")).toHaveLength(1);
+  });
+  it('know the crag of a project from its link, also when a route is linked', () => {
+    const crag = { source: 'osm' as const, id: 'node/7', kind: 'crag' as const, name: 'Sergent' };
+    const ref = { source: 'osm' as const, id: 'node/20', kind: 'route' as const, name: 'Kosterlitz' };
+    expect(cragOf({ refs: [ref, crag], lat: 45.4, lon: 7.3, coordsFrom: 'catalog' })).toEqual({ ...crag, parents: [], lat: 45.4, lon: 7.3 });
+    expect(cragOf({ refs: [], lat: 45.4, lon: 7.3, coordsFrom: 'map' })).toBeNull();
+    expect(cragOf(undefined)).toBeNull();
+    expect(namesRoute('Kosterlitz (left start)', ref)).toBe(true);
+    expect(namesRoute('Kosterl', ref)).toBe(false);
   });
 });

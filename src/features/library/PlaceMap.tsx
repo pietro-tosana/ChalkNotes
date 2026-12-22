@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { cragsInBox, currentPosition, nearestPlace, searchBox, SOURCE_NAME, type Box } from '../../catalog/catalog';
+import { currentPosition, nearestPlace, searchBox, SOURCE_NAME, type Box } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import { usePrefs } from '../../store/prefs';
@@ -8,17 +8,13 @@ import { Button } from '../../ui/Button';
 import { GlobeIcon, LocateIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { openClimbingUrl, satelliteUrl, type MapPoint, type MapViewState } from '../map/geo';
 import { LazyMap } from '../map/LazyMap';
-import { MapButton } from '../map/MapButton';
+import { MapButton, ZoomButtons } from '../map/MapButton';
 import type { MapController } from '../map/MapView';
+import { useCatalogCrags } from '../map/useCatalogCrags';
 
-/** Below this zoom the catalog would list hundreds of crags: the climber zooms in first. */
-export const CRAGS_MIN_ZOOM = 8;
 /** Zoom of a first view on a known spot: the valley and its crags. */
 const SPOT_ZOOM = 13;
 const WORLD_VIEW = { center: { lat: 45.8, lon: 8.5 }, zoom: 4 };
-const MAX_CRAGS = 1500;
-
-const keyOf = (p: CatalogPlace) => `${p.source}:${p.id}`;
 
 interface Props {
   /** Where the map opens: the place already linked, the phone's last position, a recent crag. */
@@ -41,11 +37,8 @@ interface Props {
 export function PlaceMap({ start, seed = [], onOpen, onPick, onPin }: Props) {
   const { theme } = usePrefs();
   const [view, setView] = useState<MapViewState | null>(null);
-  const [places, setPlaces] = useState<Map<string, CatalogPlace>>(() => {
-    const m = new Map<string, CatalogPlace>();
-    for (const p of seed) if (p.kind !== 'route' && p.lat !== undefined && p.lon !== undefined) m.set(keyOf(p), p);
-    return m;
-  });
+  // The static catalog follows the map as it moves (no request to the public servers).
+  const { places, add, zoomedIn } = useCatalogCrags(view, seed);
   const [me, setMe] = useState<LatLon | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -54,27 +47,6 @@ export function PlaceMap({ start, seed = [], onOpen, onPick, onPin }: Props) {
   const ctrl = useRef<MapController | null>(null);
   const op = useRef<AbortController | null>(null);
   useEffect(() => () => op.current?.abort(), []);
-
-  const add = (found: CatalogPlace[]) =>
-    setPlaces((prev) => {
-      const next = new Map(prev);
-      for (const p of found) if (p.kind !== 'route' && p.lat !== undefined && p.lon !== undefined) next.set(keyOf(p), p);
-      // Keep the newest ones when the climber wanders far.
-      while (next.size > MAX_CRAGS) next.delete(next.keys().next().value!);
-      return next;
-    });
-
-  // The static catalog follows the map as it moves (no request to the public servers).
-  const zoomedIn = !!view && view.zoom >= CRAGS_MIN_ZOOM;
-  const boxKey = view && zoomedIn ? view.bounds.map((v) => v.toFixed(2)).join(',') : '';
-  useEffect(() => {
-    if (!boxKey || !view) return;
-    let live = true;
-    void cragsInBox(view.bounds as Box).then((found) => live && found && add(found));
-    return () => {
-      live = false;
-    };
-  }, [boxKey]);
 
   const points = useMemo<MapPoint[]>(
     () => [...places.entries()].map(([id, p]) => ({ id, lat: p.lat!, lon: p.lon!, label: p.name })),
@@ -193,7 +165,8 @@ export function PlaceMap({ start, seed = [], onOpen, onPick, onPin }: Props) {
                 {t.place.placeHere}
               </Button>
             </div>
-            <div className="absolute right-2 bottom-2 z-10">
+            <div className="absolute right-2 bottom-2 z-10 flex flex-col gap-2">
+              <ZoomButtons map={ctrl} />
               <MapButton label={t.map.myPosition} onClick={() => void locate()}>
                 <LocateIcon />
               </MapButton>

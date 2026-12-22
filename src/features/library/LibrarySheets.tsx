@@ -216,6 +216,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
       <ProjectForm
         open={sheet.mode === 'create' || sheet.mode === 'edit'}
         initial={sheet.mode === 'edit' ? sheet.project.meta : undefined}
+        place={sheet.mode === 'create' ? sheet.place : undefined}
         knownAreas={knownAreas}
         knownCrags={knownCrags}
         recentPlaces={recent}

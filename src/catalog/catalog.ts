@@ -2,7 +2,7 @@
 import type { CatalogRef, CatalogSource, Project, ProjectLocation } from '../model/types';
 import { AREA_CHILDREN, CRAGS_NEAR, nearVariables, OPENBETA_ENDPOINT, parseChildren, parseNear, parseSearch, SEARCH_AREAS } from './openbeta';
 import { aroundQuery, boxQuery, childrenQuery, nameQuery, nameRegex, nearQuery, osmKind, OVERPASS_ENDPOINTS, parseOverpass, routeNameQuery, type OsmElement } from './osm';
-import { staticByName, staticInBox, staticNear } from './static';
+import { staticByName, staticInBox, staticInside, staticNear, staticRoutesNear, type Inside } from './static';
 import { distanceM, fold } from './geo';
 import { CatalogError, refOf, type CatalogPlace, type LatLon } from './types';
 
@@ -11,7 +11,7 @@ export { distanceM };
 /**
  * Search crags, sectors and routes in the open catalogs (OpenStreetMap, OpenBeta) and turn a
  * picked result into project fields. Straight from the app to the public APIs, no backend:
- * [M6] the same calls move behind our shared catalog, and `meta.location` refs map onto it.
+ * [Phase 5] the same calls move behind our shared catalog, and `meta.location` refs map onto it.
  */
 
 export const NEAR_RADIUS_M = 15_000;
@@ -125,6 +125,14 @@ async function both(
 /* ─────────────────────────── Searches ─────────────────────────── */
 
 export const MIN_QUERY = 3;
+/** Routes are searched by name only this far from a known position. */
+const ROUTES_RADIUS_M = 30_000;
+
+/** The routes whose name contains the text, whatever the accents. */
+const matchingRoutes = (routes: CatalogPlace[], query: string) => {
+  const q = fold(query);
+  return routes.filter((r) => fold(r.name).includes(q));
+};
 
 /** Crags, sectors and routes whose name contains the text. Places come before routes. */
 export async function searchByName(query: string, near?: LatLon, signal?: AbortSignal): Promise<SearchResult> {
@@ -134,19 +142,31 @@ export async function searchByName(query: string, near?: LatLon, signal?: AbortS
     async () => {
       const crags = await staticByName(query);
       if (!crags) return parseOverpass(await overpass(nameQuery(query, near), signal), named);
-      // Routes are not in our catalog: around a known position Overpass is still asked for them,
-      // as a bonus (the crags already answered, so a busy server is not reported).
-      const routes = near
-        ? await overpass(routeNameQuery(query, near), signal)
-            .then((els) => parseOverpass(els, (el) => named(el) && osmKind(el.tags) === 'route'))
-            .catch(() => [])
-        : [];
+      if (!near) return crags;
+      // Routes around a known position. A catalog built without them leaves it to Overpass, as a
+      // bonus (the crags already answered, so a busy server is not reported).
+      const known = await staticRoutesNear(near, ROUTES_RADIUS_M).catch(() => null);
+      if (known) return [...crags, ...matchingRoutes(known, query)];
+      const routes = await overpass(routeNameQuery(query, near, ROUTES_RADIUS_M), signal)
+        .then((els) => parseOverpass(els, (el) => named(el) && osmKind(el.tags) === 'route'))
+        .catch(() => []);
       return [...crags, ...routes];
     },
     async () => parseSearch(await openbeta(SEARCH_AREAS, { q: query.trim() }, signal)),
     signal,
   );
   return { ...result, places: rankByName(result.places, query, near) };
+}
+
+/**
+ * Crags and areas suggested while the climber types: our static catalog only (a local file, so
+ * asking at every letter costs nothing and spares the public servers). Empty without a catalog,
+ * then the search on submit still asks the live sources.
+ */
+export async function suggestCrags(query: string, near?: LatLon, max = 6): Promise<CatalogPlace[]> {
+  if (query.trim().length < MIN_QUERY) return [];
+  const found = await staticByName(query, max * 3).catch(() => null);
+  return found ? rankByName(dedupe(found), query, near).slice(0, max) : [];
 }
 
 /** Crags and areas within NEAR_RADIUS_M, nearest first. */
@@ -180,7 +200,57 @@ export async function searchBox(box: Box, signal?: AbortSignal): Promise<SearchR
   );
 }
 
-/** What is inside a place: sectors first, then routes. */
+/** What is inside a place: sectors first, then routes, and the routes of its sectors for the search. */
+export async function lookInside(place: CatalogPlace, signal?: AbortSignal): Promise<Inside> {
+  const known = await staticInside(place).catch(() => null);
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  if (known && (known.children.length || known.deeper.length)) return { children: known.children.sort(byKind), deeper: known.deeper.sort(byKind) };
+  try {
+    return { children: await childrenOf(place, signal), deeper: [] };
+  } catch (err) {
+    // Our catalog knows the crag and has nothing in it: a busy server adds nothing to report.
+    if (!known || signal?.aborted) throw err;
+    return { children: [], deeper: [] };
+  }
+}
+
+/** From this many entries an opened place gets a search field. */
+export const FILTER_FROM = 6;
+const FILTER_MAX = 60;
+
+/** The entries of an opened place whose name contains the text, those in its sectors after its own. */
+export function filterInside({ children, deeper }: Inside, text: string): CatalogPlace[] {
+  const q = fold(text);
+  if (!q) return children;
+  return [...children, ...deeper].filter((p) => fold(p.name).includes(q)).slice(0, FILTER_MAX);
+}
+
+/**
+ * Every route of a linked crag, its sectors included, for the name field of the form. OSM crags are
+ * read from our catalog only (the finder already asked Overpass when the crag was opened there).
+ */
+export async function routesOf(place: CatalogPlace, signal?: AbortSignal): Promise<CatalogPlace[]> {
+  const inside = place.source === 'osm' ? await staticInside(place) : await lookInside(place, signal);
+  return inside ? [...inside.children, ...inside.deeper].filter((p) => p.kind === 'route').sort(byKind) : [];
+}
+
+/** The routes whose name contains the text, those starting with it first; all of them for no text. */
+export function matchRoutes(routes: CatalogPlace[], text: string): CatalogPlace[] {
+  const q = fold(text);
+  if (!q) return routes;
+  const found = matchingRoutes(routes, text);
+  const starts = (r: CatalogPlace) => fold(r.name).startsWith(q);
+  return [...found.filter(starts), ...found.filter((r) => !starts(r))];
+}
+
+/** True while a name still says the linked route ("Bimbaluna", "Bimbaluna (left start)"). */
+export const namesRoute = (name: string, route: CatalogRef) => fold(name).includes(fold(route.name));
+
+const KIND_ORDER = { area: 0, crag: 0, route: 1 } as const;
+const byKind = (a: CatalogPlace, b: CatalogPlace) =>
+  KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name, undefined, { numeric: true });
+
+/** What is inside a place, asked to the live catalogs. */
 export async function childrenOf(place: CatalogPlace, signal?: AbortSignal): Promise<CatalogPlace[]> {
   const chain = [refOf(place), ...place.parents];
   let kids: CatalogPlace[];
@@ -195,8 +265,7 @@ export async function childrenOf(place: CatalogPlace, signal?: AbortSignal): Pro
   } else {
     kids = parseChildren(await openbeta(AREA_CHILDREN, { uuid: place.id }, signal), place);
   }
-  const order = { area: 0, crag: 0, route: 1 } as const;
-  return kids.sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  return kids.sort(byKind);
 }
 
 /* ─────────────────────────── Ranking ─────────────────────────── */
@@ -316,6 +385,17 @@ export function nearestPlace(places: CatalogPlace[], pos: LatLon, maxM = 300): C
   return best;
 }
 
+/** The crag (or sector, area) a project is linked to, whether a route of it was picked or not. */
+export function cragOf(loc: ProjectLocation | undefined): CatalogPlace | null {
+  const i = loc?.refs.findIndex((r) => r.kind !== 'route') ?? -1;
+  if (!loc || i < 0) return null;
+  return {
+    ...loc.refs[i]!,
+    parents: loc.refs.slice(i + 1),
+    ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
+  };
+}
+
 /**
  * Crags already linked on the climber's projects, newest first: offered before any search and
  * usable offline. A route pick gives its crag (the next project is usually another route there).
@@ -324,17 +404,9 @@ export function recentPlaces(list: Project[], max = 6): CatalogPlace[] {
   const out: CatalogPlace[] = [];
   const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   for (const p of sorted) {
-    const loc = p.meta.location;
-    if (!loc) continue;
-    const i = loc.refs.findIndex((r) => r.kind !== 'route');
-    if (i < 0) continue;
-    const ref = loc.refs[i]!;
-    if (out.some((o) => o.source === ref.source && o.id === ref.id)) continue;
-    out.push({
-      ...ref,
-      parents: loc.refs.slice(i + 1),
-      ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
-    });
+    const crag = cragOf(p.meta.location);
+    if (!crag || out.some((o) => o.source === crag.source && o.id === crag.id)) continue;
+    out.push(crag);
     if (out.length >= max) break;
   }
   return out;

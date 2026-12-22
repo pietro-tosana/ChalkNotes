@@ -11,7 +11,8 @@ agreed for the code. Read both before changing anything.
 - Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
   crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
   is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
-  `ASSETS.md`; the donation page and the registered name come next. Phase 4 shares
+  `ASSETS.md`, and Beta 4 brought the real crag map; the donation page (Open Collective), the
+  registered name and the public launch come next (README › Next steps). Phase 4 shares
   without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
 - Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
   no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
@@ -82,7 +83,7 @@ src/features/   home/, library/ (My projects + project sheets), explore/, profil
                 news/ (the once-per-release "What's new")
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
-scripts/        build-catalog.ts (the yearly static crag catalog)
+scripts/        build-catalog.ts (the yearly static crag catalog), gen-icons.mjs (`npm run icons`)
 src/ui/         small shared components
 src/i18n/       UI strings: en.ts (default, reference shape) + fr.ts, es.ts, it.ts; index.ts = t, setLocale
 tests/e2e/      Playwright specs (mobile viewport)
@@ -199,25 +200,38 @@ tests/e2e/      Playwright specs (mobile viewport)
   MapLibre (BSD), lazy-loaded, with OpenFreeMap vector tiles and the AWS Terrain Tiles relief
   (both free, no key), styled in the Rifugio palette by day and night (`mapStyle.ts`, no satellite).
   One rust pin per crag with its number of projects, from `meta.location`, grouped when close; a
-  pin opens that crag's projects. Buttons bottom right: my position (only moves the view), show
-  all, full screen. The service worker caches the tiles that were seen, so they work offline;
+  pin opens that crag's projects. Buttons bottom right: zoom + and − (`ZoomButtons`, one thumb), my
+  position (only moves the view), show all, full screen. The service worker caches the tiles that were seen, so they work offline;
   without WebGL or a first load the old SVG map (`SketchMap.tsx`) is shown. OSM credit stays in
-  the folded attribution. Friends' pins are announced in the legend until Phase 5.
+  the folded attribution. Zoomed in (z8, `CRAGS_MIN_ZOOM`), the static catalog's other crags are
+  green dots (`map/useCatalogCrags.ts`; `otherCrags` leaves out each project's own crag and any
+  crag within 250 m of a pin); a dot opens a card whose "New project here" opens the create sheet
+  with `place` (Where already filled). No live source is asked from Explore. Friends' pins are
+  announced in the legend until Phase 5, when other climbers' public betas become a third layer.
 - The project form starts with "Where": find a crag/route by name, near the phone or on the map.
   On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
-  "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
+  "Place here" (+ and − and my position bottom right); the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
   area" on the live sources), a dot opens like a search result, and a pin within 300 m of a
   mapped crag asks "Is it …?" (`nearestPlace`) before it is kept as `mapLocation`. Links out:
   the phone's maps app in satellite view to check the spot, OpenClimbing to add a missing crag to
   OSM. No links to closed catalogs (theCrag, UKClimbing, falesia.it): their data is not open.
   The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
-  and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
+  and shows the ODbL/CC0 attribution. While the climber types, crags of the static catalog are
+  suggested under the field (`suggestCrags`: the local file only, never a live server) and open
+  like a result. Searches of the live sources run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
-  around a known position (otherwise by opening their crag). Offline, the climber types the fields.
-  The public Overpass servers are for light use only: crag names and nearby crags come from our
-  static catalog first (`src/catalog/static.ts`), Overpass only when it is missing and for routes.
+  around a known position (otherwise by opening their crag). An opened place with `FILTER_FROM`
+  entries or more has its own search field (`filterInside`): its sectors and routes, and the routes
+  inside its sectors. Once a crag is linked, the name field of the form lists its routes
+  (`RouteOptions`, our catalog only), all of them before a letter is typed; picking one links the
+  route, typing another name goes back to the crag's link, and a name not in the list is kept as
+  typed. Offline, the climber types the fields.
+  The public Overpass servers are for light use only: crags and routes come from our static catalog
+  first (`src/catalog/static.ts`), Overpass only when it is missing and for a crag that has no
+  routes in it (`lookInside`). Few Italian crags have routes in OSM (about one in five, December
+  2026): typing the name by hand must always stay easy.
   OSM crags are `climbing=area|crag|boulder` plus named `sport=climbing` cliffs/rocks.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
@@ -325,7 +339,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 - `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
-- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
+- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world for the
+  crags and one per 90° cell for the routes, one at a time) is
   rebuilt by the same workflow when the kept one is a year old (`CATALOG_MAX_AGE_DAYS`, its `built`
   date; crags change slowly), or by a manual run with "rebuild_catalog", and reused otherwise. It is
   kept as the `crag-catalog.zip` asset of the `crag-catalog` pre-release (the workflow has
@@ -334,7 +349,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   tries VK Maps' public instance (build only, never the app). Each cell is saved as it arrives
   (`CATALOG_CELLS_DIR`, the `crag-catalog-cells` artifact) and reused for a week, so a run that
   stops is picked up by the next. A failed build keeps the last catalog. It is copied to
-  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
+  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile, the routes in
+  one file per z8 tile under `routes/`, read only when a crag is opened: about 1 MB compressed for
+  the whole world). The place tiles keep their shape: the beta and the preview read the same files. Without it
   (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in

@@ -11,8 +11,7 @@ The path is case-sensitive: `/ChalkNotes/` like the repository name; `/chalknote
 
 A push to `main` or `dev` runs `.github/workflows/deploy.yml`: checks (typecheck and unit tests)
 on the pushed branch, then both apps are built and published together in about 2–3 minutes.
-Progress shows in the repository's **Actions** tab. Until `main` holds the app, the root link
-serves the `dev` build as before.
+Progress shows in the repository's **Actions** tab.
 
 The two apps share the site, but not their data: the preview keeps its projects in its own
 database (`chalknotes-dev`), so a newer schema on `dev` never locks the beta out. To move a
@@ -20,9 +19,12 @@ project across, export it from one and import it in the other. On the Home Scree
 is called **CN dev**.
 
 ### Releasing a beta
-1. Set `version` in `package.json` (`1.0.0-beta.2` shows as **Beta 2** in Profile).
-2. Open a pull request `dev` → `main` and merge it: the root link updates, testers get
-   **"New version available → Update"**.
+1. Set `version` in `package.json` (`1.0.0-beta.4` shows as **Beta 4** in Profile).
+2. Write the release's **"What's new"**: the text under `news` in the four files of `src/i18n/`,
+   a new id in `LATEST_NEWS` (`src/store/onboarding.ts`) and the same id in
+   `tests/e2e/returning-user.json`.
+3. Open a pull request `dev` → `main` and merge it: the root link updates, testers get
+   **"New version available → Update"**, then the "What's new" sheet once.
 
 ### Feedback from testers
 **Profile → Send feedback** opens a short form (problem / idea / other, message, optional name or
@@ -46,7 +48,7 @@ server was often down and sends hung.)
 1. Repository → **Settings → Pages** → *Build and deployment* → *Source*: **GitHub Actions**.
 2. Repository → **Settings → Environments → github-pages** → *Deployment branches and tags*:
    allow both **`main`** and **`dev`**.
-   Optionally add the **`FEEDBACK_KEY`** and **`FEEDBACK_TO`** variables (see *Feedback from testers* below).
+   Optionally add the **`FEEDBACK_KEY`** and **`FEEDBACK_TO`** variables (see *Feedback from testers* above).
 3. **Actions** tab → *Deploy (GitHub Pages)* → **Run workflow** on `dev`
    (or wait for the next push).
 
@@ -61,11 +63,11 @@ address bar.
 4. Offline check: turn on airplane mode, close and reopen the app, create a project.
 
 ### Language
-The app starts in English. **Profile → Language** switches it to Français, Español or
+The app starts in English. **Profile → Settings → Language** switches it to Français, Español or
 Italiano straight away; the choice is kept on the device.
 
 ### How to tell you are on the latest version
-**Profile** ends with **Version Beta 1 · `abc1234 · date`** (on the preview: **Beta 1 (dev
+**Profile** ends with **Version Beta 4 · `abc1234 · date`** (on the preview: **Beta 4 (dev
 preview)**): the commit must match the latest one on that branch (see it on GitHub or with
 `git log -1 --oneline`).
 
@@ -73,8 +75,8 @@ When a new version is out, the app shows **"New version available → Update"**.
 On iPhone the check runs when the app opens: if it does not show up, close the app from the
 app switcher and reopen it (sometimes it takes two launches).
 
-Data stays on the device only: projects on the PC and on the iPhone are separate
-(sync is planned for milestone M6).
+Data stays on the device only: projects on the PC and on the iPhone are separate. To move one
+across, export a backup and import it on the other device (section E).
 
 ## B. Locally on the PC (VS Code)
 
@@ -109,7 +111,7 @@ npm run e2e                       # end-to-end on an iPhone viewport (in English
 
 ## C. Playback (rehearsing the sequence)
 
-In the editor, the yellow **▶** button next to *Fit* starts playback: the whole wall, the
+In the editor, the green **▶** button at the top right of the wall, above *Fit*, starts playback: the whole wall, the
 moves lighting up one at a time with clips, rests and breaths in place, and at the bottom
 the limb, hold and note of the current step.
 
@@ -121,7 +123,7 @@ the limb, hold and note of the current step.
 
 ## D. Project diary
 
-In the editor the **book** icon at the top opens the **diary**: at the top the overview of
+In the editor the **book** icon in the header opens the **diary**: at the top the overview of
 the line (beta picture, grade, area and crag, status "Projecting" or "Sent on …", high point
 "move 12 of 18", attempts, days, crux move, fall reasons). You also find it in a project's
 **⋯** and on Home.
@@ -146,7 +148,7 @@ iOS can clear site data, so keep a backup of your important projects:
 
 1. In **My projects** tap **⋯** on the project card → **Export backup** →
    **Share** (AirDrop, Files, email…) or **Download**. The editor also has **Export**
-   (icon at the top right). The `.chalknotes.json` file holds everything, photo included.
+   (the share icon in the header). The `.chalknotes.json` file holds everything, photo included.
    **⋯ → Share image** instead makes a PNG with the whole wall, the visible layers and the
    route name. From **⋯** you can also **Duplicate** (same beta, empty diary) or **Delete**.
 2. To reopen it: **My projects → + → Import from file** (or **Profile → Import from file**)

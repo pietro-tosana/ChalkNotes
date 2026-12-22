@@ -16,3 +16,7 @@ and are under MPL-2.0 like it.
 - Crags and routes found by the crag search: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
   contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/); and
   [OpenBeta](https://openbeta.io), under CC0. The app shows this attribution wherever they appear.
+- The map in Explore and in Where › On the map: [OpenFreeMap](https://openfreemap.org) tiles from
+  OpenStreetMap data (ODbL) and [OpenMapTiles](https://openmaptiles.org), relief from the
+  [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset, drawn with
+  [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause). The credits sit in the map's attribution.

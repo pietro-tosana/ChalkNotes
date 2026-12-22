@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  childrenOf,
   currentPosition,
   distanceM,
+  FILTER_FROM,
+  filterInside,
   formatDistance,
+  lookInside,
   MIN_QUERY,
   searchByName,
   searchNear,
   SOURCE_NAME,
+  suggestCrags,
   type SearchResult,
 } from '../../catalog/catalog';
+import type { Inside } from '../../catalog/static';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import type { CatalogSource } from '../../model/types';
@@ -35,7 +39,8 @@ type List = { kind: 'recent' | 'results' | 'nearby'; places: CatalogPlace[] };
 
 /**
  * Crag › sector › route lookup inside the project sheet: search by name or around the phone,
- * open a crag to see its sectors and routes, pick the most precise record found.
+ * open a crag to see its sectors and routes and search among them, pick the most precise record
+ * found.
  */
 export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }: Props) {
   const [query, setQuery] = useState('');
@@ -43,12 +48,32 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const [onMap, setOnMap] = useState(start === 'map');
   const [list, setList] = useState<List>({ kind: 'recent', places: recent });
   const [stack, setStack] = useState<CatalogPlace[]>([]);
-  const [kids, setKids] = useState<CatalogPlace[] | null>(null);
+  const [inside, setInside] = useState<Inside | null>(null);
+  /** What is typed to find a route in the opened place. */
+  const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pos, setPos] = useState<LatLon | null>(null);
   const op = useRef<AbortController | null>(null);
-  const kidsCache = useRef(new Map<string, CatalogPlace[]>());
+  const insideCache = useRef(new Map<string, Inside>());
+  /** Crags of our catalog matching what is typed, offered before any search. */
+  const [suggestions, setSuggestions] = useState<CatalogPlace[]>([]);
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    if (!typing || query.trim().length < MIN_QUERY) {
+      setSuggestions([]);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      void suggestCrags(query, pos ?? undefined).then((found) => live && setSuggestions(found));
+    }, SUGGEST_DELAY_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query, typing, pos]);
 
   /** One request at a time: a new one cancels the previous. */
   const begin = (text: string) => {
@@ -81,6 +106,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const search = async (e?: FormEvent) => {
     e?.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
+    setTyping(false);
     if (query.trim().length < MIN_QUERY) {
       setMessage(t.place.minChars(MIN_QUERY));
       return;
@@ -90,7 +116,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
     try {
       const res = await searchByName(query, pos ?? undefined, ctrl.signal);
       setStack([]);
-      setKids(null);
+      setInside(null);
       setList({ kind: 'results', places: res.places });
       report(res);
     } catch (err) {
@@ -104,6 +130,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   };
 
   const near = async () => {
+    setTyping(false);
     setOnMap(false);
     const ctrl = begin(t.place.locating);
     let here: LatLon;
@@ -120,7 +147,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
     try {
       const res = await searchNear(here, ctrl.signal);
       setStack([]);
-      setKids(null);
+      setInside(null);
       setList({ kind: 'nearby', places: res.places });
       report(res);
     } catch (err) {
@@ -140,17 +167,17 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   }, []);
 
   const load = async (place: CatalogPlace) => {
-    const cached = kidsCache.current.get(place.id);
+    const cached = insideCache.current.get(place.id);
     if (cached) {
-      setKids(cached);
+      setInside(cached);
       return;
     }
-    setKids(null);
+    setInside(null);
     const ctrl = begin(t.place.searching);
     try {
-      const found = await childrenOf(place, ctrl.signal);
-      kidsCache.current.set(place.id, found);
-      if (op.current === ctrl) setKids(found);
+      const found = await lookInside(place, ctrl.signal);
+      insideCache.current.set(place.id, found);
+      if (op.current === ctrl) setInside(found);
     } catch (err) {
       if (!ctrl.signal.aborted) {
         console.warn(err);
@@ -159,7 +186,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
             ? `${t.place.failed(SOURCE_NAME[place.source])}\n${SOURCE_NAME[place.source]}: ${err instanceof Error ? err.message : String(err)}`
             : t.place.offline,
         );
-        setKids([]);
+        setInside(NOTHING);
       }
     } finally {
       end(ctrl);
@@ -167,7 +194,9 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   };
 
   const open = (place: CatalogPlace) => {
+    setTyping(false);
     setOnMap(false);
+    setFilter('');
     setStack((s) => [...s, place]);
     void load(place);
   };
@@ -176,15 +205,18 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
     op.current?.abort();
     setBusy(null);
     setMessage(null);
+    setFilter('');
     const next = stack.slice(0, -1);
     setStack(next);
     const top = next[next.length - 1];
     if (top) void load(top);
-    else setKids(null);
+    else setInside(null);
   };
 
   const top = stack[stack.length - 1];
-  const shown = top ? (kids ?? []) : list.places;
+  const shown = top ? filterInside(inside ?? NOTHING, filter) : list.places;
+  const entries = inside ? [...inside.children, ...inside.deeper] : [];
+  const routes = entries.filter((p) => p.kind === 'route').length;
 
   /** The map opens on the linked place, else around the phone, else on what the list shows. */
   const located = (ps: CatalogPlace[]) => ps.find((p) => p.lat !== undefined && p.lon !== undefined);
@@ -192,11 +224,12 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const mapStart = at ?? pos ?? (firstKnown ? { lat: firstKnown.lat!, lon: firstKnown.lon! } : null);
 
   const showMap = () => {
+    setTyping(false);
     op.current?.abort();
     setBusy(null);
     setMessage(null);
     setStack([]);
-    setKids(null);
+    setInside(null);
     setOnMap(true);
   };
 
@@ -209,7 +242,10 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
             <input
               className="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setTyping(true);
+              }}
               placeholder={t.place.searchPlaceholder}
               type="search"
               enterKeyHint="search"
@@ -221,6 +257,15 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
             </Button>
           </span>
         </label>
+        {suggestions.length > 0 && (
+          <ul className="card flex flex-col divide-y divide-line px-2 py-0.5" aria-label={t.place.suggestions}>
+            {suggestions.map((p) => (
+              <li key={`${p.source}:${p.id}`}>
+                <PlaceRow place={p} from={pos} showPath onPick={onPick} onOpen={open} />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <Button onClick={() => void near()}>
             <PinIcon />
@@ -277,19 +322,33 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
 
       {!onMap && !busy && (top || list.places.length > 0 || list.kind !== 'recent') && (
         <section>
+          {top && entries.length >= FILTER_FROM && (
+            <label className="mb-1 block">
+              <span className="mb-1.5 block text-sm font-semibold text-muted">{t.place.searchIn(top.name)}</span>
+              <input
+                className="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder={routes ? t.place.routes(routes) : undefined}
+                type="search"
+                enterKeyHint="done"
+                autoComplete="off"
+              />
+            </label>
+          )}
           {!top && <h3 className="mb-1 text-sm font-semibold text-muted">{t.place[list.kind]}</h3>}
           {shown.length > 0 ? (
             <ul className="flex flex-col divide-y divide-line" aria-label={top ? top.name : t.place[list.kind]}>
               {shown.map((p) => (
                 <li key={`${p.source}:${p.id}`}>
-                  <PlaceRow place={p} from={pos} showPath={!top} onPick={onPick} onOpen={open} />
+                  <PlaceRow place={p} from={pos} showPath={!top || p.parents[0]?.id !== top.id} onPick={onPick} onOpen={open} />
                 </li>
               ))}
             </ul>
           ) : (
-            kids !== null || !top ? (
+            inside !== null || !top ? (
               <p className="py-2 text-sm text-muted">
-                {top ? t.place.noChildren : list.kind === 'nearby' ? t.place.noneNear : t.place.noResults}
+                {top && !filter ? t.place.noChildren : !top && list.kind === 'nearby' ? t.place.noneNear : t.place.noResults}
               </p>
             ) : null
           )}
@@ -308,6 +367,11 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
     </div>
   );
 }
+
+const NOTHING: Inside = { children: [], deeper: [] };
+
+/** Short enough to feel instant, long enough not to read the catalog at every letter of a fast thumb. */
+const SUGGEST_DELAY_MS = 180;
 
 const names = (sources: CatalogSource[]) => sources.map((s) => SOURCE_NAME[s]).join(', ');
 

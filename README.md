@@ -15,20 +15,27 @@ route still use paper notebooks or scribble on screenshots. ChalkNotes turns tha
 an interactive drawing: every hold, foot, clip, rest and fall, move by move, in layers you can
 switch on and off.
 
-## What it does today (Beta 3)
+## What it does today (Beta 4)
 
-- **A project per route or boulder:** name, grade from the right scale, style, crag and sector,
-  found by name or near you in OpenStreetMap and OpenBeta.
-- **Draw on a photo of the wall or on a blank sheet** (blueprint), with the rock of the crag as
-  background: granite, gneiss, grey, red and yellow limestone, conglomerate, sandstone.
+- **A project per route or boulder:** name, grade from the right scale, style, and its place:
+  a crag, sector or route found by name (crags are suggested as you type), near you or on the
+  map (OpenStreetMap and OpenBeta), or a pin you drop yourself. A search field and filters by status, area and crag.
+- **Draw on a photo of the wall or on a blank sheet** (blueprint) that you stretch like a rubber
+  band when the route goes on, with the rock of the crag as background: granite, gneiss, grey,
+  red and yellow limestone, conglomerate, sandstone.
 - **Holds for each limb:** left and right, hands and feet, with the type of hold (crimp, sloper,
-  pinch, pocket, jams…), matched holds and a numbered sequence drawn automatically.
+  pinch, pocket, jams, heel and toe hooks…), matched holds and foot swaps, and a numbered
+  sequence drawn automatically. A hold added lower down takes the move of its height.
 - **Markers on the wall:** clip, rest, breathe, crux, fall, chain, note.
 - **Playback:** the sequence lights up move by move, to rehearse it in your head.
-- **Diary:** attempts per day, falls linked to the hold where they happened, day notes and voice notes.
+- **Diary:** attempts per day, falls linked to the hold where they happened, high point, day notes
+  and voice notes.
+- **A map of your crags:** Explore opens on a real map with relief, by day and by night, one pin
+  per crag; zoomed in, the other mapped crags show as green dots, and one tap starts a project
+  there. The tiles you have seen stay available offline.
 - **Export and share:** a backup file with photos and sounds, or an image of the beta.
-- English, Italian, French and Spanish; light and dark theme; a short tour on each screen and
-  three example projects for the first visit.
+- English, Italian, French and Spanish; light and dark theme; a cover photo or emoji per project;
+  a short tour on each screen, three example projects and a "What's new" note at each release.
 
 ## Principles
 
@@ -44,22 +51,37 @@ switch on and off.
 | --- | --- | --- | --- |
 | 1. Personal notebook | 2026 | Photo and blueprint canvas, holds per limb, layers, local storage, export | ✅ Done |
 | 2. Practice and diary | 2026 | Playback, attempts and falls, voice notes, rock backgrounds, crag search, examples and tours | ✅ Done (Beta 1–3) |
-| 3. Open up the project | Winter 2026–27 | Open source license (MPL-2.0 ✅), contributing guide ✅, a real zoomable map of your crags and a pin on the map for any crag ✅, donation page on Open Collective, registered name | ⏳ In progress |
+| 3. Open up the project | Winter 2026–27 | Open source license (MPL-2.0) ✅, contributing guide ✅, a real map of your crags and a pin on the map for any crag ✅ (Beta 4); donation page on Open Collective, registered name, public launch | ⏳ In progress |
 | 4. Share without a server | Early 2027 | A link that carries the beta itself; our own crag catalog in static files rebuilt yearly from OpenStreetMap (✅ already in) and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
-| 5. Anonymous community and map | Spring 2027 | Publish a beta on its route with an app username, no email; place a new crag on the map; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation. First yearly funding campaign; iPhone app if the campaign covers the store fee | 🔜 Planned |
+| 5. Anonymous community and map | Spring 2027 | Publish a beta on its route with an app username, no email; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation. First yearly funding campaign; iPhone app if the campaign covers the store fee | 🔜 Planned |
+
+### Next steps
+
+1. **Donations.** Open the ChalkNotes collective on Open Collective, then add a "Support
+   ChalkNotes" link in Profile (four languages), a Sponsor button on GitHub and a line here.
+   The page shows what a year costs and how much is already covered.
+2. **The name.** Register "ChalkNotes" as an EU trademark, so the official app stays recognisable
+   ([`TRADEMARKS.md`](./TRADEMARKS.md)).
+3. **Public launch.** Open the beta to every climber, with the donation page already live.
+4. **Share a beta as a link (Phase 4).** The project, without photos, compressed in the part of
+   the link after `#`, which never reaches a server; opening it imports a copy.
+5. **OpenBeta in the crag catalog (Phase 4)**, as soon as OpenBeta exports its areas with their ids.
+6. **Android (Phase 4).** The same web app packaged with Capacitor, on Google Play and F-Droid.
 
 ### Phase 5 in short
 
 - **Username without an account.** On first publish the phone creates a key pair and you pick a
   username. The server keeps only the username and the public key; the private key never leaves
   the phone and goes into your backup file and a recovery code.
-- **Every project gets a place:** a crag, sector or route from OpenStreetMap or OpenBeta, the
-  phone's position, or a pin you drop on the map. A new pin next to an existing crag is offered
-  as that crag, to avoid duplicates.
+- **Every project already has a place:** a crag, sector or route from OpenStreetMap or OpenBeta,
+  the phone's position, or a pin dropped on the map; a pin next to a known crag is offered as
+  that crag, to avoid duplicates. A published beta lands on that place.
 - **What a public beta holds:** username, place, route name, grade, style, the drawing and an
   optional photo without its EXIF data. Diary, attempts and voice notes stay private. Public
   betas are shared under CC BY-SA 4.0.
-- **The map** uses MapLibre with free OpenFreeMap tiles and shows only crags, never people.
+- **The map** is the one already in Explore (MapLibre, free OpenFreeMap tiles): it shows only
+  crags, never people or live positions. Next to your own pins and the catalog's crags, a third
+  layer will show the crags where others published a beta.
 - **Running cost:** the free plan of Cloudflare Workers, D1 and R2 (about €60 a year past its
   limits), or a small server at home.
 
@@ -88,6 +110,7 @@ npm test             # unit tests (Vitest)
 npx playwright install chromium   # first time only
 npm run e2e          # end-to-end tests on an iPhone 11 viewport (build + offline)
 npm run build        # production build in dist/ (PWA)
+npm run icons        # redraw the PNG icons from public/icon.svg
 ```
 
 - How to try it on a PC and an iPhone, and how a beta is released: [`docs/TESTING.md`](./docs/TESTING.md).
