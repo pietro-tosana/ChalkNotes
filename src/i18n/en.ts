@@ -172,6 +172,9 @@ export const en = {
     sectorPlaceholder: 'e.g. Right wall',
     create: 'Create and open',
     save: 'Save',
+    routesOf: (name: string) => `Routes in ${name}`,
+    routeNotListed: 'Not in the list: the name stays as you typed it.',
+    moreRoutes: (shown: number, total: number) => `First ${shown} of ${total}: type to find the others.`,
     nameRequired: 'A name is required.',
   },
   place: {

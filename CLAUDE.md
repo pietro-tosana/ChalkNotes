@@ -224,7 +224,10 @@ tests/e2e/      Playwright specs (mobile viewport)
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
   around a known position (otherwise by opening their crag). An opened place with `FILTER_FROM`
   entries or more has its own search field (`filterInside`): its sectors and routes, and the routes
-  inside its sectors. Offline, the climber types the fields.
+  inside its sectors. Once a crag is linked, the name field of the form lists its routes
+  (`RouteOptions`, our catalog only), all of them before a letter is typed; picking one links the
+  route, typing another name goes back to the crag's link, and a name not in the list is kept as
+  typed. Offline, the climber types the fields.
   The public Overpass servers are for light use only: crags and routes come from our static catalog
   first (`src/catalog/static.ts`), Overpass only when it is missing and for a crag that has no
   routes in it (`lookInside`). Few Italian crags have routes in OSM (about one in five, December

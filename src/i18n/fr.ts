@@ -169,6 +169,9 @@ export const fr: Strings = {
     sectorPlaceholder: 'ex. Face de la Cascade',
     create: 'Créer et ouvrir',
     save: 'Enregistrer',
+    routesOf: (name: string) => `Voies de ${name}`,
+    routeNotListed: 'Pas dans la liste : le nom reste comme tu l\'as écrit.',
+    moreRoutes: (shown: number, total: number) => `${shown} premières sur ${total} : écris pour trouver les autres.`,
     nameRequired: 'Le nom est obligatoire.',
   },
   place: {

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { LatLon } from './types';
 
-/** Lower case without accents: "Céüse" and "ceuse" match. */
+/** Lower case without accents, one kind of apostrophe: "Céüse" and "ceuse", "L’eroe" and "l'eroe" match. */
 export const fold = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u02bc`]/g, "'")
     .toLowerCase()
     .trim();
 

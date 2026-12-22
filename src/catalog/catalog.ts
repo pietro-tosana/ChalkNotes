@@ -225,6 +225,27 @@ export function filterInside({ children, deeper }: Inside, text: string): Catalo
   return [...children, ...deeper].filter((p) => fold(p.name).includes(q)).slice(0, FILTER_MAX);
 }
 
+/**
+ * Every route of a linked crag, its sectors included, for the name field of the form. OSM crags are
+ * read from our catalog only (the finder already asked Overpass when the crag was opened there).
+ */
+export async function routesOf(place: CatalogPlace, signal?: AbortSignal): Promise<CatalogPlace[]> {
+  const inside = place.source === 'osm' ? await staticInside(place) : await lookInside(place, signal);
+  return inside ? [...inside.children, ...inside.deeper].filter((p) => p.kind === 'route').sort(byKind) : [];
+}
+
+/** The routes whose name contains the text, those starting with it first; all of them for no text. */
+export function matchRoutes(routes: CatalogPlace[], text: string): CatalogPlace[] {
+  const q = fold(text);
+  if (!q) return routes;
+  const found = matchingRoutes(routes, text);
+  const starts = (r: CatalogPlace) => fold(r.name).startsWith(q);
+  return [...found.filter(starts), ...found.filter((r) => !starts(r))];
+}
+
+/** True while a name still says the linked route ("Bimbaluna", "Bimbaluna (left start)"). */
+export const namesRoute = (name: string, route: CatalogRef) => fold(name).includes(fold(route.name));
+
 const KIND_ORDER = { area: 0, crag: 0, route: 1 } as const;
 const byKind = (a: CatalogPlace, b: CatalogPlace) =>
   KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name, undefined, { numeric: true });
@@ -364,6 +385,17 @@ export function nearestPlace(places: CatalogPlace[], pos: LatLon, maxM = 300): C
   return best;
 }
 
+/** The crag (or sector, area) a project is linked to, whether a route of it was picked or not. */
+export function cragOf(loc: ProjectLocation | undefined): CatalogPlace | null {
+  const i = loc?.refs.findIndex((r) => r.kind !== 'route') ?? -1;
+  if (!loc || i < 0) return null;
+  return {
+    ...loc.refs[i]!,
+    parents: loc.refs.slice(i + 1),
+    ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
+  };
+}
+
 /**
  * Crags already linked on the climber's projects, newest first: offered before any search and
  * usable offline. A route pick gives its crag (the next project is usually another route there).
@@ -372,17 +404,9 @@ export function recentPlaces(list: Project[], max = 6): CatalogPlace[] {
   const out: CatalogPlace[] = [];
   const sorted = [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   for (const p of sorted) {
-    const loc = p.meta.location;
-    if (!loc) continue;
-    const i = loc.refs.findIndex((r) => r.kind !== 'route');
-    if (i < 0) continue;
-    const ref = loc.refs[i]!;
-    if (out.some((o) => o.source === ref.source && o.id === ref.id)) continue;
-    out.push({
-      ...ref,
-      parents: loc.refs.slice(i + 1),
-      ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
-    });
+    const crag = cragOf(p.meta.location);
+    if (!crag || out.some((o) => o.source === crag.source && o.id === crag.id)) continue;
+    out.push(crag);
     if (out.length >= max) break;
   }
   return out;

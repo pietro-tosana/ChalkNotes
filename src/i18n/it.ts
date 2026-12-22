@@ -169,6 +169,9 @@ export const it: Strings = {
     sectorPlaceholder: 'es. Parete destra',
     create: 'Crea e apri',
     save: 'Salva',
+    routesOf: (name: string) => `Vie di ${name}`,
+    routeNotListed: 'Non è in elenco: resta il nome che hai scritto.',
+    moreRoutes: (shown: number, total: number) => `Prime ${shown} di ${total}: scrivi per trovare le altre.`,
     nameRequired: 'Il nome è obbligatorio.',
   },
   place: {
