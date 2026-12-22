@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
-import { childrenOf, dedupe, deviceLocation, distanceM, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';
+import { childrenOf, dedupe, deviceLocation, distanceM, lookInside, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';
 import { parseChildren, parseNear, parseSearch } from './openbeta';
 import { childrenQuery, nameQuery, nameRegex, nearQuery, parseOverpass, type OsmElement } from './osm';
 import type { CatalogPlace } from './types';
@@ -275,5 +275,21 @@ describe('network', () => {
     expect(kids).toMatchObject([{ name: 'Via', grade: '6a', parents: [{ name: 'Massone' }] }]);
     const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
     expect(body.variables).toEqual({ uuid: 'a' });
+  });
+
+  it('without a static catalog opens an OSM crag on the live server', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ elements: [ROUTE] })));
+    const crag: CatalogPlace = { source: 'osm', id: 'relation/3', kind: 'crag', name: 'Settore A', lat: 45.931, lon: 10.891, parents: [] };
+    const { children, deeper } = await lookInside(crag);
+    expect(children).toMatchObject([{ kind: 'route', parents: [{ name: 'Settore A' }] }]);
+    expect(deeper).toEqual([]);
+  });
+});
+
+describe('routes with the same name', () => {
+  const diedro = (id: number, lat: number): OsmElement => ({ type: 'node', id, lat, lon: 7.3, tags: { climbing: 'route_bottom', name: 'Diedro' } });
+  it('are kept when they are in different places, and shown once in the same one', () => {
+    expect(parseOverpass([diedro(1, 45.4), diedro(2, 45.9)])).toHaveLength(2);
+    expect(parseOverpass([diedro(1, 45.4), diedro(2, 45.40001)])).toHaveLength(1);
   });
 });

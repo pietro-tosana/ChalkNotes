@@ -1,8 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
 import { describe, expect, it } from 'vitest';
-import { mapLocation, nearestPlace } from './catalog';
+import { filterInside, mapLocation, nearestPlace } from './catalog';
 import { boxQuery, osmKind } from './osm';
-import { buildCatalog, decodePlace, encodePlace, matchNames, tileKey, tilesInBox, tileXY, TILE_ZOOM } from './static';
+import {
+  buildCatalog,
+  decodePlace,
+  decodeRoutes,
+  encodePlace,
+  insideOf,
+  matchNames,
+  ROUTE_TILE_ZOOM,
+  tileKey,
+  tilesInBox,
+  tileXY,
+  TILE_ZOOM,
+} from './static';
 import type { CatalogPlace } from './types';
 
 const place = (id: string, name: string, lat: number, lon: number, extra: Partial<CatalogPlace> = {}): CatalogPlace => ({
@@ -93,5 +105,50 @@ describe('a pin on the map', () => {
 
   it('is saved as a position from the map', () => {
     expect(mapLocation({ lat: 45.4571234567, lon: 7.30012345 })).toEqual({ refs: [], lat: 45.45712, lon: 7.30012, coordsFrom: 'map' });
+  });
+});
+
+describe('routes in the static catalog', () => {
+  const ref = (p: CatalogPlace) => ({ source: p.source, id: p.id, kind: p.kind, name: p.name });
+  const SECTOR = place('relation/3', 'Settore A', 45.931, 10.891, { parents: [ref(MASSONE), ref(ARCO)] });
+  const route = (id: string, name: string, lat: number, lon: number, extra: Partial<CatalogPlace> = {}) =>
+    place(id, name, lat, lon, { kind: 'route', ...extra });
+  const BIMBALUNA = route('node/10', 'Bimbaluna', 45.9311, 10.8912, { grade: '7b+', parents: [ref(SECTOR), ref(MASSONE), ref(ARCO)] });
+  const SPIGOLO = route('node/11', 'Spigolo', 45.9312, 10.8913, { grade: '6a', parents: [ref(MASSONE), ref(ARCO)] });
+  // Il Sergent is a lone node: its problems are only mapped close to it.
+  const KOSTERLITZ = route('node/12', 'Kosterlitz', 45.4571, 7.3001, { grade: '6B', boulder: true });
+  const FAR = route('node/13', 'Lontana', 45.47, 7.3);
+  const ALL = [ARCO, MASSONE, SECTOR, SERGENT, BIMBALUNA, SPIGOLO, KOSTERLITZ, FAR];
+  const built = buildCatalog(ALL, '2026-12-22', '© OpenStreetMap contributors');
+
+  it('keeps them apart from the crags, in smaller tiles, and through the compact form', () => {
+    expect(built.index.count).toBe(4);
+    expect(built.index.routes).toEqual({ count: 4, tileZoom: ROUTE_TILE_ZOOM, tiles: Object.keys(built.routeTiles).sort() });
+    expect(built.names.names.map(([n]) => n)).not.toContain('Bimbaluna');
+    const tile = built.routeTiles[tileKey(45.9311, 10.8912, ROUTE_TILE_ZOOM)]!;
+    expect(tile.parents).toHaveLength(2);
+    expect(decodeRoutes(tile)).toEqual([BIMBALUNA, SPIGOLO]);
+  });
+
+  it('counts the routes of each place, at any level or around it', () => {
+    const routesOf = (p: CatalogPlace) => built.tiles[tileKey(p.lat!, p.lon!)]!.places.map(decodePlace).find((q) => q.id === p.id)?.routes;
+    expect([ARCO, MASSONE, SECTOR, SERGENT].map(routesOf)).toEqual([2, 2, 1, 1]);
+    // A crag without routes keeps the shape older versions of the app read.
+    expect(encodePlace(SIURANA)).toHaveLength(7);
+  });
+
+  it('opens a relation on its members, with the routes of its sectors for the search', () => {
+    const names = (list: CatalogPlace[]) => list.map((p) => p.name);
+    const massone = insideOf(MASSONE, ALL);
+    expect(names(massone.children)).toEqual(['Settore A', 'Spigolo']);
+    expect(names(massone.deeper)).toEqual(['Bimbaluna']);
+    expect(names(filterInside(massone, 'BIMBA'))).toEqual(['Bimbaluna']);
+    expect(names(filterInside(massone, ' '))).toEqual(['Settore A', 'Spigolo']);
+    expect(names(insideOf(ARCO, ALL).children)).toEqual(['Massone']);
+  });
+
+  it('opens a lone crag on what is mapped around it', () => {
+    const { children } = insideOf(SERGENT, ALL);
+    expect(children).toEqual([{ ...KOSTERLITZ, parents: [ref(SERGENT)] }]);
   });
 });

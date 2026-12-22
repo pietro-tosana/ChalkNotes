@@ -11,7 +11,7 @@ export async function openTools(page: Page) {
  * The map's servers are mocked: an empty world (no roads, no relief) that still loads, so the
  * tests see the real map and its pins without calling OpenFreeMap or the terrain tiles.
  */
-export async function mockMap(page: Page | BrowserContext, catalog?: { index: unknown; tiles: Record<string, unknown>; names: unknown }) {
+export async function mockMap(page: Page | BrowserContext, catalog?: { index: unknown; tiles: Record<string, unknown>; routeTiles: Record<string, unknown>; names: unknown }) {
   // On the context: the service worker fetches the map tiles (it caches them for offline use).
   const ctx = 'context' in page ? page.context() : page;
   await ctx.route('https://tiles.openfreemap.org/planet', (route) =>
@@ -24,7 +24,7 @@ export async function mockMap(page: Page | BrowserContext, catalog?: { index: un
   // The static crag catalog (absent from a local build unless given here).
   await ctx.route(/\/catalog\/.+\.json$/, (route) => {
     const path = new URL(route.request().url()).pathname.replace(/^.*\/catalog\//, '').replace(/\.json$/, '');
-    const body = !catalog ? undefined : path === 'index' ? catalog.index : path === 'names' ? catalog.names : catalog.tiles[path];
+    const body = !catalog ? undefined : path === 'index' ? catalog.index : path === 'names' ? catalog.names : (catalog.tiles[path] ?? catalog.routeTiles[path.replace('routes/', '')]);
     return body ? route.fulfill({ json: body }) : route.fulfill({ status: 404, body: '' });
   });
 }

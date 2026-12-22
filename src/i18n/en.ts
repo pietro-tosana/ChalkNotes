@@ -198,6 +198,7 @@ export const en = {
     routes: (n: number) => (n === 1 ? '1 route' : `${n} routes`),
     open: (name: string) => `Open ${name}`,
     up: 'Up one level',
+    searchIn: (name: string) => `Search in ${name}`,
     pickThis: 'Use this place',
     missing: 'Route not listed? Use the crag or sector, then type the route name in the form.',
     savePosition: 'Not listed: save my position',

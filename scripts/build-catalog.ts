@@ -2,7 +2,7 @@
 /**
  * Builds the static crag catalog (src/catalog/static.ts) from OpenStreetMap: every named crag,
  * boulder area and climbing area in the world, plus the rock faces tagged sport=climbing, with
- * their parent areas. A few Overpass queries a year from GitHub Actions (one per region) instead
+ * their parent areas, and every named route. A few Overpass queries a year from GitHub Actions (one per region) instead
  * of one per search from every phone.
  *
  *   npx tsx scripts/build-catalog.ts <out dir> [elements.json]
@@ -19,6 +19,8 @@ import { buildCatalog } from '../src/catalog/static';
 const ATTRIBUTION = 'Data © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)';
 /** A world build has tens of thousands of places: far fewer means a truncated answer. */
 const MIN_PLACES = Number(process.env.CATALOG_MIN_PLACES ?? 5000);
+/** Named routes: about 59,000 in the world in December 2026. */
+const MIN_ROUTES = Number(process.env.CATALOG_MIN_ROUTES ?? 20_000);
 
 /** West, south, east, north. */
 type Box = [number, number, number, number];
@@ -30,6 +32,11 @@ type Box = [number, number, number, number];
  */
 export const REGIONS: Box[] = [];
 for (let s = -90; s < 90; s += 45) for (let w = -180; w < 180; w += 45) REGIONS.push([w, s, w + 45, s + 45]);
+
+/** The file an answer is kept in between runs. */
+export function cellFile([w, s, e, n]: Box): string {
+  return `${w}_${s}_${e}_${n}.json`;
+}
 
 /**
  * Places (nodes and ways: tags and centre) in a box, then every climbing relation that is a place
@@ -48,6 +55,28 @@ export function regionQuery([w, s, e, n]: Box): string {
     '(.r1;rel(br.r1)["climbing"];)->.r2;.r2 out center qt;'
   );
 }
+
+/** Routes are a light query (exact tags, no relations): the world in 90° cells. */
+export const ROUTE_REGIONS: Box[] = [];
+for (let s = -90; s < 90; s += 90) for (let w = -180; w < 180; w += 90) ROUTE_REGIONS.push([w, s, w + 90, s + 90]);
+
+/**
+ * The named routes in a box, tags and position. Their crags come with the places: a crag relation
+ * is saved with its members, which is where the parser finds the parents of a route.
+ */
+export function routesQuery([w, s, e, n]: Box): string {
+  const box = `(${s},${w},${n},${e})`;
+  return (
+    '[out:json][timeout:240];' +
+    `(nwr["climbing"="route_bottom"]["name"]${box};nwr["climbing"="route"]["name"]${box};);out tags center qt;`
+  );
+}
+
+/** Every question of a build: what to ask and the file its answer is saved in. */
+export const JOBS = [
+  ...REGIONS.map((box) => ({ query: regionQuery(box), file: cellFile(box) })),
+  ...ROUTE_REGIONS.map((box) => ({ query: routesQuery(box), file: `routes_${cellFile(box)}` })),
+];
 
 /**
  * The app's servers, then VK Maps' public world instance (listed on the OSM wiki), for the yearly
@@ -104,9 +133,8 @@ const BUDGET_MIN = Number(process.env.CATALOG_BUDGET_MIN ?? 10);
 /** The pause before the next round over every server: 30 s, doubling, at most 8 min. */
 export const backoffMs = (round: number) => Math.min(30_000 * 2 ** round, 8 * 60_000);
 
-/** One region: each server in turn, round after round with growing pauses, until the deadline. */
-async function fetchRegion(box: Box, deadline: number): Promise<OsmElement[]> {
-  const query = regionQuery(box);
+/** One question: each server in turn, round after round with growing pauses, until the deadline. */
+async function fetchJob({ query, file }: (typeof JOBS)[number], deadline: number): Promise<OsmElement[]> {
   let last = '';
   for (let round = 0; ; round++) {
     for (const url of BUILD_ENDPOINTS) {
@@ -123,13 +151,12 @@ async function fetchRegion(box: Box, deadline: number): Promise<OsmElement[]> {
     console.warn(`  all servers refused: next round in ${wait / 1000} s`);
     await sleep(wait);
   }
-  throw new Error(`No Overpass server answered for ${box.join(',')} within ${BUDGET_MIN} min. Last: ${last}`);
+  throw new Error(`No Overpass server answered for ${file} within ${BUDGET_MIN} min. Last: ${last}`);
 }
 
 /** A cell fetched less than a week ago is reused: a run that stops half way is picked up by the next. */
 export const CELL_MAX_AGE_MS = 7 * 24 * 3600_000;
 
-export const cellFile = ([w, s, e, n]: Box) => `${w}_${s}_${e}_${n}.json`;
 
 interface SavedCell {
   fetched: string;
@@ -148,7 +175,7 @@ export function freshCell(path: string, now = Date.now()): OsmElement[] | null {
 }
 
 /**
- * Every region, one after the other (the public servers allow two queries at a time per IP).
+ * Every question, one after the other (the public servers allow two queries at a time per IP).
  * With `cellsDir` (CATALOG_CELLS_DIR, kept by the workflow between runs) each answer is saved as
  * soon as it arrives and fresh ones are not asked again.
  */
@@ -156,13 +183,13 @@ async function fetchWorld(cellsDir?: string): Promise<OsmElement[]> {
   const byId = new Map<string, OsmElement>();
   const deadline = Date.now() + BUDGET_MIN * 60_000;
   let reused = 0;
-  for (const [i, box] of REGIONS.entries()) {
-    const path = cellsDir ? join(cellsDir, cellFile(box)) : null;
+  for (const [i, job] of JOBS.entries()) {
+    const path = cellsDir ? join(cellsDir, job.file) : null;
     const t0 = Date.now();
     let found = path ? freshCell(path) : null;
     if (found) reused++;
     else {
-      found = await fetchRegion(box, deadline);
+      found = await fetchJob(job, deadline);
       if (path && cellsDir) {
         write(path, { fetched: new Date().toISOString(), elements: found } satisfies SavedCell);
         // Tells the workflow that the saved cells changed and must be kept.
@@ -171,7 +198,7 @@ async function fetchWorld(cellsDir?: string): Promise<OsmElement[]> {
       await sleep(2_000);
     }
     for (const el of found) byId.set(`${el.type}/${el.id}`, el);
-    console.log(`${i + 1}/${REGIONS.length} [${box.join(',')}]: ${found.length} elements in ${Math.round((Date.now() - t0) / 1000)} s`);
+    console.log(`${i + 1}/${JOBS.length} ${job.file}: ${found.length} elements in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
   if (reused) console.log(`${reused} cells reused from earlier runs`);
   return [...byId.values()];
@@ -188,17 +215,17 @@ async function main() {
   const elements: OsmElement[] = saved ? (JSON.parse(readFileSync(saved, 'utf8')) as { elements: OsmElement[] }).elements : await fetchWorld(process.env.CATALOG_CELLS_DIR || undefined);
   console.log(`${elements.length} elements`);
 
-  const places = parseOverpass(elements, (el) => {
-    const kind = osmKind(el.tags);
-    return !!kind && kind !== 'route';
-  });
+  const places = parseOverpass(elements, (el) => !!osmKind(el.tags));
   const catalog = buildCatalog(places, new Date().toISOString().slice(0, 10), ATTRIBUTION);
-  console.log(`${catalog.index.count} places in ${catalog.index.tiles.length} tiles`);
+  const routes = catalog.index.routes?.count ?? 0;
+  console.log(`${catalog.index.count} places in ${catalog.index.tiles.length} tiles, ${routes} routes in ${Object.keys(catalog.routeTiles).length} tiles`);
   if (catalog.index.count < MIN_PLACES) throw new Error(`Only ${catalog.index.count} places: not publishing this build.`);
+  if (routes < MIN_ROUTES) throw new Error(`Only ${routes} routes: not publishing this build.`);
 
   write(join(out, 'index.json'), catalog.index);
   write(join(out, 'names.json'), catalog.names);
   for (const [key, tile] of Object.entries(catalog.tiles)) write(join(out, `${key}.json`), tile);
+  for (const [key, tile] of Object.entries(catalog.routeTiles)) write(join(out, 'routes', `${key}.json`), tile);
 }
 
 // Run as a script, not when a test imports the helpers.

@@ -195,6 +195,7 @@ export const it: Strings = {
     routes: (n: number) => (n === 1 ? '1 via' : `${n} vie`),
     open: (name: string) => `Apri ${name}`,
     up: 'Torna su di un livello',
+    searchIn: (name: string) => `Cerca in ${name}`,
     pickThis: 'Usa questo posto',
     missing: 'La via non c\'è? Scegli la falesia o il settore e scrivi il nome della via nel modulo.',
     savePosition: 'Non c\'è: salva la mia posizione',

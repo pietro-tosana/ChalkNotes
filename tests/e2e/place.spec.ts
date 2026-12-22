@@ -235,3 +235,51 @@ test('typing a name suggests the crags of the catalog, and a crag on the Explore
   await box.getByRole('button', { name: 'Go to my position' }).click();
   await expect(box).toHaveAttribute('data-crags', '2');
 });
+
+test('an opened crag lists the routes of the catalog, with a search that reaches its sectors', async ({ page }) => {
+  const orco = { source: 'osm' as const, id: 'relation/5', kind: 'area' as const, name: 'Valle Orco' };
+  const wall = { source: 'osm' as const, id: 'relation/6', kind: 'crag' as const, name: 'Sergent' };
+  const place = (p: Partial<CatalogPlace> & Pick<CatalogPlace, 'id' | 'kind' | 'name' | 'parents'>): CatalogPlace => ({ source: 'osm', lat: 45.457, lon: 7.3, ...p });
+  const routes = ['Nicchia delle torture', 'Fessura della disperazione', 'Incastromania', 'Cochise', 'Locatelli', 'Il Diedro del Mistero'].map((name, i) =>
+    place({ id: `node/${20 + i}`, kind: 'route', name, grade: '6b', parents: [wall, orco] }),
+  );
+  const catalog = buildCatalog(
+    [place({ ...orco, parents: [] }), place({ ...wall, parents: [orco] }), ...routes],
+    '2026-12-22',
+    '© OpenStreetMap contributors',
+  );
+  let overpassCalls = 0;
+  await page.route(/overpass/, (route) => {
+    overpassCalls++;
+    return route.fulfill({ status: 504, body: 'busy' });
+  });
+  await page.route(/openbeta/, (route) => route.fulfill({ status: 503, body: 'down' }));
+  await mockMap(page, catalog);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Find crag or route' }).click();
+  await dialog.getByLabel('Crag, sector or route').fill('orco');
+  await dialog.getByRole('list', { name: 'Suggested crags' }).getByRole('button', { name: 'Open Valle Orco' }).click();
+
+  // The valley holds one sector; the search also finds the routes in it.
+  const inside = dialog.getByRole('list', { name: 'Valle Orco' });
+  await expect(inside.getByRole('listitem')).toHaveCount(1);
+  await expect(inside).toContainText('6 routes');
+  await dialog.getByLabel('Search in Valle Orco').fill('DISPER');
+  await expect(inside.getByRole('listitem')).toHaveCount(1);
+  await expect(inside).toContainText('Sergent');
+  await dialog.getByLabel('Search in Valle Orco').fill('zzz');
+  await expect(dialog).toContainText('Nothing found with this name.');
+
+  // In the sector the search starts empty again.
+  await dialog.getByLabel('Search in Valle Orco').fill('');
+  await inside.getByRole('button', { name: 'Open Sergent' }).click();
+  await expect(dialog.getByRole('list', { name: 'Sergent' }).getByRole('listitem')).toHaveCount(6);
+  await dialog.getByLabel('Search in Sergent').fill('cochi');
+  await dialog.getByRole('button', { name: /Cochise/ }).click();
+  await expect(dialog.getByLabel('Route / boulder name')).toHaveValue('Cochise');
+  await expect(dialog.getByLabel('Grade')).toHaveValue('6b');
+  await expect(dialog.getByTestId('place-link')).toContainText('Cochise · Sergent · Valle Orco');
+  expect(overpassCalls).toBe(0);
+});

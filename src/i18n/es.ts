@@ -195,6 +195,7 @@ export const es: Strings = {
     routes: (n: number) => (n === 1 ? '1 vía' : `${n} vías`),
     open: (name: string) => `Abrir ${name}`,
     up: 'Subir un nivel',
+    searchIn: (name: string) => `Buscar en ${name}`,
     pickThis: 'Usar este lugar',
     missing: '¿No está la vía? Elige la escuela o el sector y escribe el nombre de la vía en el formulario.',
     savePosition: 'No está: guardar mi posición',
