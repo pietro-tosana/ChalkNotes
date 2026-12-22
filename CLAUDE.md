@@ -222,9 +222,13 @@ tests/e2e/      Playwright specs (mobile viewport)
   like a result. Searches of the live sources run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
-  around a known position (otherwise by opening their crag). Offline, the climber types the fields.
-  The public Overpass servers are for light use only: crag names and nearby crags come from our
-  static catalog first (`src/catalog/static.ts`), Overpass only when it is missing and for routes.
+  around a known position (otherwise by opening their crag). An opened place with `FILTER_FROM`
+  entries or more has its own search field (`filterInside`): its sectors and routes, and the routes
+  inside its sectors. Offline, the climber types the fields.
+  The public Overpass servers are for light use only: crags and routes come from our static catalog
+  first (`src/catalog/static.ts`), Overpass only when it is missing and for a crag that has no
+  routes in it (`lookInside`). Few Italian crags have routes in OSM (about one in five, December
+  2026): typing the name by hand must always stay easy.
   OSM crags are `climbing=area|crag|boulder` plus named `sport=climbing` cliffs/rocks.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
@@ -332,7 +336,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 - `main` is the beta for testers, served at the site root; `dev` is the preview under `/dev/`
   (`.github/workflows/deploy.yml` builds both on every push to either). `APP_CHANNEL` (`beta` /
   `preview`) names the build, `PAGES_ROOT=1` keeps the root service worker off `/dev/`.
-- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world, one at a time) is
+- The static crag catalog (`scripts/build-catalog.ts`, one Overpass query per 45° cell of the world for the
+  crags and one per 90° cell for the routes, one at a time) is
   rebuilt by the same workflow when the kept one is a year old (`CATALOG_MAX_AGE_DAYS`, its `built`
   date; crags change slowly), or by a manual run with "rebuild_catalog", and reused otherwise. It is
   kept as the `crag-catalog.zip` asset of the `crag-catalog` pre-release (the workflow has
@@ -341,7 +346,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   tries VK Maps' public instance (build only, never the app). Each cell is saved as it arrives
   (`CATALOG_CELLS_DIR`, the `crag-catalog-cells` artifact) and reused for a week, so a run that
   stops is picked up by the next. A failed build keeps the last catalog. It is copied to
-  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile). Without it
+  `catalog/` next to both builds (`index.json`, `names.json`, one file per z6 tile, the routes in
+  one file per z8 tile under `routes/`, read only when a crag is opened: about 1 MB compressed for
+  the whole world). The place tiles keep their shape: the beta and the preview read the same files. Without it
   (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in

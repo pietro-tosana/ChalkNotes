@@ -195,6 +195,7 @@ export const fr: Strings = {
     routes: (n: number) => (n === 1 ? '1 voie' : `${n} voies`),
     open: (name: string) => `Ouvrir ${name}`,
     up: 'Remonter d\'un niveau',
+    searchIn: (name: string) => `Chercher dans ${name}`,
     pickThis: 'Utiliser ce lieu',
     missing: 'Voie absente ? Choisis le site ou le secteur, puis tape le nom de la voie dans le formulaire.',
     savePosition: 'Absent : enregistrer ma position',

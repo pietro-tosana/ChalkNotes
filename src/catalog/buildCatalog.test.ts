@@ -3,7 +3,19 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { backoffMs, BUILD_ENDPOINTS, cellFile, CELL_MAX_AGE_MS, freshCell, reasonOf, regionQuery, REGIONS } from '../../scripts/build-catalog';
+import {
+  backoffMs,
+  BUILD_ENDPOINTS,
+  CELL_MAX_AGE_MS,
+  cellFile,
+  freshCell,
+  JOBS,
+  reasonOf,
+  regionQuery,
+  REGIONS,
+  ROUTE_REGIONS,
+  routesQuery,
+} from '../../scripts/build-catalog';
 import { OVERPASS_ENDPOINTS } from './osm';
 
 describe('yearly catalog build', () => {
@@ -19,6 +31,15 @@ describe('yearly catalog build', () => {
     expect(q).toContain('nwr["climbing"="crag"]["name"](45,0,90,45)');
     expect(q).toContain('nwr["sport"="climbing"]');
     expect(q).not.toMatch(/\["(climbing|sport)"~/);
+  });
+
+  it('asks the routes apart, in fewer cells, each answer in its own file', () => {
+    expect(ROUTE_REGIONS.reduce((sum, [w, s, e, n]) => sum + (e - w) * (n - s), 0)).toBe(360 * 180);
+    const q = routesQuery([0, 0, 90, 90]);
+    expect(q).toContain('nwr["climbing"="route_bottom"]["name"](0,0,90,90)');
+    expect(q).not.toMatch(/\["(climbing|sport)"~/);
+    expect(JOBS).toHaveLength(REGIONS.length + ROUTE_REGIONS.length);
+    expect(new Set(JOBS.map((j) => j.file)).size).toBe(JOBS.length);
   });
 
   it('tries a reserve server after the app’s own', () => {
