@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 import { create } from 'zustand';
 import { NO_FILTER, type ProjectFilter } from '../model/overview';
+import type { CatalogPlace } from '../catalog/types';
 import type { Project } from '../model/types';
 
 /** The one sheet open over the tabs (never nested: opening one replaces the other). */
 export type LibrarySheet =
   | { mode: 'closed' }
   | { mode: 'add' }
-  | { mode: 'create' }
+  /** `place`: started from a crag of the map, already linked in Where. */
+  | { mode: 'create'; place?: CatalogPlace }
   | { mode: 'menu'; project: Project }
   | { mode: 'edit'; project: Project }
   | { mode: 'cover'; project: Project }

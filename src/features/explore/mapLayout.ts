@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import type { CatalogPlace } from '../../catalog/types';
 import type { Project } from '../../model/types';
 
 /**
@@ -59,6 +60,30 @@ export function mapPins(list: Project[]): { pins: MapPin[]; unplaced: number } {
 }
 
 type LatLon = { lat: number; lon: number };
+
+/** A catalog crag this close to one of the climber's pins is that pin. */
+const SAME_CRAG_KM = 0.25;
+
+/**
+ * The catalog's crags where the climber has no project yet (green dots next to the rust pins):
+ * not the crag of any project, and not right under one of the pins (typed by hand, or a pin on the map).
+ */
+export function otherCrags(places: Iterable<CatalogPlace>, pins: MapPin[], list: Project[]): CatalogPlace[] {
+  // The pin's own crag (as in `mapPins`): the area above it keeps its dot.
+  const linked = new Set(
+    list.flatMap((p) => {
+      const crag = p.meta.location?.refs.find((r) => r.kind !== 'route');
+      return crag ? [`${crag.source}:${crag.id}`] : [];
+    }),
+  );
+  const out: CatalogPlace[] = [];
+  for (const p of places) {
+    if (p.lat === undefined || p.lon === undefined || linked.has(`${p.source}:${p.id}`)) continue;
+    const at = { lat: p.lat, lon: p.lon };
+    if (!pins.some((pin) => km(pin, at) < SAME_CRAG_KM)) out.push(p);
+  }
+  return out;
+}
 
 function km(a: LatLon, b: LatLon): number {
   const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);

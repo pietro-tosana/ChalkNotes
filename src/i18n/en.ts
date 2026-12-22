@@ -82,6 +82,9 @@ export const en = {
     mapEmpty: 'Link your projects to a crag to see them here.',
     mapPin: (crag: string, n: number) => `${crag}: ${n === 1 ? '1 project' : `${n} projects`}`,
     mapMine: 'Your projects',
+    mapCrags: 'Mapped crags (zoom in)',
+    newHere: 'New project here',
+    closeCrag: 'Close',
     mapFriends: 'Friends (with accounts, coming soon)',
     mapUnplaced: (n: number) => (n === 1 ? '1 project has no position yet: link it under Edit details › Where.' : `${n} projects have no position yet: link them under Edit details › Where.`),
   },
@@ -220,6 +223,7 @@ export const en = {
     zoomForCrags: 'Zoom in to see the mapped crags.',
     cragsLoading: 'Looking for crags here…',
     searchHere: 'Search this area',
+    suggestions: 'Suggested crags',
     attribution: 'Data © OpenStreetMap contributors (ODbL) and OpenBeta (CC0).',
   },
   style: {
@@ -555,7 +559,7 @@ export const en = {
       more: { title: 'More actions', text: 'Diary, edit details, preview, share an image, backup, duplicate and delete.' },
     },
     explore: {
-      map: { title: 'Your crags on a map', text: 'A real map: pinch to zoom down to the valley. One pin per crag with its number of projects; tap it to see them.' },
+      map: { title: 'Your crags on a map', text: 'A real map: pinch to zoom down to the valley. One pin per crag with its number of projects; tap it to see them. Zoom in to see the other mapped crags as green dots.' },
       places: { title: 'By place', text: 'Your projects grouped by area and crag.' },
       community: { title: 'Coming soon', text: 'Other climbers’ beta for the same line arrives with accounts and cloud sync.' },
     },

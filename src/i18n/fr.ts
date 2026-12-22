@@ -79,6 +79,9 @@ export const fr: Strings = {
     mapEmpty: 'Relie tes projets à un site pour les voir ici.',
     mapPin: (crag: string, n: number) => `${crag} : ${n === 1 ? '1 projet' : `${n} projets`}`,
     mapMine: 'Tes projets',
+    mapCrags: 'Falaises cartographiées (zoome)',
+    newHere: 'Nouveau projet ici',
+    closeCrag: 'Fermer',
     mapFriends: 'Amis (avec les comptes, bientôt)',
     mapUnplaced: (n: number) => (n === 1 ? '1 projet n\'a pas encore de position : relie-le dans Modifier les détails › Où.' : `${n} projets n'ont pas encore de position : relie-les dans Modifier les détails › Où.`),
   },
@@ -217,6 +220,7 @@ export const fr: Strings = {
     zoomForCrags: 'Zoome pour voir les falaises cartographiées.',
     cragsLoading: 'Recherche des falaises ici…',
     searchHere: 'Chercher dans cette zone',
+    suggestions: 'Falaises suggérées',
     attribution: 'Données © contributeurs OpenStreetMap (ODbL) et OpenBeta (CC0).',
   },
   style: {
@@ -552,7 +556,7 @@ export const fr: Strings = {
       more: { title: 'Plus d’actions', text: 'Carnet, modifier, aperçu, partager une image, sauvegarde, dupliquer et supprimer.' },
     },
     explore: {
-      map: { title: 'Tes falaises sur une carte', text: 'Une vraie carte : écarte deux doigts pour zoomer jusqu’à la vallée. Une épingle par falaise avec son nombre de projets ; touche-la pour les voir.' },
+      map: { title: 'Tes falaises sur une carte', text: 'Une vraie carte : écarte deux doigts pour zoomer jusqu’à la vallée. Une épingle par falaise avec son nombre de projets ; touche-la pour les voir. Zoome pour voir en vert les autres falaises cartographiées.' },
       places: { title: 'Par lieu', text: 'Tes projets regroupés par zone et falaise.' },
       community: { title: 'Bientôt', text: 'Les méthodes des autres grimpeurs sur la même ligne arriveront avec les comptes et la synchronisation.' },
     },

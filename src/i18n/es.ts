@@ -79,6 +79,9 @@ export const es: Strings = {
     mapEmpty: 'Vincula tus proyectos a una escuela para verlos aquí.',
     mapPin: (crag: string, n: number) => `${crag}: ${n === 1 ? '1 proyecto' : `${n} proyectos`}`,
     mapMine: 'Tus proyectos',
+    mapCrags: 'Escuelas en el mapa (acerca el mapa)',
+    newHere: 'Nuevo proyecto aquí',
+    closeCrag: 'Cerrar',
     mapFriends: 'Amigos (con las cuentas, pronto)',
     mapUnplaced: (n: number) => (n === 1 ? '1 proyecto aún no tiene posición: vincúlalo en Editar detalles › Dónde.' : `${n} proyectos aún no tienen posición: vincúlalos en Editar detalles › Dónde.`),
   },
@@ -217,6 +220,7 @@ export const es: Strings = {
     zoomForCrags: 'Acércate para ver las escuelas mapeadas.',
     cragsLoading: 'Buscando escuelas aquí…',
     searchHere: 'Buscar en esta zona',
+    suggestions: 'Escuelas sugeridas',
     attribution: 'Datos © colaboradores de OpenStreetMap (ODbL) y OpenBeta (CC0).',
   },
   style: {
@@ -552,7 +556,7 @@ export const es: Strings = {
       more: { title: 'Más acciones', text: 'Diario, editar datos, vista previa, compartir imagen, copia, duplicar y borrar.' },
     },
     explore: {
-      map: { title: 'Tus escuelas en un mapa', text: 'Un mapa de verdad: separa dos dedos para acercarte hasta el valle. Un pin por escuela con su número de proyectos; tócalo para verlos.' },
+      map: { title: 'Tus escuelas en un mapa', text: 'Un mapa de verdad: separa dos dedos para acercarte hasta el valle. Un pin por escuela con su número de proyectos; tócalo para verlos. Acerca el mapa para ver en verde las demás escuelas cartografiadas.' },
       places: { title: 'Por lugar', text: 'Tus proyectos agrupados por zona y escuela.' },
       community: { title: 'Muy pronto', text: 'El beta de otros escaladores para la misma línea llegará con las cuentas y la sincronización.' },
     },

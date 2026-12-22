@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { deviceLocation, locationLabel, mapLocation, pickFields, SOURCE_NAME } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
@@ -17,6 +17,8 @@ interface Props {
   open: boolean;
   /** Present when editing an existing project. */
   initial?: ProjectMeta;
+  /** A new project started from a crag on the map: Where is filled with it. */
+  place?: CatalogPlace;
   /** Tags already used, offered as chips (typing on a phone at the crag is slow). */
   knownAreas: string[];
   knownCrags: string[];
@@ -32,7 +34,7 @@ export function ProjectForm(props: Props) {
   return <ProjectFormSheet {...props} />;
 }
 
-function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSubmit, onClose }: Props) {
+function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces, onSubmit, onClose }: Props) {
   const editing = initial !== undefined;
   const [name, setName] = useState(initial?.name ?? '');
   const [grade, setGrade] = useState(initial?.grade ?? '');
@@ -77,6 +79,11 @@ function ProjectFormSheet({ initial, knownAreas, knownCrags, recentPlaces, onSub
     setSector(f.sector ?? '');
     setFinder(null);
   };
+
+  useEffect(() => {
+    if (place) pick(place);
+    // Only on open: the form remounts each time the sheet opens.
+  }, []);
 
   const savePosition = (pos: LatLon) => {
     setLocation(deviceLocation(pos));

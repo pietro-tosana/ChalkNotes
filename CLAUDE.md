@@ -203,7 +203,11 @@ tests/e2e/      Playwright specs (mobile viewport)
   pin opens that crag's projects. Buttons bottom right: my position (only moves the view), show
   all, full screen. The service worker caches the tiles that were seen, so they work offline;
   without WebGL or a first load the old SVG map (`SketchMap.tsx`) is shown. OSM credit stays in
-  the folded attribution. Friends' pins are announced in the legend until Phase 5.
+  the folded attribution. Zoomed in (z8, `CRAGS_MIN_ZOOM`), the static catalog's other crags are
+  green dots (`map/useCatalogCrags.ts`; `otherCrags` leaves out each project's own crag and any
+  crag within 250 m of a pin); a dot opens a card whose "New project here" opens the create sheet
+  with `place` (Where already filled). No live source is asked from Explore. Friends' pins are
+  announced in the legend until Phase 5, when other climbers' public betas become a third layer.
 - The project form starts with "Where": find a crag/route by name, near the phone or on the map.
   On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
   "Place here"; the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
@@ -213,7 +217,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   OSM. No links to closed catalogs (theCrag, UKClimbing, falesia.it): their data is not open.
   The finder
   replaces the form inside the same sheet (crag → sectors → routes, "Use this place" at any level)
-  and shows the ODbL/CC0 attribution. Searches run only on submit (Overpass is a shared server),
+  and shows the ODbL/CC0 attribution. While the climber types, crags of the static catalog are
+  suggested under the field (`suggestCrags`: the local file only, never a live server) and open
+  like a result. Searches of the live sources run only on submit (Overpass is a shared server),
   one request at a time; a source that fails leaves the other's results, and the alert shows the
   technical reason on a second line. Crags are searched by name worldwide, routes by name only
   around a known position (otherwise by opening their crag). Offline, the climber types the fields.
