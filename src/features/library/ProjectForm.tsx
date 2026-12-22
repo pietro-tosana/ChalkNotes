@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-import { useEffect, useState, type FormEvent } from 'react';
-import { deviceLocation, locationLabel, mapLocation, pickFields, SOURCE_NAME } from '../../catalog/catalog';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { cragOf, deviceLocation, locationLabel, mapLocation, namesRoute, pickFields, SOURCE_NAME } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
 import { t } from '../../i18n';
 import { fitsScale, gradesFor } from '../../model/grades';
@@ -10,6 +10,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { ChevronDownIcon, CloseIcon, MapIcon, PinIcon, SearchIcon } from '../../ui/icons';
 import { canonicalTag, TagField } from '../../ui/TagField';
 import { PlaceFinder } from './PlaceFinder';
+import { RouteOptions, useCragRoutes } from './RouteOptions';
 
 const STYLES: ClimbStyle[] = ['boulder', 'lead'];
 
@@ -43,6 +44,12 @@ function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces
   const [crag, setCrag] = useState(initial?.crag ?? '');
   const [sector, setSector] = useState(initial?.sector ?? '');
   const [location, setLocation] = useState<ProjectLocation | undefined>(initial?.location);
+  /** The crag the climber chose: its routes are offered under the name, also after one is picked. */
+  const [linkedCrag, setLinkedCrag] = useState<CatalogPlace | null>(() => cragOf(initial?.location));
+  const cragRoutes = useCragRoutes(linkedCrag);
+  const [typed, setTyped] = useState(false);
+  /** The route picked while this form is open: what it filled goes away with it. */
+  const picked = useRef<CatalogPlace | null>(null);
   /** The crag finder replaces the form inside the same sheet (never a sheet on a sheet). */
   const [finder, setFinder] = useState<FinderMode | null>(null);
   const [error, setError] = useState<string>();
@@ -58,10 +65,36 @@ function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces
     if (!fitsScale(grade, next)) setGrade('');
   };
 
+  const link = (next: ProjectLocation | undefined) => {
+    setLocation(next);
+    setLinkedCrag(cragOf(next));
+  };
+
+  /** Another name is another route: the link goes back from the route to its crag. */
+  const typeName = (next: string) => {
+    const route = location?.refs[0];
+    if (linkedCrag && route?.kind === 'route' && namesRoute(name, route) && !namesRoute(next, route)) {
+      const back = pickFields(linkedCrag);
+      setLocation(back.location);
+      if (picked.current) {
+        const from = pickFields(picked.current);
+        if (from.grade && grade === inScale(from.grade, style)) setGrade('');
+        if (area === from.area) setArea(back.area ?? '');
+        if (crag === from.crag) setCrag(back.crag ?? '');
+        if (sector === from.sector) setSector(back.sector ?? '');
+        picked.current = null;
+      }
+    }
+    setName(next);
+    setTyped(true);
+    setError(undefined);
+  };
+
   /** A pick fills the fields; they all stay editable (catalogs nest crags and sectors differently). */
   const pick = (place: CatalogPlace) => {
     const f = pickFields(place);
-    setLocation(f.location);
+    link(f.location);
+    picked.current = place.kind === 'route' ? place : null;
     if (f.name) {
       setName(f.name);
       setError(undefined);
@@ -80,19 +113,27 @@ function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces
     setFinder(null);
   };
 
+  /** A route of the linked crag, picked under the name: the list stays the one of that crag. */
+  const pickRoute = (route: CatalogPlace) => {
+    pick(route);
+    setLinkedCrag(linkedCrag);
+    // Straight under the crag, the sector may be one the climber typed.
+    if (!pickFields(route).sector) setSector(sector);
+  };
+
   useEffect(() => {
     if (place) pick(place);
     // Only on open: the form remounts each time the sheet opens.
   }, []);
 
   const savePosition = (pos: LatLon) => {
-    setLocation(deviceLocation(pos));
+    link(deviceLocation(pos));
     setFinder(null);
   };
 
   /** A pin dropped on the map, where no mapped crag is: the fields stay as typed. */
   const savePin = (pos: LatLon) => {
-    setLocation(mapLocation(pos));
+    link(mapLocation(pos));
     setFinder(null);
   };
 
@@ -158,24 +199,26 @@ function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces
       }
     >
       <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-4" noValidate>
-        <WhereField location={location} onFind={setFinder} onUnlink={() => setLocation(undefined)} />
+        <WhereField location={location} onFind={setFinder} onUnlink={() => link(undefined)} />
 
-        <Field label={t.form.name}>
-          <input
-            className={inputCls}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(undefined);
-            }}
-            placeholder={t.form.namePlaceholder}
-            autoFocus={!editing}
-            enterKeyHint="next"
-            autoComplete="off"
-            aria-invalid={error ? true : undefined}
-          />
-          {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
-        </Field>
+        <div>
+          <Field label={t.form.name}>
+            <input
+              className={inputCls}
+              value={name}
+              onChange={(e) => typeName(e.target.value)}
+              placeholder={t.form.namePlaceholder}
+              autoFocus={!editing}
+              enterKeyHint="next"
+              autoComplete="off"
+              aria-invalid={error ? true : undefined}
+            />
+            {error && <p className="mt-1 text-sm font-semibold text-danger">{error}</p>}
+          </Field>
+          {linkedCrag && cragRoutes.length > 0 && location?.refs[0]?.kind !== 'route' && (
+            <RouteOptions crag={linkedCrag} routes={cragRoutes} text={name} typed={typed} onPick={pickRoute} />
+          )}
+        </div>
 
         <div className="grid grid-cols-[3fr_2fr] gap-3">
           <fieldset>

@@ -169,6 +169,9 @@ export const es: Strings = {
     sectorPlaceholder: 'p. ej. Pared derecha',
     create: 'Crear y abrir',
     save: 'Guardar',
+    routesOf: (name: string) => `Vías de ${name}`,
+    routeNotListed: 'No está en la lista: se queda el nombre que has escrito.',
+    moreRoutes: (shown: number, total: number) => `Primeras ${shown} de ${total}: escribe para encontrar las demás.`,
     nameRequired: 'El nombre es obligatorio.',
   },
   place: {

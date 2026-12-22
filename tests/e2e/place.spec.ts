@@ -236,18 +236,23 @@ test('typing a name suggests the crags of the catalog, and a crag on the Explore
   await expect(box).toHaveAttribute('data-crags', '2');
 });
 
-test('an opened crag lists the routes of the catalog, with a search that reaches its sectors', async ({ page }) => {
+/** Valle Orco › Sergent › six routes, all in the static catalog. */
+function orcoCatalog() {
   const orco = { source: 'osm' as const, id: 'relation/5', kind: 'area' as const, name: 'Valle Orco' };
   const wall = { source: 'osm' as const, id: 'relation/6', kind: 'crag' as const, name: 'Sergent' };
   const place = (p: Partial<CatalogPlace> & Pick<CatalogPlace, 'id' | 'kind' | 'name' | 'parents'>): CatalogPlace => ({ source: 'osm', lat: 45.457, lon: 7.3, ...p });
   const routes = ['Nicchia delle torture', 'Fessura della disperazione', 'Incastromania', 'Cochise', 'Locatelli', 'Il Diedro del Mistero'].map((name, i) =>
     place({ id: `node/${20 + i}`, kind: 'route', name, grade: '6b', parents: [wall, orco] }),
   );
-  const catalog = buildCatalog(
+  return buildCatalog(
     [place({ ...orco, parents: [] }), place({ ...wall, parents: [orco] }), ...routes],
     '2026-12-22',
     '© OpenStreetMap contributors',
   );
+}
+
+test('an opened crag lists the routes of the catalog, with a search that reaches its sectors', async ({ page }) => {
+  const catalog = orcoCatalog();
   let overpassCalls = 0;
   await page.route(/overpass/, (route) => {
     overpassCalls++;
@@ -282,4 +287,40 @@ test('an opened crag lists the routes of the catalog, with a search that reaches
   await expect(dialog.getByLabel('Grade')).toHaveValue('6b');
   await expect(dialog.getByTestId('place-link')).toContainText('Cochise · Sergent · Valle Orco');
   expect(overpassCalls).toBe(0);
+});
+
+test('the name field offers the routes of the linked crag, and a missing one is typed by hand', async ({ page }) => {
+  await page.route(/overpass|openbeta/, (route) => route.fulfill({ status: 503, body: 'down' }));
+  await mockMap(page, orcoCatalog());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Find crag or route' }).click();
+  await dialog.getByLabel('Crag, sector or route').fill('orco');
+  await dialog.getByRole('list', { name: 'Suggested crags' }).getByRole('button', { name: 'Open Valle Orco' }).click();
+  await dialog.getByRole('button', { name: 'Use this place' }).click();
+
+  // Every route of the valley before a letter is typed, then the matching ones.
+  const name = dialog.getByLabel('Route / boulder name');
+  const options = dialog.getByRole('list', { name: 'Routes in Valle Orco' });
+  await expect(name).toHaveValue('');
+  await expect(options.getByRole('listitem')).toHaveCount(6);
+  await name.fill('cochi');
+  await expect(options.getByRole('listitem')).toHaveCount(1);
+  await options.getByRole('button', { name: /Cochise/ }).click();
+  await expect(name).toHaveValue('Cochise');
+  await expect(options).toHaveCount(0);
+  await expect(dialog.getByLabel('Grade')).toHaveValue('6b');
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Sergent');
+  await expect(dialog.getByTestId('place-link')).toContainText('Cochise · Sergent · Valle Orco');
+
+  // Another name is another route: the link goes back to the valley, and what Cochise filled goes.
+  await name.fill('');
+  await expect(options.getByRole('listitem')).toHaveCount(6);
+  await expect(dialog.getByTestId('place-link')).not.toContainText('Cochise');
+  await expect(dialog.getByLabel('Grade')).toHaveValue('');
+  await name.fill('Via nuova');
+  await expect(dialog).toContainText('Not in the list: the name stays as you typed it.');
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByRole('heading', { name: 'Via nuova' })).toBeVisible();
 });

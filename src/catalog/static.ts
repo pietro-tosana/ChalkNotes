@@ -401,5 +401,6 @@ export async function staticInside(place: CatalogPlace): Promise<Inside | null> 
   if (place.source !== 'osm' || place.lat === undefined || place.lon === undefined) return null;
   const box = boxAround({ lat: place.lat, lon: place.lon }, place.kind === 'area' ? AREA_RADIUS_M : CRAG_RADIUS_M);
   const [crags, routes] = await Promise.all([staticInBox(box), routesInBox(box)]);
-  return crags && routes && insideOf(place, [...crags, ...routes]);
+  // The crag's own record: a project linked to a route only knows the position of that route.
+  return crags && routes && insideOf(crags.find((c) => c.id === place.id) ?? place, [...crags, ...routes]);
 }
