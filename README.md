@@ -18,8 +18,8 @@ switch on and off.
 ## What it does today (Beta 4)
 
 - **A project per route or boulder:** name, grade from the right scale, style, and its place:
-  a crag, sector or route found by name, near you or on the map (OpenStreetMap and OpenBeta),
-  or a pin you drop yourself. A search field and filters by status, area and crag.
+  a crag, sector or route found by name (crags are suggested as you type), near you or on the
+  map (OpenStreetMap and OpenBeta), or a pin you drop yourself. A search field and filters by status, area and crag.
 - **Draw on a photo of the wall or on a blank sheet** (blueprint) that you stretch like a rubber
   band when the route goes on, with the rock of the crag as background: granite, gneiss, grey,
   red and yellow limestone, conglomerate, sandstone.
@@ -31,7 +31,8 @@ switch on and off.
 - **Diary:** attempts per day, falls linked to the hold where they happened, high point, day notes
   and voice notes.
 - **A map of your crags:** Explore opens on a real map with relief, by day and by night, one pin
-  per crag; the tiles you have seen stay available offline.
+  per crag; zoomed in, the other mapped crags show as green dots, and one tap starts a project
+  there. The tiles you have seen stay available offline.
 - **Export and share:** a backup file with photos and sounds, or an image of the beta.
 - English, Italian, French and Spanish; light and dark theme; a cover photo or emoji per project;
   a short tour on each screen, three example projects and a "What's new" note at each release.
@@ -79,7 +80,8 @@ switch on and off.
   optional photo without its EXIF data. Diary, attempts and voice notes stay private. Public
   betas are shared under CC BY-SA 4.0.
 - **The map** is the one already in Explore (MapLibre, free OpenFreeMap tiles): it shows only
-  crags, never people or live positions.
+  crags, never people or live positions. Next to your own pins and the catalog's crags, a third
+  layer will show the crags where others published a beta.
 - **Running cost:** the free plan of Cloudflare Workers, D1 and R2 (about €60 a year past its
   limits), or a small server at home.
 

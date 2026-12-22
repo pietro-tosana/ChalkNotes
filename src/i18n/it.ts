@@ -79,6 +79,9 @@ export const it: Strings = {
     mapEmpty: 'Collega i progetti a una falesia per vederli qui.',
     mapPin: (crag: string, n: number) => `${crag}: ${n === 1 ? '1 progetto' : `${n} progetti`}`,
     mapMine: 'I tuoi progetti',
+    mapCrags: 'Falesie mappate (avvicina la mappa)',
+    newHere: 'Nuovo progetto qui',
+    closeCrag: 'Chiudi',
     mapFriends: 'Amici (con gli account, in arrivo)',
     mapUnplaced: (n: number) => (n === 1 ? '1 progetto non ha ancora una posizione: collegalo da Modifica dettagli › Dove.' : `${n} progetti non hanno ancora una posizione: collegali da Modifica dettagli › Dove.`),
   },
@@ -217,6 +220,7 @@ export const it: Strings = {
     zoomForCrags: 'Avvicinati per vedere le falesie mappate.',
     cragsLoading: 'Cerco le falesie qui…',
     searchHere: 'Cerca in questa zona',
+    suggestions: 'Falesie suggerite',
     attribution: 'Dati © contributori di OpenStreetMap (ODbL) e OpenBeta (CC0).',
   },
   style: {
@@ -552,7 +556,7 @@ export const it: Strings = {
       more: { title: 'Altre azioni', text: 'Diario, modifica dati, anteprima, condividi immagine, backup, duplica ed elimina.' },
     },
     explore: {
-      map: { title: 'Le tue falesie sulla mappa', text: 'Una mappa vera: allarga con due dita fino alla valle. Un segnaposto per falesia con il numero di progetti; toccalo per vederli.' },
+      map: { title: 'Le tue falesie sulla mappa', text: 'Una mappa vera: allarga con due dita fino alla valle. Un segnaposto per falesia con il numero di progetti; toccalo per vederli. Avvicina la mappa per vedere in verde le altre falesie mappate.' },
       places: { title: 'Per luogo', text: 'I tuoi progetti raggruppati per zona e falesia.' },
       community: { title: 'In arrivo', text: 'Il beta degli altri climber sulla stessa linea arriverà con gli account e la sincronizzazione.' },
     },

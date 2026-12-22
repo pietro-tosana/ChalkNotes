@@ -14,6 +14,7 @@ import { ProjectMap } from './ProjectMap';
  */
 export function ExploreScreen({ list }: { list: Project[] }) {
   const setFilter = useLibraryUi((s) => s.setFilter);
+  const openSheet = useLibraryUi((s) => s.openSheet);
   const areas = groupByPlace(list);
   const tagged = list.some((p) => p.meta.area || p.meta.crag);
 
@@ -28,7 +29,11 @@ export function ExploreScreen({ list }: { list: Project[] }) {
       <div className="flex flex-col gap-5 px-4 pt-1 pb-4">
         <section data-tour="explore-map">
           <SectionTitle>{t.explore.mapTitle}</SectionTitle>
-          <ProjectMap list={list} onOpen={(pin) => open({ area: null, crag: pin.crag })} />
+          <ProjectMap
+            list={list}
+            onOpen={(pin) => open({ area: null, crag: pin.crag })}
+            onNew={(place) => openSheet({ mode: 'create', place })}
+          />
         </section>
 
         <section data-tour="explore-places">

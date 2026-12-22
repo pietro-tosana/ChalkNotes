@@ -176,3 +176,62 @@ test('on the map: a pin on a mapped crag is offered as that crag, elsewhere it s
   await dialog.getByRole('button', { name: 'Create and open' }).click();
   await expect(page.getByRole('heading', { name: 'Il Sergente' })).toBeVisible();
 });
+
+test('typing a name suggests the crags of the catalog, and a crag on the Explore map starts a project there', async ({ page, context }) => {
+  const area: CatalogPlace = { source: 'osm', id: 'relation/5', kind: 'area', name: 'Valle Orco', lat: 45.45, lon: 7.3, parents: [] };
+  const valle = { source: 'osm' as const, id: 'relation/5', kind: 'area' as const, name: 'Valle Orco' };
+  const sergent: CatalogPlace = { source: 'osm', id: 'node/7', kind: 'crag', name: 'Sergent', lat: 45.457, lon: 7.3, boulder: true, parents: [valle] };
+  const caporal: CatalogPlace = { source: 'osm', id: 'node/8', kind: 'crag', name: 'Caporal', lat: 45.46, lon: 7.33, parents: [valle] };
+  const catalog = buildCatalog([area, sergent, caporal], '2026-12-14T03:23:00Z', '© OpenStreetMap contributors');
+  let overpassCalls = 0;
+  await page.route(/overpass/, (route) => {
+    overpassCalls++;
+    return route.fulfill({ json: { elements: [] } });
+  });
+  await page.route(/openbeta/, (route) => route.fulfill({ status: 503, body: 'down' }));
+  await mockMap(page, catalog);
+  await page.goto('/');
+
+  // Suggestions come from the catalog file as the name is typed, before any search.
+  await page.getByRole('button', { name: 'New project' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Find crag or route' }).click();
+  await dialog.getByLabel('Crag, sector or route').pressSequentially('serg');
+  const suggested = dialog.getByRole('list', { name: 'Suggested crags' });
+  await expect(suggested.getByRole('listitem')).toHaveCount(1);
+  await expect(suggested).toContainText('Valle Orco');
+  expect(overpassCalls).toBe(0);
+  await suggested.getByRole('button', { name: 'Open Sergent' }).click();
+  await dialog.getByRole('button', { name: 'Use this place' }).click();
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Sergent');
+  await expect(dialog.getByLabel('Area', { exact: true })).toHaveValue('Valle Orco');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  // Explore: zoomed in, the catalog's crags are green dots; one opens a card to start a project there.
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 45.46, longitude: 7.33 });
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
+  const box = page.getByTestId('project-map');
+  await expect(box.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  await box.getByRole('button', { name: 'Go to my position' }).click();
+  await expect(box).toHaveAttribute('data-crags', '3');
+  const map = box.locator('.maplibregl-canvas');
+  await expect(async () => {
+    await map.click();
+    await expect(box.getByRole('group', { name: 'Caporal' })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await box.getByRole('button', { name: 'New project here' }).click();
+  await expect(dialog.getByTestId('place-link')).toContainText('Caporal · Valle Orco');
+  await expect(dialog.getByLabel('Crag', { exact: true })).toHaveValue('Caporal');
+  await dialog.getByLabel('Route / boulder name').fill('Fessura');
+  await dialog.getByRole('button', { name: 'Create and open' }).click();
+  await expect(page.getByRole('heading', { name: 'Fessura' })).toBeVisible();
+
+  // Back on Explore, Caporal is now a rust pin of its own: no green dot under it.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
+  await expect(box).toHaveAttribute('data-pins', '1');
+  await expect(box.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
+  await box.getByRole('button', { name: 'Go to my position' }).click();
+  await expect(box).toHaveAttribute('data-crags', '2');
+});

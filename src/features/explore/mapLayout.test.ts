@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { newProject } from '../../model/defaults';
 import type { ProjectLocation } from '../../model/types';
-import { layoutPins, mapPins, scaleBar } from './mapLayout';
+import type { CatalogPlace } from '../../catalog/types';
+import { layoutPins, mapPins, otherCrags, scaleBar } from './mapLayout';
 
 const at = (lat: number, lon: number, cragId?: string, cragName = 'Massone'): ProjectLocation => ({
   refs: cragId ? [{ source: 'osm', id: cragId, kind: 'crag', name: cragName }] : [],
@@ -54,5 +55,24 @@ describe('map pins', () => {
   it('rounds the scale bar to 1, 2 or 5', () => {
     expect(scaleBar(10, 85)).toEqual({ px: 50, label: '5 km' });
     expect(scaleBar(1000, 85)).toEqual({ px: 50, label: '50 m' });
+  });
+});
+
+describe('other crags of the catalog', () => {
+  const crag = (id: string, name: string, lat: number, lon: number): CatalogPlace => ({ source: 'osm', id, kind: 'crag', name, lat, lon, parents: [] });
+
+  it('leaves out the crags linked by a project and the ones right under a pin', () => {
+    const list = [
+      newProject({ name: 'A', style: 'lead', crag: 'Massone', location: at(45.93, 10.89, 'relation/2') }),
+      newProject({ name: 'B', style: 'boulder', crag: 'Sergent', location: { refs: [], lat: 45.457, lon: 7.3, coordsFrom: 'map' } }),
+    ];
+    const { pins } = mapPins(list);
+    const places = [
+      crag('relation/2', 'Massone', 45.95, 10.9), // linked, even if its point is elsewhere
+      crag('node/7', 'Sergent', 45.4572, 7.3003), // 30 m from the pin placed by hand
+      crag('node/8', 'Caporal', 45.46, 7.33), // 2 km away: a crag of its own
+      { source: 'osm', id: 'node/9', kind: 'crag', name: 'No position', parents: [] } as CatalogPlace,
+    ];
+    expect(otherCrags(places, pins, list).map((p) => p.name)).toEqual(['Caporal']);
   });
 });

@@ -149,6 +149,17 @@ export async function searchByName(query: string, near?: LatLon, signal?: AbortS
   return { ...result, places: rankByName(result.places, query, near) };
 }
 
+/**
+ * Crags and areas suggested while the climber types: our static catalog only (a local file, so
+ * asking at every letter costs nothing and spares the public servers). Empty without a catalog,
+ * then the search on submit still asks the live sources.
+ */
+export async function suggestCrags(query: string, near?: LatLon, max = 6): Promise<CatalogPlace[]> {
+  if (query.trim().length < MIN_QUERY) return [];
+  const found = await staticByName(query, max * 3).catch(() => null);
+  return found ? rankByName(dedupe(found), query, near).slice(0, max) : [];
+}
+
 /** Crags and areas within NEAR_RADIUS_M, nearest first. */
 export async function searchNear(pos: LatLon, signal?: AbortSignal): Promise<SearchResult> {
   const result = await both(

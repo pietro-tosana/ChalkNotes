@@ -9,6 +9,7 @@ import {
   searchByName,
   searchNear,
   SOURCE_NAME,
+  suggestCrags,
   type SearchResult,
 } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';
@@ -49,6 +50,24 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const [pos, setPos] = useState<LatLon | null>(null);
   const op = useRef<AbortController | null>(null);
   const kidsCache = useRef(new Map<string, CatalogPlace[]>());
+  /** Crags of our catalog matching what is typed, offered before any search. */
+  const [suggestions, setSuggestions] = useState<CatalogPlace[]>([]);
+  const [typing, setTyping] = useState(false);
+
+  useEffect(() => {
+    if (!typing || query.trim().length < MIN_QUERY) {
+      setSuggestions([]);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      void suggestCrags(query, pos ?? undefined).then((found) => live && setSuggestions(found));
+    }, SUGGEST_DELAY_MS);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [query, typing, pos]);
 
   /** One request at a time: a new one cancels the previous. */
   const begin = (text: string) => {
@@ -81,6 +100,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const search = async (e?: FormEvent) => {
     e?.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur?.();
+    setTyping(false);
     if (query.trim().length < MIN_QUERY) {
       setMessage(t.place.minChars(MIN_QUERY));
       return;
@@ -104,6 +124,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   };
 
   const near = async () => {
+    setTyping(false);
     setOnMap(false);
     const ctrl = begin(t.place.locating);
     let here: LatLon;
@@ -167,6 +188,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   };
 
   const open = (place: CatalogPlace) => {
+    setTyping(false);
     setOnMap(false);
     setStack((s) => [...s, place]);
     void load(place);
@@ -192,6 +214,7 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
   const mapStart = at ?? pos ?? (firstKnown ? { lat: firstKnown.lat!, lon: firstKnown.lon! } : null);
 
   const showMap = () => {
+    setTyping(false);
     op.current?.abort();
     setBusy(null);
     setMessage(null);
@@ -209,7 +232,10 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
             <input
               className="block min-h-11 w-full min-w-0 rounded-xl border border-line bg-paper px-3 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setTyping(true);
+              }}
               placeholder={t.place.searchPlaceholder}
               type="search"
               enterKeyHint="search"
@@ -221,6 +247,15 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
             </Button>
           </span>
         </label>
+        {suggestions.length > 0 && (
+          <ul className="card flex flex-col divide-y divide-line px-2 py-0.5" aria-label={t.place.suggestions}>
+            {suggestions.map((p) => (
+              <li key={`${p.source}:${p.id}`}>
+                <PlaceRow place={p} from={pos} showPath onPick={onPick} onOpen={open} />
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="grid grid-cols-2 gap-2">
           <Button onClick={() => void near()}>
             <PinIcon />
@@ -308,6 +343,9 @@ export function PlaceFinder({ recent, start, at, onPick, onSavePosition, onPin }
     </div>
   );
 }
+
+/** Short enough to feel instant, long enough not to read the catalog at every letter of a fast thumb. */
+const SUGGEST_DELAY_MS = 180;
 
 const names = (sources: CatalogSource[]) => sources.map((s) => SOURCE_NAME[s]).join(', ');
 
