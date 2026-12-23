@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react';
 import { matchRoutes, routesOf } from '../../catalog/catalog';
 import type { CatalogPlace } from '../../catalog/types';

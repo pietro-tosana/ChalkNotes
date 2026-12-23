@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { CatalogRef, PlaceKind } from '../model/types';
 import { distanceM, fold } from './geo';
 import type { CatalogPlace, LatLon } from './types';

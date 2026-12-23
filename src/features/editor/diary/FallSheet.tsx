@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react';
 import { activeBeta, NOTE_MAX } from '../../../model/edit';
 import { addAttempt, atDay, FALL_REASONS } from '../../../model/log';

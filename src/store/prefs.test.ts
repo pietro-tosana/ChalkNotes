@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, getPrefs, resetPrefsForTests, sanitizePrefs, setPrefs, sideColor, LIMB_HEX } from './prefs';
 

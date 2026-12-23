@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { cragOf, deviceLocation, locationLabel, mapLocation, namesRoute, pickFields, SOURCE_NAME } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';

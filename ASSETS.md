@@ -1,6 +1,6 @@
 # Assets and their licenses
 
-The code is under the [Mozilla Public License 2.0](./LICENSE). The files below have their own
+The code is under the [GNU Affero General Public License 3.0](./LICENSE). The files below have their own
 terms.
 
 | Files | What | License |
@@ -9,7 +9,7 @@ terms.
 | `public/icon.svg`, `public/*.png` | The ChalkNotes icon | Code license for the files; the icon itself is a mark of the project, see [`TRADEMARKS.md`](./TRADEMARKS.md) |
 
 The notes and the diary of the example projects live in the code (`src/model/samples.ts`, `src/i18n/`)
-and are under MPL-2.0 like it.
+and are under the AGPL-3.0 like it.
 
 ## Data shown by the app
 

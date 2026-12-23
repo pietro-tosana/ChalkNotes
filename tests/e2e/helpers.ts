@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { BrowserContext, Page } from '@playwright/test';
 
 /** Opens the editor's tools row (markers, layers, background) if it is closed. */

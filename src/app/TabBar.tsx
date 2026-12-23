@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ComponentType, SVGProps } from 'react';
 import { t } from '../i18n';
 import { CompassIcon, HomeIcon, NotebookIcon, UserIcon } from '../ui/icons';

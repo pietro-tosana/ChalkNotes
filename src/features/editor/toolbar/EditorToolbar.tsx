@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react';
 import { uiState } from '../../../db/uiState';
 import { activeBeta, CRUX_KINDS, deleteMarker, deleteNode, isEditable, layerOfMarker, TACTICAL_KINDS, type MarkerKind } from '../../../model/edit';

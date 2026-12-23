@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react';
 import { FEEDBACK_TO, feedbackMailto } from '../../app/release';
 import { t } from '../../i18n';

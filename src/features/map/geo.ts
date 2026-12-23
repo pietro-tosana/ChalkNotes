@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { LatLon } from '../../catalog/types';
 
 /** West, south, east, north in degrees. */

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Blob ⇄ base64 without data: URLs, so it works the same in the browser and in Node
  * (unit tests). Chunked to stay under the argument limit of String.fromCharCode.

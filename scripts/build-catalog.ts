@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Builds the static crag catalog (src/catalog/static.ts) from OpenStreetMap: every named crag,
  * boulder area and climbing area in the world, plus the rock faces tagged sport=climbing, with

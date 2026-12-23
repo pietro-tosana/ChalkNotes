@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Brighten } from 'konva/lib/filters/Brighten';
 import { Contrast } from 'konva/lib/filters/Contrast';
 import { Grayscale } from 'konva/lib/filters/Grayscale';

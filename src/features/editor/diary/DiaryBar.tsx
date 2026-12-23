@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { activeBeta } from '../../../model/edit';
 import { addAttempt, atDay, dayKey, sessionOfDay } from '../../../model/log';
 import type { Project } from '../../../model/types';

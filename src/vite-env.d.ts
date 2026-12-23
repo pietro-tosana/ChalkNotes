@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /** Injected by vite.config.ts: short commit and build time. */
 declare const __BUILD_ID__: string;
 /** Injected by vite.config.ts: package.json version, e.g. 1.0.0-beta.1. */

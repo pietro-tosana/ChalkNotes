@@ -31,9 +31,9 @@ npm run dev          # http://localhost:5173
    - a change to the stored project bumps `SCHEMA_VERSION` and adds a migration and a test.
 4. Start every new source file with the license line:
    ```ts
-   // SPDX-License-Identifier: MPL-2.0
+   // SPDX-License-Identifier: AGPL-3.0-only
    ```
-   (`/* SPDX-License-Identifier: MPL-2.0 */` in CSS). A unit test checks it.
+   (`/* SPDX-License-Identifier: AGPL-3.0-only */` in CSS). A unit test checks it.
 5. Run the checks before you push:
    ```bash
    npm run typecheck && npm test && npm run build
@@ -42,24 +42,25 @@ npm run dev          # http://localhost:5173
 6. Open a pull request against `dev` that says what changes and how you tested it, with a
    screenshot for a visible change.
 
-## Sign your commits (DCO)
+## Contributor terms
 
-We use the [Developer Certificate of Origin](https://developercertificate.org) instead of a
-contributor agreement. By signing off a commit you state that you wrote it, or have the right to
-submit it, under the project's license. Add the line with `-s`:
+ChalkNotes is offered under two licenses: the AGPL-3.0 for everyone, and a commercial license for
+companies that cannot meet the AGPL's terms (see the README). To keep that possible, every
+contribution comes with these terms, which you accept by opening a pull request:
 
-```bash
-git commit -s -m "Fix the fall marker on matched holds"
-```
+1. You wrote the contribution, or have the right to submit it.
+2. You keep the copyright on it.
+3. You grant the project's author a perpetual, worldwide, non-exclusive, royalty-free and
+   irrevocable license to use, change, distribute and sublicense it, under the AGPL-3.0 and under
+   any other license, including commercial ones.
 
-which appends `Signed-off-by: Your Name <you@example.com>` to the message. Commits without it
-cannot be merged. You keep the copyright on what you write; it is shared under MPL-2.0 like the
-rest of the code.
+Sign off each commit to confirm it (`git commit -s`), which appends
+`Signed-off-by: Your Name <you@example.com>` to the message. Commits without it cannot be merged.
 
 ## License, name and content
 
-- Code: [Mozilla Public License 2.0](./LICENSE). If you distribute a modified version, the files
-  you changed stay under MPL-2.0 and their source must be available.
+- Code: [GNU Affero General Public License 3.0](./LICENSE). If you distribute a modified version,
+  or let people use it over a network, its whole source must be available under the AGPL-3.0.
 - The name and the icon are not covered by the license: see [`TRADEMARKS.md`](./TRADEMARKS.md).
 - Fonts, example photos and other assets have their own terms: see [`ASSETS.md`](./ASSETS.md).
 

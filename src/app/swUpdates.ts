@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * An app installed on the Home Screen is rarely reloaded: iOS keeps it in the background and
  * brings it back as it was, so the browser's own check for a new service worker (on navigation)

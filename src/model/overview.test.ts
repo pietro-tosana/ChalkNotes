@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import { cragOf, distinctTags, filterProjects, groupByPlace, matchesQuery, monthKey, projectStatus, recentSessions, totals } from './overview';

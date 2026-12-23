@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 // Renders public/icon.svg into the PNG icons the manifest and iOS need.
 // Usage: npm run icons   (uses the Playwright Chromium)
 import { readFile } from 'node:fs/promises';

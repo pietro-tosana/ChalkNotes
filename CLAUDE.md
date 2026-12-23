@@ -10,7 +10,9 @@ agreed for the code. Read both before changing anything.
   `README.md`, one phase at a time; build only the phase agreed with the owner.
 - Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
   crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
-  is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
+  is under AGPL-3.0-only (`LICENSE`), with a commercial license on request (the author holds all
+  the copyright: dual licensing), `CONTRIBUTING.md` (contributor terms that allow both licenses,
+  signed off with `-s`), `TRADEMARKS.md` and
   `ASSETS.md`, and Beta 4 brought the real crag map; the donation page (Open Collective), the
   registered name and the public launch come next (README › Next steps). Phase 4 shares
   without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
@@ -33,7 +35,7 @@ These hold for every phase from now on.
 - **No secrets in the repository.** Keys are repository variables or secrets injected at build
   time (as `FEEDBACK_KEY`); a fork without them still builds and runs, with that feature hidden.
 - **Dependencies:** prefer MIT, BSD, ISC, Apache-2.0 or MPL-2.0; ask before adding a GPL/AGPL
-  one (the iOS App Store does not accept GPL terms). No analytics, crash reporters or SDKs that
+  one (it would block the commercial license, which needs code the author can relicense). No analytics, crash reporters or SDKs that
   call home.
 - **Local-first stays.** Everything works offline and without the network part. Private data
   (diary, sessions, attempts, falls, day notes, voice notes, profile name and photo) never leaves
@@ -50,16 +52,20 @@ These hold for every phase from now on.
   was published, and every write is signed. The private key stays on the device and goes into
   the export file and a recovery code. A public beta holds username, place (`meta.location`),
   route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
-  published under CC BY-SA 4.0 and can be deleted by its author. A project can be placed on a
+  stays its author's: by publishing, they grant ChalkNotes a non-exclusive license to show it,
+  use it and sublicense it to partners (terms of use), and they can export it or delete it at any
+  time. Others may view a public beta, copy it into their own notebook and share an image of it
+  with credit, for personal use; bulk download, republishing and commercial reuse are not allowed
+  (terms of use, the EU database right, rate limits). A project can be placed on a
   catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map', v15,
   already in). A new pin near an existing crag is offered as that crag. The map (already in, see
   UX rules) uses MapLibre with OpenFreeMap tiles and shows crags only, never people or live
   positions. Every public item has
   a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
 - **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
-  `scripts/` and the config files) starts with `// SPDX-License-Identifier: MPL-2.0` (CSS:
-  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions are signed off (DCO); the name
-  and icon are not under the code license.
+  `scripts/` and the config files) starts with `// SPDX-License-Identifier: AGPL-3.0-only` (CSS:
+  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions come with the contributor terms
+  of `CONTRIBUTING.md`; the name and icon are under neither license.
 - **Attribution:** OSM data is ODbL (credit "© OpenStreetMap contributors" wherever it is shown
   or exported), OpenBeta is CC0.
 

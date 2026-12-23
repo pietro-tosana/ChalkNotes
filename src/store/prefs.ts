@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useSyncExternalStore } from 'react';
 import { LIMB_PALETTE, type LimbColorName, type LimbColors } from '../model/types';
 

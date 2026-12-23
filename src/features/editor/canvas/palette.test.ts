@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, LIMB_HEX, LIMB_HEX_DARK } from '../../../store/prefs';
 import { canvasPalette, rockOf, ROCK_PAPER } from './palette';

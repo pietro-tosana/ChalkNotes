@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react';
 import { images } from '../../db/images';
 import type { ID, Project, ProjectCover } from '../../model/types';

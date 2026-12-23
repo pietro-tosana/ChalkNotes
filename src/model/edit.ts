@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { newId, nowIso } from './id';
 import { compactMoves, insertMove, moveForMarker, moveForNode } from './sequence';
 import type {

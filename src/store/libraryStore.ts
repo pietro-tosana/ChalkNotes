@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { create } from 'zustand';
 import { NO_FILTER, type ProjectFilter } from '../model/overview';
 import type { CatalogPlace } from '../catalog/types';

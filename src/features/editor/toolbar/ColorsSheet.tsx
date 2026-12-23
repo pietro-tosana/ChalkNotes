@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { resetLimbColors, setLimbColor } from '../../../model/edit';
 import type { LimbColorName, Project } from '../../../model/types';
 import { t } from '../../../i18n';
