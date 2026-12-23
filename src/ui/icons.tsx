@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { SVGProps } from 'react';
 
 /** Minimal stroke icons (24px grid). Kept local: no icon font, nothing to fetch offline. */

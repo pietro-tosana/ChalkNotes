@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { getLayer } from './edit';
 import { getSequence, type SequenceStep } from './sequence';
 import type { Beta, ID, NPoint } from './types';

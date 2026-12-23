@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { LatLon } from './types';
 
 /** Lower case without accents, one kind of apostrophe: "Céüse" and "ceuse", "L’eroe" and "l'eroe" match. */

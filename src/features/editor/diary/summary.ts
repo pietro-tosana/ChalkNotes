@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { attemptMove } from '../../../model/log';
 import type { Attempt, Project } from '../../../model/types';
 import { dateLocale, t } from '../../../i18n';

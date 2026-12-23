@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { projectSchema } from './schema';
 import { SCHEMA_VERSION, type Project } from './types';
 

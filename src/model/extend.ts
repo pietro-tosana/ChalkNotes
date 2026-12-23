@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { DEFAULT_ASPECT_RATIO, DEFAULT_CELL_SIZE } from './defaults';
 import { WORLD_WIDTH, type Viewport } from './geometry';
 import type { NPoint, Project } from './types';

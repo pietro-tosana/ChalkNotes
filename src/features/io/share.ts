@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Delivering a file to the user. On iOS/Android the share sheet (AirDrop, Files,
  * WhatsApp...) is the natural way out of a PWA; on a PC a plain download is.

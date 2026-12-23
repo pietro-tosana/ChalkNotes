@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { NOTE_MAX } from './edit';
 import { newId } from './id';
 import type { Attempt, AttemptResult, Beta, FallReason, ID, Project, Session, VoiceNote } from './types';

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Strings } from '../i18n/en';
 import { defaultLayers, DEFAULT_CELL_SIZE } from './defaults';
 import { newId } from './id';

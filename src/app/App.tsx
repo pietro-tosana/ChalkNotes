@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Fragment, lazy, Suspense } from 'react';
 import { useLocale } from '../i18n';
 import { JournalScreen } from '../features/journal/JournalScreen';

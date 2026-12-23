@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { CatalogRef, CatalogSource, Project, ProjectLocation } from '../model/types';
 import { AREA_CHILDREN, CRAGS_NEAR, nearVariables, OPENBETA_ENDPOINT, parseChildren, parseNear, parseSearch, SEARCH_AREAS } from './openbeta';
 import { aroundQuery, boxQuery, childrenQuery, nameQuery, nameRegex, nearQuery, osmKind, OVERPASS_ENDPOINTS, parseOverpass, routeNameQuery, type OsmElement } from './osm';

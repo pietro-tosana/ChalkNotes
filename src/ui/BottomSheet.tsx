@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useId, type ReactNode } from 'react';
 import { t } from '../i18n';
 import { CloseIcon } from './icons';

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Viewport } from '../model/geometry';
 import type { ID } from '../model/types';
 import { db as defaultDb, type ChalkNotesDB } from './database';
