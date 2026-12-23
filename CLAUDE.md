@@ -51,7 +51,7 @@ These hold for every phase from now on.
   climber picks a unique username; the server stores only the username, the public key and what
   was published, and every write is signed. The private key stays on the device and goes into
   the export file and a recovery code. A public beta holds username, place (`meta.location`),
-  route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
+  route name, grade, style, the drawing and an optional photo re-encoded without EXIF. It
   stays its author's: by publishing, they grant ChalkNotes a non-exclusive license to show it,
   use it and sublicense it to partners (terms of use), and they can export it or delete it at any
   time. Others may view a public beta, copy it into their own notebook and share an image of it
