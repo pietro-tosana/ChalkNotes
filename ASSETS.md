@@ -5,7 +5,7 @@ terms.
 
 | Files | What | License |
 | --- | --- | --- |
-| `src/assets/fonts/*.woff2` | Source Serif 4, latin subsets, from Fontsource | [SIL Open Font License 1.1](https://openfontlicense.org) |
+| `src/assets/fonts/*.woff2` | Averia Serif Libre by Dan Sayers, latin subsets, from Fontsource | [SIL Open Font License 1.1](https://openfontlicense.org) |
 | `public/icon.svg`, `public/*.png` | The ChalkNotes icon | Code license for the files; the icon itself is a mark of the project, see [`TRADEMARKS.md`](./TRADEMARKS.md) |
 
 The notes and the diary of the example projects live in the code (`src/model/samples.ts`, `src/i18n/`)

@@ -3,23 +3,23 @@
 
 /* Bundled font (latin subset, OFL): precached, so the app still loads offline. */
 @font-face {
-  font-family: 'Source Serif 4';
-  font-weight: 600;
+  font-family: 'Averia Serif Libre';
+  font-weight: 600 700; /* the bold cut also serves font-semibold */
   font-display: swap;
-  src: url('./assets/fonts/source-serif-4-latin-600-normal.woff2') format('woff2');
+  src: url('./assets/fonts/averia-serif-libre-latin-700-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Source Serif 4';
+  font-family: 'Averia Serif Libre';
   font-style: italic;
   font-weight: 400;
   font-display: swap;
-  src: url('./assets/fonts/source-serif-4-latin-400-italic.woff2') format('woff2');
+  src: url('./assets/fonts/averia-serif-libre-latin-400-italic.woff2') format('woff2');
 }
 
 /*
  * "Rifugio" theme: modern and rustic. Linen page, soft white cards, forest green for
  * actions, rust for the crux, falls and the high point. System font for the UI (fast and
- * familiar on iPhone); a warm serif only for titles, big figures and the climber's notes.
+ * familiar on iPhone); a worn, warm serif (the one of the posters and the link page) only for titles, big figures and the climber's notes.
  */
 @theme {
   --color-page: #f6f1e7; /* linen */
@@ -38,7 +38,7 @@
   --color-limb-r: #e8731a;
   --color-danger: #b5372a;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Averia Serif Libre', Georgia, 'Times New Roman', serif;
   --radius-xl: 14px;
   --radius-2xl: 16px;
 }

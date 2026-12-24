@@ -129,7 +129,7 @@ Stack: React, TypeScript, Vite, Tailwind, Konva for the canvas, Zustand, Dexie (
 - Map: [OpenFreeMap](https://openfreemap.org) tiles from OpenStreetMap data, relief from the
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset, drawn with
   [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
-- Font: Source Serif 4 (SIL Open Font License).
+- Font: Averia Serif Libre (SIL Open Font License).
 
 ## License
 

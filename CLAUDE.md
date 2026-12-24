@@ -74,7 +74,7 @@ These hold for every phase from now on.
 React 19 + TypeScript (strict) + Vite + Tailwind v4 · Konva/react-konva for the canvas ·
 Zustand (+ zundo for undo) · Dexie (IndexedDB) · zod · vite-plugin-pwa · Vitest + Playwright.
 No router library: `src/app/router.ts` is a tiny hash router. No UI kit and no font CDN:
-UI text uses the system font; the one serif (Source Serif 4) is bundled woff2 in
+UI text uses the system font; the one serif (Averia Serif Libre, also on the posters and the link page) is bundled woff2 in
 `src/assets/fonts/` (latin subsets, OFL), precached with the app so it still loads offline.
 
 ## Folder layout
@@ -371,7 +371,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
   applied (iOS canvas memory limits).
 - The profile name and photo (Profile card) are device data in `uiState` (`profile:name`,
-  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG), never part of a
+  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG; a tap on it opens it large in a sheet, with Change and Remove), never part of a
   project or of the export; the media garbage collection does not touch them.
 
 ## Releases
