@@ -330,7 +330,9 @@ tests/e2e/      Playwright specs (mobile viewport)
   the duration is measured, the recording is saved (not lost) when the page is hidden, and the
   sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
   earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
-  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
+  day (`moveAttempt`). Tapping the heading of a day changes the date of the whole day (`DaySheet`, `moveDay`:
+  only on its button, and a day that already has a page is joined, after saying so); tapping an attempt
+  opens its details in place: date, fell or sent, move (`fallAtMove`), reasons, note. Dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
 ## Persistence

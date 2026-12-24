@@ -498,6 +498,11 @@ export const es: Strings = {
   },
   journal: {
     attemptDay: 'Fecha',
+    result: 'Caída o encadene',
+    changeDate: 'Cambiar fecha',
+    dayHint: 'Se mueve todo el día: nota, notas de voz y pegues. Para un solo pegue, tócalo y cambia su fecha.',
+    dayMerge: (day: string) => `${day} ya tiene una página: las dos se unen en una.`,
+    moveDay: 'Mover el día',
     title: 'Diario',
     back: 'Atrás',
     wall: 'Pared',
@@ -588,7 +593,7 @@ export const es: Strings = {
     journal: {
       overview: { title: 'La vía de un vistazo', text: 'Punto alto, pegues, días y el movimiento donde más te caes.' },
       log: { title: 'Apuntar un pegue', text: 'Abre la pared: toca Caída, ¡Top! o ¡Encadenada!, y luego la presa de la que caíste.' },
-      pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues, que puedes mover a otro día.' },
+      pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues. Toca el día para cambiar la fecha, o un pegue para corregirlo.' },
     },
   },
   news: {

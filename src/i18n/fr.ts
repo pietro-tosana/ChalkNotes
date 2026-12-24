@@ -498,6 +498,11 @@ export const fr: Strings = {
   },
   journal: {
     attemptDay: 'Date',
+    result: 'Chute ou réussite',
+    changeDate: 'Changer la date',
+    dayHint: 'Toute la journée est déplacée : note, notes vocales et essais. Pour un seul essai, touche-le et change sa date.',
+    dayMerge: (day: string) => `${day} a déjà une page : les deux n’en feront qu’une.`,
+    moveDay: 'Déplacer la journée',
     title: 'Carnet',
     back: 'Retour',
     wall: 'Paroi',
@@ -588,7 +593,7 @@ export const fr: Strings = {
     journal: {
       overview: { title: 'La voie en bref', text: 'Point haut, essais, journées et le mouvement où tu tombes le plus.' },
       log: { title: 'Noter un essai', text: 'Ouvre le mur : touche Chute, Top ! ou Enchaîné !, puis la prise d’où tu es tombé.' },
-      pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais, que tu peux déplacer à un autre jour.' },
+      pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais. Touche le jour pour changer la date, ou un essai pour le corriger.' },
     },
   },
   news: {

@@ -225,3 +225,56 @@ test('several reasons for one fall, and an own reason that comes back next time'
   await page.getByRole('button', { name: 'No hold' }).click();
   await expect(reason('wet rock')).toBeVisible();
 });
+
+test('tap a day to change its date, tap an attempt to fix its details', async ({ page }) => {
+  const { tap } = await openWithMoves(page, 'Lead');
+  await startLogging(page);
+  await page.getByRole('button', { name: 'Fell' }).click();
+  await tap(0.6, 0.5);
+  await page.getByRole('dialog').getByRole('checkbox', { name: 'Pumped' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save attempt' }).click();
+  await page.getByRole('button', { name: 'Open the diary' }).click();
+  const today = page.getByTestId('journal-today');
+  const past = page.getByTestId('journal-day');
+
+  // The attempt: another move, then a send and back, which keeps the details of the fall.
+  const row = today.getByRole('button', { name: /Attempt 1/ });
+  await row.click();
+  await today.getByRole('button', { name: 'Increase' }).click();
+  await expect(row).toContainText('fell on move 3 · Pumped');
+  await today.getByRole('radio', { name: 'Sent!' }).click();
+  await expect(row).toContainText('sent!');
+  await expect(today.getByRole('checkbox', { name: 'Pumped' })).toHaveCount(0);
+  await today.getByRole('radio', { name: 'Fell' }).click();
+  await expect(row).toContainText('fell on move 3 · Pumped');
+
+  // The day: note and attempt go together, and only when the button is tapped.
+  await today.getByLabel('Day note').fill('Cold rock.');
+  const d = new Date();
+  d.setDate(d.getDate() - 3);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const earlier = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  await today.getByRole('button', { name: 'Change date' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: 'Move the day' })).toBeDisabled();
+  await sheet.getByLabel('Date').fill(earlier);
+  await expect(past).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Move the day' }).click();
+  await expect(past).toContainText('Cold rock.');
+  await expect(past).toContainText('fell on move 3 · Pumped');
+  await expect(today.getByLabel('Day note')).toHaveValue('');
+  await expect(today.getByRole('button', { name: 'Change date' })).toHaveCount(0);
+
+  // Back onto a day that has its own page: the sheet says so, and both notes stay.
+  await today.getByLabel('Day note').fill('Warmer today.');
+  await today.getByLabel('Day note').blur();
+  await expect(today.getByRole('button', { name: 'Change date' })).toBeVisible();
+  await past.getByRole('button', { name: 'Change date' }).click();
+  const now = new Date();
+  await sheet.getByLabel('Date').fill(`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);
+  await expect(sheet.getByRole('status')).toContainText('already has a page');
+  await sheet.getByRole('button', { name: 'Move the day' }).click();
+  await expect(past).toHaveCount(0);
+  await expect(today.getByLabel('Day note')).toHaveValue('Warmer today.\n\nCold rock.');
+  await expect(today).toContainText('fell on move 3 · Pumped');
+});

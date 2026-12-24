@@ -498,6 +498,11 @@ export const it: Strings = {
   },
   journal: {
     attemptDay: 'Data',
+    result: 'Caduto o chiuso',
+    changeDate: 'Cambia data',
+    dayHint: 'Si sposta tutta la giornata: nota, note vocali e tentativi. Per un solo tentativo, toccalo e cambia la sua data.',
+    dayMerge: (day: string) => `${day} ha già una pagina: le due diventano una.`,
+    moveDay: 'Sposta la giornata',
     title: 'Diario',
     back: 'Indietro',
     wall: 'Parete',
@@ -588,7 +593,7 @@ export const it: Strings = {
     journal: {
       overview: { title: 'La via in breve', text: 'High point, tentativi, giornate e il movimento dove cadi di più.' },
       log: { title: 'Segna un tentativo', text: 'Apre la parete: tocca Caduto, Top! o Catena!, poi la presa da cui sei venuto giù.' },
-      pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi, che puoi spostare a un altro giorno.' },
+      pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi. Tocca il giorno per cambiare data, o un tentativo per correggerlo.' },
     },
   },
   news: {

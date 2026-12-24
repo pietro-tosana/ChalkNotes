@@ -192,6 +192,38 @@ export function moveAttempt(p: Project, id: ID, day: string, newSessionId: ID = 
   return { ...p, sessions };
 }
 
+/**
+ * Moves a whole day (note, voice notes and attempts) to another date. If that day already has a
+ * page the two become one: attempts and voice notes in time order, the notes one after the other.
+ */
+export function moveDay(p: Project, from: string, to: string): Project {
+  const source = sessionOfDay(p, from);
+  if (!source || from === to || !DAY_RE.test(to)) return p;
+  const at = (iso: string) => atDay(to, new Date(iso)).toISOString();
+  const moved: Session = {
+    ...source,
+    day: to,
+    startedAt: at(source.startedAt),
+    attempts: source.attempts.map((a) => ({ ...a, at: at(a.at) })),
+  };
+  const target = sessionOfDay(p, to);
+  const rest = p.sessions.filter((s) => s !== source && s !== target);
+  return { ...p, sessions: [...rest, target ? mergeDays(target, moved) : moved].sort((a, b) => a.day.localeCompare(b.day)) };
+}
+
+function mergeDays(a: Session, b: Session): Session {
+  const note = [a.note, b.note].filter(Boolean).join('\n\n');
+  const voiceNotes = [...(a.voiceNotes ?? []), ...(b.voiceNotes ?? [])].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+  return {
+    id: a.id,
+    day: a.day,
+    startedAt: a.startedAt < b.startedAt ? a.startedAt : b.startedAt,
+    ...(note ? { note } : {}),
+    ...(voiceNotes.length > 0 ? { voiceNotes } : {}),
+    attempts: [...a.attempts, ...b.attempts].sort((x, y) => x.at.localeCompare(y.at)),
+  };
+}
+
 /** A diary page can be long; attempt and hold notes stay short (NOTE_MAX). */
 export const DAY_NOTE_MAX = 2000;
 
@@ -201,9 +233,10 @@ export const DAY_NOTE_MAX = 2000;
  * attempts removes that day.
  */
 export function setDayNote(p: Project, day: string, note: string, now = new Date(), id: ID = newId()): Project {
-  const text = note.slice(0, DAY_NOTE_MAX);
-  const clean = text.trim() ? text : undefined;
   const existing = sessionOfDay(p, day);
+  // Two days made one can hold a longer note: editing it must not cut it.
+  const text = note.slice(0, Math.max(DAY_NOTE_MAX, existing?.note?.length ?? 0));
+  const clean = text.trim() ? text : undefined;
   if (!existing) {
     if (!clean) return p;
     const session: Session = { id, day, startedAt: now.toISOString(), note: clean, attempts: [] };
@@ -280,6 +313,13 @@ export function attemptMove(beta: Beta | undefined, a: Attempt): number | undefi
   if (a.result !== 'fall') return undefined;
   const node = a.fellAtNodeId ? beta?.nodes.find((n) => n.id === a.fellAtNodeId) : undefined;
   return node?.move ?? a.fellAtMove;
+}
+
+/** The patch that puts a fall on a move: on the hold of that move if there is one (a hand first). 0 = unknown. */
+export function fallAtMove(beta: Beta | undefined, move: number): AttemptPatch {
+  const there = beta?.nodes.filter((n) => n.move === move) ?? [];
+  const node = there.find((n) => n.limb === 'LH' || n.limb === 'RH') ?? there[0];
+  return { fellAtNodeId: node?.id, fellAtMove: move || undefined };
 }
 
 /** Total attempts on the project, across sessions. */

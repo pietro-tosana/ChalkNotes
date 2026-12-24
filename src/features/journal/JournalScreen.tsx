@@ -5,20 +5,23 @@ import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
 import { dateLocale, t } from '../../i18n';
 import { activeBeta, NOTE_MAX } from '../../model/edit';
-import { dayKey, DAY_NOTE_MAX, deleteAttempt, logStats, moveAttempt, setDayNote, updateAttempt } from '../../model/log';
+import { attemptMove, dayKey, DAY_NOTE_MAX, deleteAttempt, fallAtMove, logStats, moveDay, moveAttempt, setDayNote, updateAttempt } from '../../model/log';
 import { projectStatus } from '../../model/overview';
 import { lastMove } from '../../model/sequence';
-import type { Attempt, Project, Session } from '../../model/types';
+import type { Attempt, AttemptResult, Project, Session } from '../../model/types';
 import { Button, IconButton } from '../../ui/Button';
-import { BackIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
+import { BackIcon, CalendarIcon, ChevronDownIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
 import { DayBadge } from '../../ui/DayBadge';
 import { DayField } from '../../ui/DayField';
+import { Segmented } from '../../ui/Segmented';
+import { Stepper } from '../../ui/Stepper';
 import { nameReason, ReasonPicker } from '../editor/diary/ReasonPicker';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 import { Tour } from '../tour/Tour';
+import { DaySheet } from './DaySheet';
 
 /** Applies a pure edit to the stored project; resolves false when the save failed (the alert shows). */
 type Edit = SaveEdit;
@@ -98,6 +101,19 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
   const pages = [...p.sessions].reverse();
   const todaySession = p.sessions.find((s) => s.day === today);
   const older = pages.filter((s) => s.day !== today);
+  // The day whose date is being changed, and where it went (to show it there).
+  const [dating, setDating] = useState<string | null>(null);
+  const [movedTo, setMovedTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!movedTo) return;
+    document.getElementById(`day-${movedTo}`)?.scrollIntoView({ block: 'nearest' });
+    setMovedTo(null);
+  }, [p, movedTo]);
+  const changeDate = (day: string) => {
+    // A note being written is saved first (tapping a button does not leave the field on iOS).
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    setDating(day);
+  };
 
   return (
     <div className="flex flex-col gap-5 px-4 pt-4 pb-8">
@@ -111,13 +127,24 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
       <section aria-label={t.journal.pages} data-tour="journal-pages">
         <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">{t.journal.pages}</h2>
         <ol className="flex flex-col gap-4">
-          <Page day={today} title={t.journal.today} project={p} session={todaySession} edit={edit} isToday />
+          <Page day={today} title={t.journal.today} project={p} session={todaySession} edit={edit} onDate={changeDate} isToday />
           {older.map((s) => (
-            <Page key={s.id} day={s.day} title={longDate(s.day)} project={p} session={s} edit={edit} />
+            <Page key={s.id} day={s.day} title={longDate(s.day)} project={p} session={s} edit={edit} onDate={changeDate} />
           ))}
         </ol>
         {older.length === 0 && !todaySession && <p className="mt-3 px-1 text-[14px] text-muted">{t.journal.empty}</p>}
       </section>
+      {dating && (
+        <DaySheet
+          project={p}
+          day={dating}
+          onClose={() => setDating(null)}
+          onMove={(to) => {
+            setDating(null);
+            void edit((now) => moveDay(now, dating, to)).then((ok) => ok && setMovedTo(to));
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -204,6 +231,7 @@ function Page({
   project,
   session,
   edit,
+  onDate,
   isToday,
 }: {
   day: string;
@@ -211,26 +239,41 @@ function Page({
   project: Project;
   session?: Session;
   edit: Edit;
+  /** Asks to change the date of this day. */
+  onDate: (day: string) => void;
   isToday?: boolean;
 }) {
   const [writing, setWriting] = useState(false);
   const attempts = session?.attempts ?? [];
   const sends = attempts.some((a) => a.result === 'send');
+  const heading = (
+    <>
+      <DayBadge day={day} accent={isToday} />
+      <span className="min-w-0 flex-1 text-[16px] leading-tight font-semibold">
+        <span className="block first-letter:uppercase">{title}</span>
+        {attempts.length > 0 && (
+          <span className="block text-[13px] font-normal text-muted">
+            {t.log.count(attempts.length)}
+            {sends && <span className="font-semibold text-accent"> · ✓</span>}
+          </span>
+        )}
+      </span>
+    </>
+  );
 
   return (
-    <li className="card p-3.5" data-testid={isToday ? 'journal-today' : 'journal-day'}>
-      <div className="flex items-center gap-3">
-        <DayBadge day={day} accent={isToday} />
-        <h3 className="min-w-0 flex-1 text-[16px] leading-tight font-semibold first-letter:uppercase">
-          {title}
-          {attempts.length > 0 && (
-            <span className="block text-[13px] font-normal text-muted">
-              {t.log.count(attempts.length)}
-              {sends && <span className="font-semibold text-accent"> · ✓</span>}
-            </span>
-          )}
-        </h3>
-      </div>
+    <li id={`day-${day}`} className="card scroll-mt-3 p-3.5" data-testid={isToday ? 'journal-today' : 'journal-day'}>
+      <h3>
+        {session ? (
+          <button type="button" onClick={() => onDate(day)} className="relative flex min-h-11 w-full items-center gap-3 rounded-xl text-left active:bg-panel-2">
+            {heading}
+            <CalendarIcon className="mr-1 size-5 shrink-0 text-accent" />
+            <span className="sr-only">{t.journal.changeDate}</span>
+          </button>
+        ) : (
+          <span className="flex min-h-11 items-center gap-3">{heading}</span>
+        )}
+      </h3>
 
       {isToday || writing ? (
         <DayNote
@@ -278,9 +321,14 @@ function DayNote({
   autoFocus?: boolean;
   onDone: () => void;
 }) {
-  const [text, setText] = useState(note);
+  // What is being typed; null shows the stored note, which another day moved here can change.
+  const [draft, setDraft] = useState<string | null>(null);
+  const focused = useRef(false);
   const pending = useRef<number | null>(null);
-  const latest = useRef(text);
+  const latest = useRef(note);
+  useEffect(() => {
+    if (!focused.current && pending.current === null) setDraft(null);
+  }, [note]);
 
   const save = () => {
     if (pending.current !== null) window.clearTimeout(pending.current);
@@ -302,18 +350,22 @@ function DayNote({
       aria-label={t.journal.dayNote}
       rows={3}
       maxLength={DAY_NOTE_MAX}
-      value={text}
+      value={draft ?? note}
       autoFocus={autoFocus}
       placeholder={t.journal.todayPrompt}
       className="mt-2.5 block w-full resize-none rounded-xl border border-line bg-paper px-3 py-2 font-serif text-[17px] leading-relaxed text-fg/85 italic [field-sizing:content] placeholder:font-sans placeholder:text-[15px] placeholder:not-italic placeholder:text-muted focus:border-accent focus:outline-none"
       onChange={(e) => {
-        setText(e.target.value);
+        setDraft(e.target.value);
         latest.current = e.target.value;
         if (pending.current !== null) window.clearTimeout(pending.current);
         pending.current = window.setTimeout(save, 600);
       }}
+      onFocus={() => {
+        focused.current = true;
+      }}
       onBlur={() => {
-        save();
+        focused.current = false;
+        if (pending.current !== null) save();
         onDone();
       }}
     />
@@ -337,6 +389,14 @@ function AttemptRow({
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState(a.note ?? '');
   const fall = a.result === 'fall';
+  // A send has no hold and no reasons: a wrong tap on it can be taken back while the row is there.
+  const lastFall = useRef<Attempt | null>(null);
+  const setResult = (result: AttemptResult) => {
+    if (result === a.result) return;
+    if (fall) lastFall.current = a;
+    const { fellAtNodeId, fellAtMove, reasons, ownReasons } = lastFall.current ?? {};
+    void edit((p) => updateAttempt(p, a.id, result === 'send' ? { result } : { result, fellAtNodeId, fellAtMove, reasons, ownReasons }));
+  };
   return (
     <li className={`rounded-xl border bg-page ${open ? 'border-accent' : 'border-line'}`}>
       <button
@@ -355,6 +415,7 @@ function AttemptRow({
           </span>
           {a.note && !open && <span className="block text-[13px] text-muted">{a.note}</span>}
         </span>
+        {open ? <ChevronDownIcon className="size-4 shrink-0 rotate-180 text-muted" /> : <PencilIcon className="size-4 shrink-0 text-accent" />}
       </button>
       {open && (
         <div className="flex flex-col gap-3 px-3 pb-3">
@@ -367,6 +428,16 @@ function AttemptRow({
               onChange={(d) => void edit((p) => moveAttempt(p, a.id, d))}
             />
           </div>
+          <Segmented<AttemptResult>
+            label={t.journal.result}
+            value={a.result}
+            options={[
+              { value: 'fall', label: t.log.fall },
+              { value: 'send', label: t.log.send[project.meta.style] },
+            ]}
+            onChange={setResult}
+          />
+          {fall && <AttemptMove project={project} attempt={a} edit={edit} />}
           {fall && <AttemptReasons project={project} attempt={a} edit={edit} />}
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">{t.log.note}</span>
@@ -387,6 +458,30 @@ function AttemptRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** The move of a fall. Kept here while it is stepped: quick taps run ahead of the saved project. */
+function AttemptMove({ project, attempt: a, edit }: { project: Project; attempt: Attempt; edit: Edit }) {
+  const beta = project.betas.find((b) => b.id === a.betaId);
+  const [move, setMove] = useState(attemptMove(beta, a) ?? 0);
+  const last = Math.max(beta ? lastMove(beta) : 0, move);
+  if (last === 0) return null;
+  return (
+    <Stepper
+      label={t.log.move}
+      value={move}
+      min={0}
+      max={last}
+      minText={t.item.moveNone}
+      decreaseLabel={t.item.decrease}
+      increaseLabel={t.item.increase}
+      onChange={(m) => {
+        const next = Math.min(m, last);
+        setMove(next);
+        void edit((p) => updateAttempt(p, a.id, fallAtMove(p.betas.find((b) => b.id === a.betaId), next)));
+      }}
+    />
   );
 }
 

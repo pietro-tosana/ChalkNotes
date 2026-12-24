@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, addOwnReason, OWN_REASON_MAX, ownReasonsOf, toggleOwnReason, toggleReason, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
+import { addAttempt, addOwnReason, fallAtMove, moveDay, OWN_REASON_MAX, ownReasonsOf, toggleOwnReason, toggleReason, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -120,6 +120,47 @@ describe('fall reasons', () => {
     expect(ownReasonsOf([a, b])).toEqual(['cold hands', 'wet rock']);
     expect(logStats(b).reasons).toEqual([{ own: 'cold hands', count: 2 }]);
     expect(ownReasonsOf([])).toEqual([]);
+  });
+});
+
+describe('changing a day', () => {
+  it('moves the whole day, attempts keeping their time', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), evening, 't1');
+    p = setDayNote(p, '2026-12-11', 'cold');
+    const moved = moveDay(p, '2026-12-11', '2026-12-08');
+    expect(moved.sessions).toHaveLength(1);
+    expect(moved.sessions[0]).toMatchObject({ id: p.sessions[0]!.id, day: '2026-12-08', note: 'cold' });
+    expect(new Date(moved.sessions[0]!.attempts[0]!.at)).toEqual(new Date(2026, 11, 8, 22, 45));
+    expect(moveDay(p, '2026-12-11', '2026-12-11')).toBe(p);
+    expect(moveDay(p, '2026-01-01', '2026-12-08')).toBe(p);
+    expect(moveDay(p, '2026-12-11', 'soon')).toBe(p);
+  });
+
+  it('joins two days without losing anything', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), evening, 'late');
+    p = setDayNote(p, '2026-12-11', 'x'.repeat(1500));
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'one', durationMs: 1 }, evening);
+    p = addAttempt(p, fall(p, 'c', 3), nextDay, 'early');
+    p = setDayNote(p, '2026-12-12', 'y'.repeat(1500));
+    p = addVoiceNote(p, '2026-12-12', { audioId: 'two', durationMs: 1 }, nextDay);
+    p = moveDay(p, '2026-12-11', '2026-12-12');
+    expect(p.sessions).toHaveLength(1);
+    const day = p.sessions[0]!;
+    expect(day.attempts.map((a) => a.id)).toEqual(['early', 'late']);
+    expect(day.voiceNotes!.map((v) => v.audioId)).toEqual(['one', 'two']);
+    expect(day.note).toBe(`${'y'.repeat(1500)}\n\n${'x'.repeat(1500)}`);
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    // Editing the long note keeps all of it.
+    expect(setDayNote(p, '2026-12-12', day.note!.slice(1)).sessions[0]!.note).toHaveLength(3001);
+  });
+
+  it('puts a fall on another move, on its hold when there is one', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = updateAttempt(p, 't1', fallAtMove(activeBeta(p), 3));
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ fellAtNodeId: 'c', fellAtMove: 3 });
+    p = updateAttempt(p, 't1', fallAtMove(activeBeta(p), 0));
+    expect(attemptMove(activeBeta(p), p.sessions[0]!.attempts[0]!)).toBeUndefined();
+    expect(fallAtMove(undefined, 4)).toEqual({ fellAtNodeId: undefined, fellAtMove: 4 });
   });
 });
 
