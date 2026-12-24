@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useStore } from 'zustand';
+import { sideShown } from '../../app/flip';
 import { images } from '../../db/images';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n';
@@ -55,6 +56,12 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const showBar = !barHidden || selected;
 
   useFullscreen(fullscreen);
+
+  // The wall is on screen (or there is none): the sheet can turn to it.
+  const wallShown = useUi((s) => s.viewport !== null);
+  useEffect(() => {
+    if ((state === 'ready' && wallShown) || state === 'missing') sideShown('wall');
+  }, [state, wallShown]);
 
   useEffect(() => {
     void uiState.getBarHidden().then((hidden) => useUi.getState().setBarHidden(hidden));

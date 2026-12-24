@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { flipTo } from '../../app/flip';
 import { navigate } from '../../app/router';
 import type { Autosave } from '../../store/autosave';
 
@@ -15,8 +16,8 @@ export async function leave() {
   navigate.back();
 }
 
-/** The diary page edits the stored project: write pending changes first. */
+/** Turns the sheet to the diary. That page edits the stored project: write pending changes first. */
 export async function openJournal(projectId: string) {
   await flushPending();
-  navigate.journal(projectId);
+  flipTo('diary', () => navigate.journal(projectId));
 }

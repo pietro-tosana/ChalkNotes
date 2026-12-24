@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flipTo, sideShown } from '../../app/flip';
 import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
 import { dateLocale, t } from '../../i18n';
@@ -18,6 +19,9 @@ import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 import { Tour } from '../tour/Tour';
+
+/** Turns the sheet back to the wall. */
+const openWall = (projectId: string, opts?: { log?: boolean }) => flipTo('wall', () => navigate.editor(projectId, opts));
 
 /** Applies a pure edit to the stored project; resolves false when the save failed (the alert shows). */
 type Edit = SaveEdit;
@@ -39,6 +43,11 @@ const shortDate = (day: string) => {
 export function JournalScreen({ projectId }: { projectId: string }) {
   const project = useLiveQuery(() => projects.get(projectId).then((p) => p ?? null), [projectId]);
   const [failed, setFailed] = useState(false);
+
+  const loaded = project !== undefined;
+  useEffect(() => {
+    if (loaded) sideShown('diary');
+  }, [loaded]);
 
   const edit: Edit = (fn) =>
     projects.mutate(projectId, fn).then(
@@ -66,7 +75,7 @@ export function JournalScreen({ projectId }: { projectId: string }) {
         {project && (
           <button
             type="button"
-            onClick={() => navigate.editor(project.id)}
+            onClick={() => openWall(project.id)}
             className="flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-accent"
           >
             <span className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5">
@@ -102,7 +111,7 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
     <div className="flex flex-col gap-5 px-4 pt-4 pb-8">
       <Overview project={p} />
 
-      <Button variant="primary" block data-tour="journal-log" onClick={() => navigate.editor(p.id, { log: true })}>
+      <Button variant="primary" block data-tour="journal-log" onClick={() => openWall(p.id, { log: true })}>
         <PencilIcon />
         {t.journal.log}
       </Button>
@@ -136,7 +145,7 @@ function Overview({ project: p }: { project: Project }) {
       <div className="flex gap-4">
         <button
           type="button"
-          onClick={() => navigate.editor(p.id)}
+          onClick={() => openWall(p.id)}
           aria-label={t.journal.openWall}
           className="h-32 w-24 shrink-0 overflow-hidden rounded-xl"
         >

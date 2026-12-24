@@ -129,6 +129,44 @@
   animation: fade-out 2.8s ease-in forwards;
 }
 
+/*
+ * Turning the sheet (src/app/flip.ts): the wall is drawn on one side, the diary written on the
+ * other. The old side turns until it is edge-on, then the new one comes round; to the diary the
+ * sheet turns to the left, back to the wall to the right. Taps go to the new screen meanwhile.
+ */
+@keyframes sheet-away {
+  to {
+    transform: perspective(1100px) rotateY(calc(var(--turn) * -90deg)) scale(0.92);
+    filter: brightness(0.75);
+  }
+}
+@keyframes sheet-round {
+  from {
+    transform: perspective(1100px) rotateY(calc(var(--turn) * 90deg)) scale(0.92);
+    filter: brightness(0.75);
+  }
+}
+:root[data-flip] {
+  --turn: 1;
+}
+:root[data-flip='wall'] {
+  --turn: -1;
+}
+:root[data-flip]::view-transition {
+  background-color: var(--color-panel-2);
+  pointer-events: none;
+}
+:root[data-flip]::view-transition-old(root),
+:root[data-flip]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+:root[data-flip]::view-transition-old(root) {
+  animation: sheet-away 240ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+:root[data-flip]::view-transition-new(root) {
+  animation: sheet-round 320ms cubic-bezier(0.1, 0.4, 0.3, 1) 240ms both;
+}
+
 /* A card: soft white, thin warm border, rounded. */
 @utility card {
   background-color: var(--color-panel);

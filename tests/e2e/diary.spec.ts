@@ -176,3 +176,30 @@ test('log attempts on a past day, then move one to another day from the diary', 
   await expect(page.getByTestId('journal-day')).toHaveCount(0);
   await expect(page.getByTestId('journal-today')).toContainText('1 attempt');
 });
+
+test('wall and diary are two sides of a sheet: it turns both ways, not with reduced motion', async ({ page }) => {
+  // Every value `data-flip` takes, i.e. every turn of the sheet.
+  await page.addInitScript(() => {
+    const turns: string[] = [];
+    Object.assign(window, { turns });
+    new MutationObserver(() => {
+      const side = document.documentElement.dataset.flip;
+      if (side) turns.push(side);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-flip'] });
+  });
+  const turns = () => page.evaluate(() => (window as unknown as { turns: string[] }).turns);
+  await openWithMoves(page, 'Boulder');
+
+  await page.getByRole('button', { name: 'Diary' }).click();
+  await expect(page).toHaveURL(/\/diary$/);
+  await expect(page.locator('html')).not.toHaveAttribute('data-flip');
+  await page.getByRole('button', { name: 'Wall', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Diary' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-flip');
+  expect(await turns()).toEqual(['diary', 'wall']);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Diary' }).click();
+  await expect(page).toHaveURL(/\/diary$/);
+  expect(await turns()).toHaveLength(2);
+});
