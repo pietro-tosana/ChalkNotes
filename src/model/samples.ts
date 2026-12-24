@@ -211,7 +211,7 @@ export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Pro
         betaId,
         ...(node ? { fellAtNodeId: node.id } : {}),
         fellAtMove: a.fell,
-        ...(a.reason ? { reason: a.reason } : {}),
+        ...(a.reason ? { reasons: [a.reason] } : {}),
         ...(a.note ? { note: a.note } : {}),
       };
     });

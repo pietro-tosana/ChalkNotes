@@ -175,6 +175,11 @@ tests/e2e/      Playwright specs (mobile viewport)
     to `images` (one that cannot be loaded leaves its sample on the blueprint; a device that already
     stored the old Burden of Dreams or Kosterlitz photo keeps it). A device from Beta 2
     (only `samples: true`) gets the ones it does not hold by name. Profile › Help adds them all again.
+20. v17: a fall has several reasons, `Attempt.reasons` (the listed ones, `FALL_REASONS`) plus
+    `Attempt.ownReasons` (the climber's own words, at most `OWN_REASON_MAX` characters); it replaced the
+    single `reason`. The own reasons offered next time are derived from the attempts of every project
+    (`ownReasonsOf`, most used first, capitals ignored), never stored as a list, so a typo goes away with
+    its last use. 'other' is a reason left unnamed: writing one takes its place (`addOwnReason`).
 
 ## UX rules (crag ergonomics)
 
@@ -333,13 +338,17 @@ tests/e2e/      Playwright specs (mobile viewport)
   dragged up and down. While a wall gesture runs it follows through `RouteLineHandle.follow`.
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
+  The reasons of a fall (`editor/diary/ReasonPicker.tsx`, shared with the diary page) are toggles all
+  in sight, not a drop-down: one tap each, several at once. "Other" opens the field for a new one.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
   and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
   use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
   the duration is measured, the recording is saved (not lost) when the page is hidden, and the
   sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
   earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
-  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
+  day (`moveAttempt`). Tapping the heading of a day changes the date of the whole day (`DaySheet`, `moveDay`:
+  only on its button, and a day that already has a page is joined, after saying so); tapping an attempt
+  opens its details in place: date, fell or sent, move (`fallAtMove`), reasons, note. Dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
 ## Persistence

@@ -142,7 +142,8 @@ const attemptSchema = z.object({
   betaId: id,
   fellAtNodeId: id.optional(),
   fellAtMove: moveNumber.optional(),
-  reason: z.enum(['foot-slip', 'missed-hold', 'pump', 'sequence', 'head', 'other']).optional(),
+  reasons: z.array(z.enum(['foot-slip', 'missed-hold', 'pump', 'sequence', 'head', 'other'])).optional(),
+  ownReasons: z.array(z.string()).optional(),
   note: optText,
 });
 
