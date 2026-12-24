@@ -41,6 +41,7 @@ import { newId } from '../../../model/id';
 import { playbackFrame, playbackSteps, stepBounds, stepIndexOf } from '../../../model/playback';
 import type { NPoint, Project } from '../../../model/types';
 import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/documentStore';
+import { usePrefs } from '../../../store/prefs';
 import { useUi } from '../../../store/uiStore';
 import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } from '../gestures/gestureMachine';
 import { BackgroundLayer } from './BackgroundLayer';
@@ -83,10 +84,11 @@ export function EditorCanvas({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const background = project.background;
   const box = useMemo(() => boxSize(background.aspectRatio), [background.aspectRatio]);
-  // The theme is a device setting, changed in Profile; the side colours can be the route's own.
+  // The theme and arrows are device settings (the theme can follow the phone); the side colours can be the route's own.
   const limbColors = project.limbColors;
   const rock = rockOf(background);
-  const pal = useMemo(() => canvasPalette(undefined, undefined, limbColors, rock), [limbColors, rock]);
+  const prefs = usePrefs();
+  const pal = useMemo(() => canvasPalette(prefs.theme, prefs, limbColors, rock), [prefs, limbColors, rock]);
   const diary = useUi((s) => s.diary);
   const fullscreen = useUi((s) => s.fullscreen);
   // The eye on the wall hides the drawing while editing; playback and the log always show it.

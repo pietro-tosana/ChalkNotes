@@ -11,6 +11,10 @@ export { LIMB_PALETTE, type LimbColorName };
  */
 export type Theme = 'light' | 'dark';
 
+/** What the climber picks: a fixed theme, or 'auto' = the light or dark setting of the phone. */
+export type ThemeMode = 'auto' | Theme;
+export const THEME_MODES: readonly ThemeMode[] = ['auto', 'light', 'dark'];
+
 export const LIMB_HEX: Record<LimbColorName, string> = {
   blue: '#1f5fbf',
   orange: '#e8731a',
@@ -33,6 +37,8 @@ export const LIMB_HEX_DARK: Record<LimbColorName, string> = {
 };
 
 export interface Prefs {
+  themeMode: ThemeMode;
+  /** The theme on screen: derived from `themeMode` and the phone's setting, never set directly. */
   theme: Theme;
   /** Draw the per-limb arrows between one move and the next. */
   arrows: boolean;
@@ -41,21 +47,31 @@ export interface Prefs {
   right: LimbColorName;
 }
 
-export const DEFAULT_PREFS: Prefs = { theme: 'light', arrows: true, left: 'blue', right: 'orange' };
+export const DEFAULT_PREFS: Prefs = { themeMode: 'auto', theme: 'light', arrows: false, left: 'blue', right: 'orange' };
 
 const STORAGE_KEY = 'chalknotes:prefs';
 
 const isColor = (v: unknown): v is LimbColorName => typeof v === 'string' && (LIMB_PALETTE as readonly string[]).includes(v);
 
-/** Whatever is stored, a valid Prefs: unknown or broken values fall back to the defaults. */
-export function sanitizePrefs(raw: unknown): Prefs {
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+const systemTheme = (): Theme => (globalThis.matchMedia?.(DARK_QUERY).matches ? 'dark' : 'light');
+
+/**
+ * Whatever is stored, a valid Prefs: unknown or broken values fall back to the defaults.
+ * Up to Beta 4 there was no `themeMode`, and changing any preference stored them all: there a light
+ * theme and visible arrows were just the old defaults, not a choice, so they take the new ones.
+ */
+export function sanitizePrefs(raw: unknown, system: Theme = systemTheme()): Prefs {
   const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
   const left = isColor(r.left) ? r.left : DEFAULT_PREFS.left;
   let right = isColor(r.right) ? r.right : DEFAULT_PREFS.right;
   if (right === left) right = left === DEFAULT_PREFS.right ? DEFAULT_PREFS.left : DEFAULT_PREFS.right;
+  const beta4 = r.themeMode === undefined;
+  const themeMode = beta4 ? (r.theme === 'dark' ? 'dark' : 'auto') : (THEME_MODES.find((m) => m === r.themeMode) ?? 'auto');
   return {
-    theme: r.theme === 'dark' ? 'dark' : 'light',
-    arrows: typeof r.arrows === 'boolean' ? r.arrows : DEFAULT_PREFS.arrows,
+    themeMode,
+    theme: themeMode === 'auto' ? system : themeMode,
+    arrows: !beta4 && typeof r.arrows === 'boolean' ? r.arrows : DEFAULT_PREFS.arrows,
     left,
     right,
   };
@@ -66,7 +82,7 @@ function readStored(): Prefs {
     const v = globalThis.localStorage?.getItem(STORAGE_KEY);
     return sanitizePrefs(v ? JSON.parse(v) : null);
   } catch {
-    return DEFAULT_PREFS;
+    return sanitizePrefs(null);
   }
 }
 
@@ -81,7 +97,7 @@ export function getPrefs(): Prefs {
  * Changes some preferences. Picking for one hand the colour of the other swaps them, so the two
  * sides never look the same.
  */
-export function setPrefs(patch: Partial<Prefs>): void {
+export function setPrefs(patch: Partial<Omit<Prefs, 'theme'>>): void {
   const next = { ...current, ...patch };
   if (patch.left && patch.left === current.right) next.right = current.left;
   if (patch.right && patch.right === current.left) next.left = current.right;
@@ -96,6 +112,20 @@ export function setPrefs(patch: Partial<Prefs>): void {
   applyPrefs();
   listeners.forEach((l) => l());
 }
+
+/** Follows the phone when it goes light or dark while the app is open (e.g. at sunset). */
+export function watchSystemTheme(): void {
+  globalThis.matchMedia?.(DARK_QUERY).addEventListener?.('change', () => {
+    const next = sanitizePrefs(current);
+    if (next.theme === current.theme) return;
+    current = next;
+    applyPrefs();
+    listeners.forEach((l) => l());
+  });
+}
+
+/** Everything the library previews are drawn with: another value means they must be redrawn. */
+export const drawingLook = (p: Prefs = current): string => [p.theme, p.arrows ? 'arrows' : 'plain', p.left, p.right].join(' ');
 
 /** The colour of a side, for the canvas (Konva needs real colours, not CSS variables). */
 export function sideColor(side: 'left' | 'right', colors: LimbColors = current): string {

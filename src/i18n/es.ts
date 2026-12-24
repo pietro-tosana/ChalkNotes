@@ -97,7 +97,9 @@ export const es: Strings = {
     sketch: 'Mapa simple: el mapa real necesita conexión la primera vez que se abre.',
   },
   settings: {
-    darkMode: 'Modo oscuro',
+    theme: 'Tema',
+    themeHint: 'Automático sigue el modo claro u oscuro del teléfono.',
+    themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
     arrows: 'Flechas entre movimientos',
     arrowsHint: 'Una línea de cada presa a la siguiente de la misma mano o del mismo pie.',
     leftColor: 'Mano y pie izquierdos',
@@ -570,7 +572,7 @@ export const es: Strings = {
     profile: {
       card: { title: 'Tú', text: 'Tu nombre y tu foto se quedan en este dispositivo.' },
       feedback: { title: 'Escríbeme', text: 'Es una beta: envía un problema o una idea desde aquí.' },
-      settings: { title: 'Ajustes', text: 'Modo oscuro, idioma, flechas entre movimientos y colores de manos y pies.' },
+      settings: { title: 'Ajustes', text: 'Tema claro u oscuro, idioma, flechas entre movimientos y colores de manos y pies.' },
       help: { title: 'Ayuda', text: 'Vuelve a ver estos tutoriales o añade otra vez los proyectos de ejemplo.' },
     },
     editor: {

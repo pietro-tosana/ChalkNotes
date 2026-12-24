@@ -7,9 +7,9 @@ import { t } from '../../i18n';
 import { startAutosave } from '../../store/autosave';
 import { editorSession, flushPending, leave, openJournal } from './session';
 import { redo, undo, useDocument } from '../../store/documentStore';
-import { sideColor } from '../../store/prefs';
+import { sideColor, usePrefs } from '../../store/prefs';
 import { useUi } from '../../store/uiStore';
-import { IconButton } from '../../ui/Button';
+import { Button, IconButton } from '../../ui/Button';
 import { BackIcon, BookIcon, EyeIcon, EyeOffIcon, FitIcon, FullscreenIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
 import { uiState } from '../../db/uiState';
 import { activeBeta } from '../../model/edit';
@@ -36,6 +36,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const project = useDocument((s) => s.project);
   const canUndo = useStore(useDocument.temporal, (s) => s.pastStates.length > 0);
   const canRedo = useStore(useDocument.temporal, (s) => s.futureStates.length > 0);
+  usePrefs(); // the phone can switch between light and dark while the wall is open
   const saveError = useUi((s) => s.saveError);
   const playing = useUi((s) => s.playback !== null);
   const logging = useUi((s) => s.diary !== null);
@@ -141,9 +142,6 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               <IconButton label={t.editor.redo} disabled={!canRedo || playing} className="disabled:opacity-35" onClick={redo}>
                 <RedoIcon />
               </IconButton>
-              <IconButton label={t.log.open} data-tour="editor-diary" onClick={() => void openJournal(project.id)}>
-                <BookIcon />
-              </IconButton>
               <IconButton label={t.io.export} data-tour="editor-share" onClick={() => setSheet('export')}>
                 <ShareIcon />
               </IconButton>
@@ -174,6 +172,15 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
         )}
         {state === 'ready' && project && !playing && !logging && !fullscreen && (
           <>
+            {/* Top left, across from Play: named, and away from the first holds at the bottom. */}
+            <Button
+              data-tour="editor-diary"
+              onClick={() => void openJournal(project.id)}
+              className="absolute top-2 left-2 min-h-12 rounded-full! border-accent! bg-accent-soft! text-accent! shadow-md"
+            >
+              <BookIcon />
+              {t.log.open}
+            </Button>
             <div className="absolute top-2 right-2 flex flex-col gap-2" data-tour="editor-view">
               <IconButton
                 label={t.playback.start}

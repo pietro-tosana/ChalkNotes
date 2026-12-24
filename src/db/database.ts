@@ -39,6 +39,8 @@ export interface ThumbRow {
   blob: Blob;
   /** updatedAt of the project version it was drawn from: a different value means stale. */
   updatedAt?: ISODate;
+  /** Theme, arrows and colours it was drawn with (`drawingLook`): a different value means stale. */
+  look?: string;
 }
 
 /** Transient-but-nice-to-keep editor state (e.g. last viewport), never exported. */

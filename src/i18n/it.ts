@@ -97,7 +97,9 @@ export const it: Strings = {
     sketch: 'Mappa semplice: la mappa vera ha bisogno della rete la prima volta che si apre.',
   },
   settings: {
-    darkMode: 'Tema scuro',
+    theme: 'Tema',
+    themeHint: 'Automatico segue il tema chiaro o scuro del telefono.',
+    themes: { auto: 'Automatico', light: 'Chiaro', dark: 'Scuro' },
     arrows: 'Frecce tra i movimenti',
     arrowsHint: 'Una linea da ogni presa alla successiva della stessa mano o dello stesso piede.',
     leftColor: 'Mano e piede sinistri',
@@ -570,7 +572,7 @@ export const it: Strings = {
     profile: {
       card: { title: 'Tu', text: 'Nome e foto restano su questo dispositivo.' },
       feedback: { title: 'Scrivimi', text: 'È una beta: da qui mandi un problema o un’idea.' },
-      settings: { title: 'Impostazioni', text: 'Tema scuro, lingua, frecce tra i movimenti e i colori di mani e piedi.' },
+      settings: { title: 'Impostazioni', text: 'Tema chiaro o scuro, lingua, frecce tra i movimenti e i colori di mani e piedi.' },
       help: { title: 'Aiuto', text: 'Rivedi questi tutorial o aggiungi di nuovo i progetti d’esempio.' },
     },
     editor: {

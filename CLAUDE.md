@@ -193,7 +193,8 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
   opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
-  floating "Show tools" button (preference in `uiState`); a selection always shows it. Play, Fit, the
+  floating "Show tools" button (preference in `uiState`); a selection always shows it. The diary is a
+  named button (icon and "Diary") at the top left of the wall, across from Play. Play, Fit, the
   eye and Full screen float on the wall: the eye (`uiStore.drawingsHidden`, transient) hides every
   hold, arrow and marker to look at the photo, drops the armed tool and the selection, and comes back
   when a tool is armed. Playback and the attempt log always show the drawing. Full screen
@@ -267,13 +268,16 @@ tests/e2e/      Playwright specs (mobile viewport)
   shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
   Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,
   crack = an empty gap between two walls pushed apart by arrows from inside.
-- Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
-  in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
+- Profile › Settings holds every personal option: theme (`themeMode`: automatic = the phone's light or
+  dark setting, the default and followed live, or light / dark by hand; `theme` is the derived one on
+  screen, `data-theme` on <html>, CSS variables in `index.css`, set before the first paint by the small
+  script in `index.html`), language, arrows between moves (off by default), hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
   as `pal` to the canvas layers); the shared PNG export is always the light sheet.
   Community/private profile and account rows are announced only until Phase 5. These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
-  changing theme, colours or arrows clears the library previews so they are redrawn.
+  each library preview keeps the theme, colours and arrows it was drawn with (`drawingLook`) and is
+  redrawn when they change.
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux

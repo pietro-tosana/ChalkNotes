@@ -9,20 +9,15 @@ export function thumbsRepo(db: ChalkNotesDB = defaultDb) {
       return db.thumbs.toArray();
     },
 
-    /** Drops every preview, e.g. after a change of hand colours: the library redraws them. */
-    async clear(): Promise<void> {
-      await db.thumbs.clear();
-    },
-
     /**
-     * Stores a preview drawn from the project version `updatedAt`. Ignored if the
+     * Stores a preview drawn from the project version `updatedAt` with the preferences `look`. Ignored if the
      * project was deleted or changed meanwhile, so no orphan or outdated row wins.
      */
-    async put(projectId: ID, blob: Blob, updatedAt: ISODate): Promise<boolean> {
+    async put(projectId: ID, blob: Blob, updatedAt: ISODate, look: string): Promise<boolean> {
       return db.transaction('rw', [db.projects, db.thumbs], async () => {
         const row = await db.projects.get(projectId);
         if (!row || row.updatedAt !== updatedAt) return false;
-        await db.thumbs.put({ projectId, blob, updatedAt });
+        await db.thumbs.put({ projectId, blob, updatedAt, look });
         return true;
       });
     },
