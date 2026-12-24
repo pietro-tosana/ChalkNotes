@@ -16,7 +16,7 @@ import { uiState } from '../../db/uiState';
 import { activeBeta } from '../../model/edit';
 import { playbackSteps } from '../../model/playback';
 import { LimbIcon } from './toolbar/LimbIcon';
-import { SheetHeader, SideSwitch } from '../sheet/Sheet';
+import { SheetHeader, TurnButton } from '../sheet/Sheet';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
@@ -163,13 +163,13 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
             {t.editor.fullscreenHint}
           </p>
         )}
-        {/* Top left, across from Play and away from the first holds: the same spot as in the diary. */}
+        {/* The same spot as in the diary. */}
         {state === 'ready' && project && !playing && !fullscreen && (
-          <SideSwitch side="wall" onTurn={() => void openJournal(project.id)} data-tour="editor-diary" className="absolute top-2 left-2" />
+          <TurnButton to="diary" onTurn={() => void openJournal(project.id)} data-tour="editor-diary" className="absolute top-1 right-1" />
         )}
         {state === 'ready' && project && !playing && !logging && !fullscreen && (
           <>
-            <div className="absolute top-2 right-2 flex flex-col gap-2" data-tour="editor-view">
+            <div className="absolute top-13 right-2 flex flex-col gap-2" data-tour="editor-view">
               <IconButton
                 label={t.playback.start}
                 title={t.playback.startHint}

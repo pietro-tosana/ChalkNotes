@@ -9,7 +9,7 @@ import { GradeChip, metaLine } from '../library/ProjectCard';
 
 /**
  * What the two sides of a project's sheet (the wall and the diary) share, so that turning it feels
- * like staying in the same place: the same header, and the same switch in the same spot.
+ * like staying in the same place: the same header, and in the same spot the button to the other side.
  */
 
 /** Back, the route's name, grade and tags; `children` are the side's own buttons. */
@@ -37,29 +37,18 @@ export function SheetHeader({ project, title, onBack, children }: { project?: Pr
   );
 }
 
-const SIDES = [
-  { side: 'wall', Icon: WallIcon, label: () => t.journal.wall },
-  { side: 'diary', Icon: BookIcon, label: () => t.log.open },
-] as const;
-
-/** Wall | Diary, page one and page two: the side you are on is filled, a tap on the other turns the sheet. */
-export function SideSwitch({ side, onTurn, className = '', ...rest }: { side: Side; onTurn: () => void; className?: string; 'data-tour'?: string }) {
-  const segment = 'flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold select-none [&>svg]:size-5';
+/**
+ * Turns the sheet: a small button at the top right of both sides, named after the side you are not
+ * on. The visible pill is slim, the tap area around it is 44 px high.
+ */
+export function TurnButton({ to, onTurn, className = '', ...rest }: { to: Side; onTurn: () => void; className?: string; 'data-tour'?: string }) {
+  const Icon = to === 'wall' ? WallIcon : BookIcon;
   return (
-    <div data-side-switch className={`inline-flex rounded-full border border-line bg-panel p-0.5 shadow-md ${className}`} {...rest}>
-      {SIDES.map(({ side: s, Icon, label }) =>
-        s === side ? (
-          <span key={s} aria-current="page" className={`${segment} bg-accent text-on-accent`}>
-            <Icon />
-            {label()}
-          </span>
-        ) : (
-          <button key={s} type="button" onClick={onTurn} className={`${segment} text-accent active:bg-panel-2`}>
-            <Icon />
-            {label()}
-          </button>
-        ),
-      )}
-    </div>
+    <button type="button" data-turn onClick={onTurn} className={`group flex min-h-11 items-center px-1 select-none ${className}`} {...rest}>
+      <span className="flex h-9 items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-3 text-[14px] font-semibold text-accent shadow-sm group-active:brightness-95">
+        <Icon className="size-[18px]" />
+        {to === 'wall' ? t.journal.wall : t.log.open}
+      </span>
+    </button>
   );
 }

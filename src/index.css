@@ -132,8 +132,8 @@
 /*
  * Turning the sheet (src/app/flip.ts): the wall is drawn on one side, the diary written on the
  * other. Only the sheet moves (`data-sheet`): it lifts off the table, bows and turns until it is
- * edge-on, then the other side comes round and settles. The header and the Wall | Diary switch stay
- * where they are. To the diary the sheet turns to the left, back to the wall to the right. Taps go
+ * edge-on, then the other side comes round and settles. The header and the button that turns it
+ * stay where they are. To the diary the sheet turns to the left, back to the wall to the right. Taps go
  * to the new screen meanwhile.
  */
 @keyframes sheet-away {
@@ -181,20 +181,21 @@
   view-transition-name: sheet;
   background-color: var(--color-page);
 }
-:root[data-flip] [data-side-switch] {
-  view-transition-name: side-switch;
+:root[data-flip] [data-turn] {
+  view-transition-name: turn-button;
 }
-/* The switch answers the tap at once. */
-:root[data-flip]::view-transition-old(side-switch) {
+/* The button answers the tap at once. */
+:root[data-flip]::view-transition-old(turn-button) {
   display: none;
 }
-:root[data-flip]::view-transition-new(side-switch) {
+:root[data-flip]::view-transition-new(turn-button) {
   animation: none;
 }
 :root[data-flip]::view-transition {
   pointer-events: none;
 }
-:root[data-flip]::view-transition-group(sheet) {
+:root[data-flip]::view-transition-group(sheet),
+:root[data-flip]::view-transition-group(turn-button) {
   animation: none;
 }
 :root[data-flip]::view-transition-old(sheet),

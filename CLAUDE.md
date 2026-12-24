@@ -193,9 +193,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
   opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
-  floating "Show tools" button (preference in `uiState`); a selection always shows it. The
-  Wall | Diary switch sits at the top left, in the same spot on the wall and in the diary, under the same
-  header (`src/features/sheet/Sheet.tsx`: page one and page two of a sheet). Play, Fit, the
+  floating "Show tools" button (preference in `uiState`); a selection always shows it. A small
+  button at the top right, in the same spot on the wall and in the diary, turns to the other side and
+  names only that one; both share the header (`src/features/sheet/Sheet.tsx`). Play, Fit, the
   eye and Full screen float on the wall: the eye (`uiStore.drawingsHidden`, transient) hides every
   hold, arrow and marker to look at the photo, drops the armed tool and the selection, and comes back
   when a tool is armed. Playback and the attempt log always show the drawing. Full screen
@@ -318,7 +318,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
 - Wall and diary are the two sides of one sheet: going from one to the other turns it over
   (`src/app/flip.ts`, View Transitions, under a second; `flipTo(side, go)` waits for the new screen's
-  `sideShown`). Only the element marked `data-sheet` turns; the header and the switch stay still. Without that API or with reduced motion the screen just changes. Opening the diary from
+  `sideShown`). Only the element marked `data-sheet` turns; the header and the turn button stay still. Without that API or with reduced motion the screen just changes. Opening the diary from
   Home or My projects does not turn anything.
 - Playback is a mode of the editor (`uiStore.playback`): the steps come from
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing

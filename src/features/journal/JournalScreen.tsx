@@ -17,7 +17,7 @@ import { DayField } from '../../ui/DayField';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
-import { SheetHeader, SideSwitch } from '../sheet/Sheet';
+import { SheetHeader, TurnButton } from '../sheet/Sheet';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 import { Tour } from '../tour/Tour';
 
@@ -75,9 +75,10 @@ export function JournalScreen({ projectId }: { projectId: string }) {
 
       <main data-sheet className="flex min-h-0 flex-1 flex-col">
         {project && (
-          // The same spot as on the wall.
-          <div className="shrink-0 p-2">
-            <SideSwitch side="diary" onTurn={() => openWall(project.id)} />
+          <div className="flex shrink-0 items-center justify-between p-1 pl-5">
+            <h2 className="font-serif text-[20px] font-semibold">{t.journal.title}</h2>
+            {/* The same spot as on the wall. */}
+            <TurnButton to="wall" onTurn={() => openWall(project.id)} />
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">

@@ -104,16 +104,20 @@ test('wall and diary are two sides of a sheet: it turns both ways, not with redu
   });
   const turns = () => page.evaluate(() => (window as unknown as { turns: string[] }).turns);
   await openWithMoves(page, 'Boulder');
-  // The switch between the two sides, in the same spot on both.
-  const sides = page.locator('[data-side-switch]');
-  await expect(sides.locator('[aria-current]')).toHaveText('Wall');
-  const onWall = await sides.boundingBox();
+  // The button to the other side, named after it, in the same spot (top right) on both.
+  const turn = page.locator('[data-turn]');
+  const spot = async () => {
+    const b = (await turn.boundingBox())!;
+    return { top: b.y, right: b.x + b.width, height: b.height };
+  };
+  await expect(turn).toHaveText('Diary');
+  const onWall = await spot();
 
   await page.getByRole('button', { name: 'Diary' }).click();
   await expect(page).toHaveURL(/\/diary$/);
   await expect(page.locator('html')).not.toHaveAttribute('data-flip');
-  await expect(sides.locator('[aria-current]')).toHaveText('Diary');
-  expect(await sides.boundingBox()).toEqual(onWall);
+  await expect(turn).toHaveText('Wall');
+  expect(await spot()).toEqual(onWall);
   await page.getByRole('button', { name: 'Wall', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Diary' })).toBeVisible();
   await expect(page.locator('html')).not.toHaveAttribute('data-flip');
