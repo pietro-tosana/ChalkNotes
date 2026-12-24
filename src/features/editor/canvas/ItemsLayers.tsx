@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Arrow, Circle, Group, Layer, Path, Rect, Text } from 'react-konva';
-import { highPointFallId, isFoot } from '../../../model/edit';
+import { isFoot } from '../../../model/edit';
 import { toWorld } from '../../../model/geometry';
 import type { ItemPhase, PlaybackFrame } from '../../../model/playback';
+import { onLine } from '../../../model/section';
 import { limbStops } from '../../../model/sequence';
 import type { Beta, BetaNode, ID, Limb, Marker } from '../../../model/types';
 import { getPrefs } from '../../../store/prefs';
 import type { Selection } from '../../../store/uiStore';
 import { glyphFor, type GlyphPart } from '../../../ui/holdGlyphs';
-import { HIGH_POINT_GLYPH, MARKER_GLYPHS } from '../../../ui/markerGlyphs';
+import { MARKER_GLYPHS } from '../../../ui/markerGlyphs';
 import { markerFactor, nodeFactor, SIZE, trimSegment } from './items';
-import type { CanvasPalette } from './palette';
+import { GLOW, NOTE_DOT, type CanvasPalette } from './palette';
 
 interface Props {
   beta: Beta;
@@ -20,6 +21,8 @@ interface Props {
   selection: Selection | null;
   /** Playback: which items are played, lit or still to come. */
   frame?: PlaybackFrame | null;
+  /** The items of the section on show (`sectionAt`): all the others fade. */
+  lit?: ReadonlySet<ID> | null;
   /** Sheet and side colours (`canvasPalette`). */
   pal: CanvasPalette;
   /** Size multiplier of holds and markers (`itemBoost`: bigger on the blueprint). */
@@ -28,10 +31,8 @@ interface Props {
 
 const sideOf = (pal: CanvasPalette, limb: Limb) => (limb === 'LH' || limb === 'LF' ? pal.left : pal.right);
 
-const GLOW = '#e8b93a';
-const NOTE_DOT = '#e8b93a';
-/** The crux badge is this much bigger than the other markers. */
-const CRUX_SCALE = 1.2;
+/** What is outside the section on show stays as faint context. */
+const OUTSIDE_OPACITY = 0.16;
 
 /** Playback opacity: the current step stands out, the played ones stay as context. */
 const PHASE_OPACITY: Record<ItemPhase, number> = { done: 0.4, active: 1, future: 0.12 };
@@ -40,8 +41,11 @@ const phaseOf = (frame: PlaybackFrame | null | undefined, id: ID): ItemPhase | n
 const opacityOf = (phase: ItemPhase | null) => (phase ? PHASE_OPACITY[phase] : 1);
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
-/** One Konva layer per document layer, in the beta's z-order. Hidden layers are not drawn. */
-export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal, boost = 1 }: Props) {
+/**
+ * One Konva layer per document layer, in the beta's z-order. Hidden layers are not drawn. Of the
+ * markers only the clips are on the wall: the others are on the route line (`LineDrawing`).
+ */
+export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, lit, pal, boost = 1 }: Props) {
   const k = 1 / scale;
   // Movement items shrink when zoomed out so they do not overlap; markers shrink less.
   const factor = nodeFactor(scale);
@@ -52,7 +56,7 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal, b
   const minFont = SIZE.minFont * k;
   // Device preference (Profile › Settings); the editor and the snapshots mount after any change.
   const arrows = getPrefs().arrows;
-  const highId = highPointFallId(beta);
+  const fade = (id: ID) => (lit && !lit.has(id) ? OUTSIDE_OPACITY : 1);
   return (
     <>
       {beta.layers.map((layer) => {
@@ -61,7 +65,7 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal, b
           <Layer key={layer.kind} opacity={layer.opacity} listening={false}>
             {layer.kind === 'movement' ? (
               <>
-                {arrows && <Arrows beta={beta} aspectRatio={aspectRatio} k={nk} frame={frame} pal={pal} />}
+                {arrows && <Arrows beta={beta} aspectRatio={aspectRatio} k={nk} frame={frame} lit={lit} pal={pal} />}
                 {beta.nodes.map((n) => (
                   <Node
                     key={n.id}
@@ -71,22 +75,23 @@ export function ItemsLayers({ beta, aspectRatio, scale, selection, frame, pal, b
                     minFont={minFont}
                     selected={selection?.id === n.id}
                     phase={phaseOf(frame, n.id)}
+                    fade={fade(n.id)}
                     pal={pal}
                   />
                 ))}
               </>
             ) : (
               beta.markers
-                .filter((m) => m.layer === layer.kind)
+                .filter((m) => m.layer === layer.kind && !onLine(m))
                 .map((m) => (
                   <Pin
                     key={m.id}
                     marker={m}
-                    high={m.id === highId}
                     aspectRatio={aspectRatio}
                     k={mk}
                     selected={selection?.id === m.id}
                     phase={phaseOf(frame, m.id)}
+                    fade={fade(m.id)}
                     pal={pal}
                   />
                 ))
@@ -107,12 +112,14 @@ function Arrows({
   aspectRatio,
   k,
   frame,
+  lit,
   pal,
 }: {
   beta: Beta;
   aspectRatio: number;
   k: number;
   frame?: PlaybackFrame | null;
+  lit?: ReadonlySet<ID> | null;
   pal: CanvasPalette;
 }) {
   const paths = limbStops(beta);
@@ -130,7 +137,7 @@ function Arrows({
           return (
             <Arrow
               key={`${from.node.id}-${to.node.id}-${limb}`}
-              opacity={opacityOf(phase)}
+              opacity={lit && !(lit.has(from.node.id) && lit.has(to.node.id)) ? OUTSIDE_OPACITY : opacityOf(phase)}
               points={[seg[0].x, seg[0].y, seg[1].x, seg[1].y]}
               stroke={sideOf(pal, limb)}
               fill={sideOf(pal, limb)}
@@ -163,6 +170,7 @@ function Node({
   minFont,
   selected,
   phase,
+  fade,
   pal,
 }: {
   node: BetaNode;
@@ -171,6 +179,8 @@ function Node({
   minFont: number;
   selected: boolean;
   phase: ItemPhase | null;
+  /** 1, or fainter outside the section on show. */
+  fade: number;
   pal: CanvasPalette;
 }) {
   const p = toWorld(node.pos, aspectRatio);
@@ -186,7 +196,7 @@ function Node({
   // Where the tag and the note dot sit around a symbol: its top corners.
   const corner = foot ? { x: 13, y: -12 } : { x: 19, y: -18 };
   return (
-    <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
+    <Group x={p.x} y={p.y} opacity={fade * opacityOf(phase)}>
       {phase === 'active' && (
         <Circle radius={(SIZE.ring + 6) * k} stroke={GLOW} strokeWidth={5 * k} fill="#e8b93a40" shadowColor={GLOW} shadowBlur={14 * k} />
       )}
@@ -433,52 +443,50 @@ function Glyph({
 }
 
 /**
- * Tactical and crux markers: a round badge with the marker's symbol (no words on the wall),
- * on a short stem whose tip is the marked spot. A note on the marker adds a yellow dot.
+ * A clip on the wall: a round badge with the marker's symbol (no words on the wall), on a short
+ * stem whose tip is the marked spot. A note on the marker adds a yellow dot.
  */
 function Pin({
   marker,
-  high,
   aspectRatio,
   k,
   selected,
   phase,
+  fade,
   pal,
 }: {
   marker: Marker;
-  /** The highest fall of the route: a flag instead of the arrow. */
-  high: boolean;
   aspectRatio: number;
   k: number;
   selected: boolean;
   phase: ItemPhase | null;
+  /** 1, or fainter outside the section on show. */
+  fade: number;
   pal: CanvasPalette;
 }) {
   const p = toWorld(marker.pos, aspectRatio);
   const lit = phase === 'active';
-  const glyph = high ? HIGH_POINT_GLYPH : MARKER_GLYPHS[marker.kind];
-  // The crux is meant to be seen first: a bigger badge with a heavier ring.
-  const crux = marker.kind === 'crux';
-  const r = SIZE.markerR * (crux ? CRUX_SCALE : 1) * k;
+  const glyph = MARKER_GLYPHS[marker.kind];
+  const r = SIZE.markerR * k;
   const cy = -SIZE.markerLift * k;
-  const icon = (SIZE.markerR * (crux ? CRUX_SCALE : 1) * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
+  const icon = (SIZE.markerR * 1.25) / 24; // the 24-unit symbol, a bit wider than the radius
   const border = lit ? GLOW : pal.ink;
   return (
-    <Group x={p.x} y={p.y} opacity={opacityOf(phase)}>
+    <Group x={p.x} y={p.y} opacity={fade * opacityOf(phase)}>
       {lit && <Circle y={cy} radius={r + 6 * k} stroke={GLOW} strokeWidth={5 * k} fill="#e8b93a40" shadowColor={GLOW} shadowBlur={14 * k} />}
       {selected && !lit && <Circle y={cy} radius={r + 6 * k} stroke={pal.ink} strokeWidth={2.5 * k} dash={[5 * k, 3 * k]} fill={pal.veil} />}
       {/* Stem: a small triangle from the badge to the spot. */}
       <Path
-        data={`M${-6 * k} ${cy + r * 0.7} L0 0 L${6 * k} ${cy + r * 0.7} Z`}
+        data={`M${-4.5 * k} ${cy + r * 0.7} L0 0 L${4.5 * k} ${cy + r * 0.7} Z`}
         fill={border}
       />
-      <Circle y={cy} radius={r} fill={pal.markerFill[marker.kind]} stroke={border} strokeWidth={(lit ? 3 : crux ? 2.75 : 1.75) * k} />
+      <Circle y={cy} radius={r} fill={pal.markerFill[marker.kind]} stroke={border} strokeWidth={(lit ? 3 : 1.6) * k} />
       <Group x={-12 * icon * k} y={cy - 12 * icon * k} scaleX={icon * k} scaleY={icon * k}>
         <Path data={glyph.d} stroke={pal.markerInk[marker.kind]} strokeWidth={glyph.width} lineCap="round" lineJoin="round" />
         {glyph.fill && <Path data={glyph.fill} fill={pal.markerInk[marker.kind]} />}
       </Group>
       {marker.note && marker.kind !== 'note' && (
-        <Circle x={r * 0.75} y={cy - r * 0.75} radius={4.5 * k} fill={NOTE_DOT} stroke={pal.ink} strokeWidth={1.5 * k} />
+        <Circle x={r * 0.75} y={cy - r * 0.75} radius={3.6 * k} fill={NOTE_DOT} stroke={pal.ink} strokeWidth={1.2 * k} />
       )}
     </Group>
   );

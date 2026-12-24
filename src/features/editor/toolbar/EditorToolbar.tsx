@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import { uiState } from '../../../db/uiState';
 import { activeBeta, CRUX_KINDS, deleteMarker, deleteNode, isEditable, layerOfMarker, TACTICAL_KINDS, type MarkerKind } from '../../../model/edit';
+import { sectionAt, type Section } from '../../../model/section';
+import { lastMove } from '../../../model/sequence';
 import type { Beta, Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
@@ -12,7 +14,9 @@ import {
   CloseIcon,
   ImageIcon,
   LayersIcon,
+  NextIcon,
   PencilIcon,
+  PrevIcon,
   SlidersIcon,
   TrashIcon,
 } from '../../../ui/icons';
@@ -50,6 +54,8 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
   const setToolsOpen = useUi((s) => s.setToolsOpen);
   const beta = activeBeta(project);
   const item = selectedItem(project, selection);
+  const sectionIndex = useUi((s) => s.section);
+  const section = sectionIndex === null ? null : sectionAt(beta, sectionIndex);
   const movementOn = isEditable(beta, 'movement');
 
   const toggle = (next: Tool) => setTool(sameTool(tool, next) ? null : next);
@@ -97,6 +103,8 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
             <CloseIcon />
           </IconButton>
         </div>
+      ) : section ? (
+        <SectionRow beta={beta} section={section} />
       ) : (
         <>
           {toolsOpen && (
@@ -143,6 +151,40 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
         </button>
       </div>
     </nav>
+  );
+}
+
+/** The section on show (from the route line): its moves and notes, one section down or up, the whole route. */
+function SectionRow({ beta, section }: { beta: Beta; section: Section }) {
+  const goTo = useUi((s) => s.goToSection);
+  const setSection = useUi((s) => s.setSection);
+  const notes = beta.nodes
+    .filter((n) => section.ids.has(n.id) && n.note)
+    .sort((a, b) => a.move - b.move)
+    .map((n) => n.note);
+  return (
+    <div className="flex min-h-11 items-center gap-1" data-testid="section">
+      <IconButton label={t.section.prev} disabled={section.index === 0} onClick={() => goTo(section.index - 1)} className="rounded-xl bg-panel-2 disabled:opacity-35">
+        <PrevIcon />
+      </IconButton>
+      <div className="min-w-0 flex-1 px-1 text-center leading-tight" aria-live="polite">
+        <p className="truncate text-[15px] font-semibold">
+          {t.section.moves(section.from, section.to)} <span className="font-normal text-muted">/ {lastMove(beta)}</span>
+        </p>
+        {notes.length > 0 && <p className="truncate font-serif text-[15px] text-fg/85 italic">{notes.join(' · ')}</p>}
+      </div>
+      <IconButton
+        label={t.section.next}
+        disabled={section.index >= section.count - 1}
+        onClick={() => goTo(section.index + 1)}
+        className="rounded-xl bg-panel-2 disabled:opacity-35"
+      >
+        <NextIcon />
+      </IconButton>
+      <IconButton label={t.section.close} onClick={() => setSection(null)}>
+        <CloseIcon />
+      </IconButton>
+    </div>
   );
 }
 

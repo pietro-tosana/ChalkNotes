@@ -304,6 +304,14 @@ export const fr: Strings = {
     markers: 'Repères',
     layers: 'Calques',
   },
+  section: {
+    line: 'Ligne de la voie : glisse pour revoir la séquence',
+    none: 'Toute la voie',
+    moves: (from: number, to: number) => (from === to ? `Mouvements ${from}` : `Mouvements ${from}–${to}`),
+    prev: 'Section du dessous',
+    next: 'Section du dessus',
+    close: 'Afficher toute la voie',
+  },
   item: {
     edit: 'Modifier',
     delete: 'Supprimer',
@@ -576,7 +584,8 @@ export const fr: Strings = {
     editor: {
       limbs: { title: 'Mains et pieds', text: 'Choisis une main ou un pied, puis touche le mur : chaque prise est le mouvement suivant.' },
       edit: { title: 'Modifier une prise', text: 'Touche une prise pour la sélectionner, puis Modifier : type (réglette, plat, coincements…), mouvement et note. Sélectionnée, fais-la glisser pour la déplacer.' },
-      markers: { title: 'Repères', text: 'Dégaines, repos, relais, chutes, crux et notes : choisis-en un, puis touche le mur.' },
+      markers: { title: 'Repères', text: 'Les dégaines vont sur le mur. Repos, relais, chutes, crux et notes vont sur la ligne à côté, à la hauteur touchée.' },
+      line: { title: 'La ligne de la voie', text: 'La voie en un coup d’œil, avec une croix blanche par dégaine. Glisse le doigt dessus pour voir quelques prises à la fois.' },
       tools: { title: 'Outils', text: 'Calques, fond (photo ou feuille, le rocher), les couleurs de la voie, et replier la barre.' },
       play: { title: 'Répétition mentale', text: 'Rejoue la méthode mouvement par mouvement. Dessous : cadrer le mur, masquer le dessin, plein écran.' },
       diary: { title: 'Carnet', text: 'Note tes essais et où tu es tombé, avec notes et notes vocales pour chaque jour.' },

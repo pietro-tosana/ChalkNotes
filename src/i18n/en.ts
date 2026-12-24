@@ -307,6 +307,14 @@ export const en = {
     markers: 'Markers',
     layers: 'Layers',
   },
+  section: {
+    line: 'Route line: slide along it to go through the sequence',
+    none: 'Whole route',
+    moves: (from: number, to: number) => (from === to ? `Moves ${from}` : `Moves ${from}–${to}`),
+    prev: 'Section below',
+    next: 'Section above',
+    close: 'Show the whole route',
+  },
   item: {
     edit: 'Edit',
     delete: 'Delete',
@@ -579,7 +587,8 @@ export const en = {
     editor: {
       limbs: { title: 'Hands and feet', text: 'Pick a hand or a foot, then tap the wall: each hold is the next move.' },
       edit: { title: 'Change a hold', text: 'Tap a hold to select it, then Edit: its type (crimp, sloper, jams…), its move and a note. Once selected, drag it to move it.' },
-      markers: { title: 'Markers', text: 'Clips, rests, the chain, falls, the crux and notes: pick one, then tap the wall.' },
+      markers: { title: 'Markers', text: 'Clips go on the wall. Rests, the chain, falls, the crux and notes go on the line at its side, at the height you tap.' },
+      line: { title: 'The route line', text: 'The route at a glance, with a white cross for every clip. Slide a finger along it to see a few holds at a time.' },
       tools: { title: 'Tools', text: 'Layers, background (photo or sheet, the rock), the route’s colours, and folding the bar away.' },
       play: { title: 'Mental rehearsal', text: 'Play the beta move by move. Below: fit the wall, hide the drawing, full screen.' },
       diary: { title: 'Diary', text: 'Log your attempts and where you fell, with notes and voice notes for each day.' },

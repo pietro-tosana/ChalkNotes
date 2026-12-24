@@ -304,6 +304,14 @@ export const it: Strings = {
     markers: 'Marker',
     layers: 'Layer',
   },
+  section: {
+    line: 'Linea della via: scorri per ripassare la sequenza',
+    none: 'Tutta la via',
+    moves: (from: number, to: number) => (from === to ? `Mosse ${from}` : `Mosse ${from}–${to}`),
+    prev: 'Sezione sotto',
+    next: 'Sezione sopra',
+    close: 'Mostra tutta la via',
+  },
   item: {
     edit: 'Modifica',
     delete: 'Elimina',
@@ -576,7 +584,8 @@ export const it: Strings = {
     editor: {
       limbs: { title: 'Mani e piedi', text: 'Scegli una mano o un piede, poi tocca la parete: ogni presa è il movimento successivo.' },
       edit: { title: 'Modifica una presa', text: 'Tocca una presa per selezionarla, poi Modifica: tipo (tacca, svaso, incastri…), movimento e nota. Una volta selezionata, trascinala per spostarla.' },
-      markers: { title: 'Segnaposti', text: 'Rinvii, riposi, catena, cadute, passo chiave e note: scegline uno, poi tocca la parete.' },
+      markers: { title: 'Segnaposti', text: 'I rinvii vanno sulla parete. Riposi, catena, cadute, passo chiave e note vanno sulla linea a lato, all’altezza che tocchi.' },
+      line: { title: 'La linea della via', text: 'La via a colpo d’occhio, con una croce bianca per ogni rinvio. Scorri con il dito per vedere poche prese alla volta.' },
       tools: { title: 'Strumenti', text: 'Livelli, sfondo (foto o foglio, la roccia), i colori della via, e nascondi la barra.' },
       play: { title: 'Ripasso mentale', text: 'Riproduci il beta movimento per movimento. Sotto: adatta la parete, nascondi il disegno, schermo intero.' },
       diary: { title: 'Diario', text: 'Segna i tentativi e dove sei caduto, con note e note vocali per ogni giornata.' },

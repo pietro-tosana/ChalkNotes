@@ -18,6 +18,7 @@ import { LimbIcon } from './toolbar/LimbIcon';
 import { GradeChip, metaLine } from '../library/ProjectCard';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
+import { LINE } from './canvas/lineLayout';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
 import { ColorsSheet } from './toolbar/ColorsSheet';
 import { EditorToolbar, hideBar, type SheetName } from './toolbar/EditorToolbar';
@@ -41,6 +42,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const logging = useUi((s) => s.diary !== null);
   const barHidden = useUi((s) => s.barHidden);
   const selected = useUi((s) => s.selection !== null);
+  const inSection = useUi((s) => s.section !== null);
   const tool = useUi((s) => s.tool);
   const requestFit = useUi((s) => s.requestFit);
   const startPlayback = useUi((s) => s.startPlayback);
@@ -50,8 +52,10 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const setFullscreen = useUi((s) => s.setFullscreen);
   const close = () => setSheet(null);
   const canPlay = !!project && playbackSteps(activeBeta(project)).length > 0;
-  // A selected item always shows its actions, even with the bar folded away.
-  const showBar = !barHidden || selected;
+  // A selected item (or a section) always shows its actions, even with the bar folded away.
+  const showBar = !barHidden || selected || inSection;
+  // The route line has its own column, left of the wall; the eye hides it with the rest of the drawing.
+  const lineShown = state === 'ready' && (!drawingsHidden || playing || logging);
 
   useFullscreen(fullscreen);
 
@@ -158,7 +162,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
         </p>
       )}
 
-      <main className="relative min-h-0 flex-1">
+      <main className="relative min-h-0 flex-1" style={lineShown ? { marginLeft: LINE.width } : undefined}>
         {state === 'missing' && (
           <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
         )}
@@ -234,7 +238,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
         </>
       )}
-      <Tour name="editor" ready={state === 'ready' && !!project && !playing && !logging && !fullscreen && !selected && sheet === null} />
+      <Tour name="editor" ready={state === 'ready' && !!project && !playing && !logging && !fullscreen && !selected && !inSection && sheet === null} />
     </div>
   );
 }
