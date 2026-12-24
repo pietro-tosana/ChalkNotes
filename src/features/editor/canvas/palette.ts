@@ -2,6 +2,10 @@
 import type { LimbColors, Marker, RockKind } from '../../../model/types';
 import { getPrefs, LIMB_HEX, LIMB_HEX_DARK, type Prefs, type Theme } from '../../../store/prefs';
 
+/** The light on what is played, shown or referred to; and the dot of an item with a note. */
+export const GLOW = '#e8b93a';
+export const NOTE_DOT = '#e8b93a';
+
 /**
  * Colours of the wall sheet. Light: cream graph paper and dark ink. Dark (night mode): a slate
  * "night blueprint" with pale ruling and light ink, and the hand colours lifted so they still
@@ -10,6 +14,8 @@ import { getPrefs, LIMB_HEX, LIMB_HEX_DARK, type Prefs, type Theme } from '../..
 export interface CanvasPalette {
   /** Sheet background, and the halo behind symbols and numbers. */
   paper: string;
+  /** The column of the route line: the panel colour of the bars around the wall. */
+  panel: string;
   minor: string;
   major: string;
   frame: string;
@@ -41,6 +47,7 @@ export interface CanvasPalette {
  */
 const LIGHT_BASE = {
   paper: '#fdfaf2',
+  panel: '#fffdf8',
   minor: '#dbe3ee',
   major: '#a9bcd6',
   frame: '#1f2a3c',
@@ -58,6 +65,7 @@ const LIGHT_BASE = {
 
 const DARK_BASE = {
   paper: '#1d232b',
+  panel: '#26231f',
   minor: '#2a3440',
   major: '#3d4c5f',
   frame: '#a3b3c6',

@@ -31,6 +31,12 @@ describe('hitTest', () => {
     expect(hitTest(beta(), 1, { x: 500, y: 478 }, 1)).toEqual({ type: 'marker', id: 'm', layer: 'tactics' });
   });
 
+  it('leaves the other markers to the route line', () => {
+    const b = beta();
+    b.markers.push({ id: 'r', layer: 'tactics', kind: 'rest', pos: { x: 0.8, y: 0.8 }, createdAt: '4' });
+    for (const y of [800, 780, 770]) expect(hitTest(b, 1, { x: 800, y }, 1)).toBeNull();
+  });
+
   it('skips hidden layers', () => {
     const b = beta();
     b.layers = b.layers.map((l) => ({ ...l, visible: false }));

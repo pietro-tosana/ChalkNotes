@@ -304,6 +304,14 @@ export const es: Strings = {
     markers: 'Marcas',
     layers: 'Capas',
   },
+  section: {
+    line: 'Línea de la vía: desliza para repasar la secuencia',
+    none: 'Toda la vía',
+    moves: (from: number, to: number) => (from === to ? `Movimientos ${from}` : `Movimientos ${from}–${to}`),
+    prev: 'Sección de abajo',
+    next: 'Sección de arriba',
+    close: 'Mostrar toda la vía',
+  },
   item: {
     edit: 'Editar',
     delete: 'Eliminar',
@@ -576,7 +584,8 @@ export const es: Strings = {
     editor: {
       limbs: { title: 'Manos y pies', text: 'Elige una mano o un pie y toca la pared: cada presa es el movimiento siguiente.' },
       edit: { title: 'Cambiar una presa', text: 'Toca una presa para seleccionarla y luego Editar: tipo (regleta, romo, empotres…), movimiento y nota. Seleccionada, arrástrala para moverla.' },
-      markers: { title: 'Marcas', text: 'Chapajes, reposos, reunión, caídas, paso clave y notas: elige una y toca la pared.' },
+      markers: { title: 'Marcas', text: 'Los chapajes van en la pared. Reposos, reunión, caídas, paso clave y notas van en la línea de al lado, a la altura que toques.' },
+      line: { title: 'La línea de la vía', text: 'La vía de un vistazo, con una cruz blanca por chapaje. Desliza el dedo para ver unas pocas presas a la vez.' },
       tools: { title: 'Herramientas', text: 'Capas, fondo (foto u hoja, la roca), los colores de la vía, y plegar la barra.' },
       play: { title: 'Ensayo mental', text: 'Reproduce el beta movimiento a movimiento. Debajo: encuadrar la pared, ocultar el dibujo, pantalla completa.' },
       diary: { title: 'Diario', text: 'Apunta tus pegues y dónde caíste, con notas y notas de voz para cada día.' },

@@ -26,7 +26,8 @@ switch on and off.
 - **Holds for each limb:** left and right, hands and feet, with the type of hold (crimp, sloper,
   pinch, pocket, jams, heel and toe hooks…), matched holds and foot swaps, and a numbered
   sequence drawn automatically. A hold added lower down takes the move of its height.
-- **Markers on the wall:** clip, rest, breathe, crux, fall, chain, note.
+- **Markers:** clips on the wall; rest, breathe, crux, fall, chain and note on a line beside it that
+  sums up the route. Slide a finger along the line to see a few holds of the sequence at a time.
 - **Playback:** the sequence lights up move by move, to rehearse it in your head.
 - **Diary:** attempts per day, falls linked to the hold where they happened, high point, day notes
   and voice notes.

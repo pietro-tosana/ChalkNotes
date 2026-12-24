@@ -417,7 +417,7 @@ function useSnapshot(p: Project, wanted: boolean): string | undefined {
     void (async () => {
       try {
         const { renderSnapshot } = await import('../io/snapshot');
-        const blob = await renderSnapshot(p, { layoutWidth: 240, outputWidth: 360, mime: 'image/jpeg', quality: 0.85 });
+        const blob = await renderSnapshot(p, { layoutWidth: 240, outputWidth: 360, line: true, mime: 'image/jpeg', quality: 0.85 });
         if (cancelled) return;
         made = URL.createObjectURL(blob);
         setUrl(made);
