@@ -68,6 +68,16 @@ export const MIGRATIONS: Record<number, Step> = {
   // v15 → v16: `match` on a foot, the foot swap. Nothing to convert; the bump makes older apps
   // refuse v16 files instead of dropping the swap.
   15: (doc) => ({ ...doc, schemaVersion: 16 }),
+  // v16 → v17: a fall can have several reasons, also in the climber's own words (`ownReasons`):
+  // the one `reason` of an attempt becomes a list.
+  16: (doc) => ({
+    ...doc,
+    schemaVersion: 17,
+    sessions: ((doc.sessions as Raw[] | undefined) ?? []).map((s) => ({
+      ...s,
+      attempts: ((s.attempts as Raw[] | undefined) ?? []).map(({ reason, ...a }) => (reason ? { ...a, reasons: [reason] } : a)),
+    })),
+  }),
 };
 
 export class ProjectParseError extends Error {

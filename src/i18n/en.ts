@@ -442,7 +442,10 @@ export const en = {
     cancel: 'Cancel',
     fallTitle: (move?: number) => (move ? `Fell on move ${move}` : 'Fell'),
     move: 'Move',
-    reason: 'Why?',
+    reason: 'Why? Pick one or more',
+    ownReason: 'Write your reason',
+    ownReasonPlaceholder: 'e.g. cold hands',
+    addReason: 'Add',
     reasons: {
       'foot-slip': 'Foot slipped',
       'missed-hold': 'Missed the hold',

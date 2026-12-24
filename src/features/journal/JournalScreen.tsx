@@ -5,7 +5,7 @@ import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
 import { dateLocale, t } from '../../i18n';
 import { activeBeta, NOTE_MAX } from '../../model/edit';
-import { dayKey, DAY_NOTE_MAX, deleteAttempt, FALL_REASONS, logStats, moveAttempt, setDayNote, updateAttempt } from '../../model/log';
+import { dayKey, DAY_NOTE_MAX, deleteAttempt, logStats, moveAttempt, setDayNote, updateAttempt } from '../../model/log';
 import { projectStatus } from '../../model/overview';
 import { lastMove } from '../../model/sequence';
 import type { Attempt, Project, Session } from '../../model/types';
@@ -13,6 +13,7 @@ import { Button, IconButton } from '../../ui/Button';
 import { BackIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
 import { DayBadge } from '../../ui/DayBadge';
 import { DayField } from '../../ui/DayField';
+import { nameReason, ReasonPicker } from '../editor/diary/ReasonPicker';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
@@ -189,7 +190,7 @@ function Overview({ project: p }: { project: Project }) {
       {stats.reasons.length > 0 && (
         <p className="pt-2 text-[14px]">
           <span className="font-semibold">{t.log.reasonsLine}: </span>
-          {stats.reasons.map((r) => `${t.log.reasons[r.reason]} ${r.count}`).join(' · ')}
+          {stats.reasons.map((r) => `${'own' in r ? r.own : t.log.reasons[r.reason]} ${r.count}`).join(' · ')}
         </p>
       )}
     </section>
@@ -366,24 +367,7 @@ function AttemptRow({
               onChange={(d) => void edit((p) => moveAttempt(p, a.id, d))}
             />
           </div>
-          {fall && (
-            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label={t.log.reason}>
-              {FALL_REASONS.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  role="radio"
-                  aria-checked={a.reason === r}
-                  onClick={() => void edit((p) => updateAttempt(p, a.id, { reason: a.reason === r ? undefined : r }))}
-                  className={`min-h-11 rounded-xl border-2 px-1 text-sm font-semibold ${
-                    a.reason === r ? 'border-accent bg-accent text-on-accent' : 'border-line bg-panel text-fg'
-                  }`}
-                >
-                  {t.log.reasons[r]}
-                </button>
-              ))}
-            </div>
-          )}
+          {fall && <AttemptReasons project={project} attempt={a} edit={edit} />}
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">{t.log.note}</span>
             <textarea
@@ -403,6 +387,31 @@ function AttemptRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** The reasons of a fall, each tap saved. A reason typed but not added is saved when the row closes. */
+function AttemptReasons({ project, attempt: a, edit }: { project: Project; attempt: Attempt; edit: Edit }) {
+  const [text, setText] = useState('');
+  const latest = useRef(text);
+  latest.current = text;
+  const { id } = a;
+  useEffect(
+    () => () => {
+      const typed = latest.current;
+      if (typed.trim()) void edit((p) => updateAttempt(p, id, (now) => nameReason(now, typed)));
+    },
+    // Flush once on unmount.
+    [],
+  );
+  return (
+    <ReasonPicker
+      project={project}
+      value={a}
+      onChange={(fn) => void edit((p) => updateAttempt(p, id, fn))}
+      text={text}
+      onText={setText}
+    />
   );
 }
 

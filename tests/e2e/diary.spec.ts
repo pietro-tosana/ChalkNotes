@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test';
 
-async function openWithMoves(page: Page, style: 'Boulder' | 'Lead') {
+async function openWithMoves(page: Page, style: 'Boulder' | 'Lead', another = false) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'New project' }).click();
+  // With a project in the library, a new one starts from the + button.
+  if (another) await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: /New project/ }).click();
   const form = page.getByRole('dialog');
   await form.getByLabel('Route / boulder name').fill('Diary');
   await form.getByRole('radio', { name: style }).click();
@@ -51,7 +53,7 @@ test('log a fall on a hold and a send, then undo one', async ({ page }) => {
   await tap(0.6, 0.5);
   const sheet = page.getByRole('dialog');
   await expect(sheet).toContainText('Fell on move 2');
-  await sheet.getByRole('radio', { name: 'Foot slipped' }).click();
+  await sheet.getByRole('checkbox', { name: 'Foot slipped' }).click();
   await sheet.getByLabel('Note').fill('high foot');
   await sheet.getByRole('button', { name: 'Save attempt' }).click();
   await expect(status).toContainText('1 attempt');
@@ -98,7 +100,7 @@ test('the diary page: overview, day note, fix or delete an attempt', async ({ pa
   const fallOn = async (fx: number, fy: number, reason: string) => {
     await page.getByRole('button', { name: 'Fell' }).click();
     await tap(fx, fy);
-    await page.getByRole('dialog').getByRole('radio', { name: reason }).click();
+    await page.getByRole('dialog').getByRole('checkbox', { name: reason }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Save attempt' }).click();
   };
   await fallOn(0.6, 0.5, 'Pumped');
@@ -120,14 +122,14 @@ test('the diary page: overview, day note, fix or delete an attempt', async ({ pa
   const today = page.getByTestId('journal-today');
   await today.getByLabel('Day note').fill('Cold rock, good feet.');
   await today.getByRole('button', { name: /Attempt 3/ }).click();
-  await today.getByRole('radio', { name: 'Missed the hold' }).click();
-  await expect(today.getByRole('button', { name: /Attempt 3/ })).toContainText('fell on move 3 · Missed the hold');
+  await today.getByRole('checkbox', { name: 'Missed the hold' }).click();
+  await expect(today.getByRole('button', { name: /Attempt 3/ })).toContainText('fell on move 3 · Missed the hold + Head game');
   await today.getByLabel('Note', { exact: true }).fill('left hand too short');
   await today.getByRole('button', { name: /Attempt 3/ }).click(); // close it: the note is saved on blur
   await today.getByRole('button', { name: /Attempt 1/ }).click();
   await today.getByRole('button', { name: 'Delete attempt' }).click();
   await expect(overview).toContainText('2Attempts');
-  await expect(overview).toContainText('Reasons: Missed the hold 1 · Pumped 1');
+  await expect(overview).toContainText('Reasons: Missed the hold 1 · Pumped 1 · Head game 1');
 
   // Saved: back on the wall and again on the diary.
   await page.getByRole('button', { name: 'Wall', exact: true }).click();
@@ -175,4 +177,51 @@ test('log attempts on a past day, then move one to another day from the diary', 
   await past.getByLabel('Date').fill(dayOf(0));
   await expect(page.getByTestId('journal-day')).toHaveCount(0);
   await expect(page.getByTestId('journal-today')).toContainText('1 attempt');
+});
+
+test('several reasons for one fall, and an own reason that comes back next time', async ({ page }) => {
+  const { tap } = await openWithMoves(page, 'Lead');
+  await startLogging(page);
+  const status = page.getByTestId('diary-status');
+  const sheet = page.getByRole('dialog');
+  const reason = (name: string) => sheet.getByRole('checkbox', { name, exact: true });
+
+  await page.getByRole('button', { name: 'Fell' }).click();
+  await tap(0.6, 0.5);
+  await reason('Pumped').click();
+  await reason('Head game').click();
+  await reason('Other').click();
+  await expect(sheet.getByLabel('Write your reason')).toBeFocused();
+  await sheet.getByLabel('Write your reason').fill('cold hands');
+  await sheet.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(reason('cold hands')).toBeChecked();
+  await expect(reason('Other')).not.toBeChecked();
+  await sheet.getByRole('button', { name: 'Save attempt' }).click();
+  await expect(status).toContainText('fell on move 2 · Pumped + Head game + cold hands');
+
+  // Next fall: it is one of the buttons. Another one, typed but not added, is saved all the same.
+  await page.getByRole('button', { name: 'Fell' }).click();
+  await tap(0.4, 0.3);
+  await expect(reason('cold hands')).not.toBeChecked();
+  await reason('cold hands').click();
+  await reason('Other').click();
+  await sheet.getByLabel('Write your reason').fill('wet rock');
+  await sheet.getByRole('button', { name: 'Save attempt' }).click();
+  await expect(status).toContainText('fell on move 3 · cold hands + wet rock');
+
+  // In the diary the reasons can be changed; two quick taps both count.
+  await page.getByRole('button', { name: 'Open the diary' }).click();
+  const today = page.getByTestId('journal-today');
+  await expect(page.getByRole('region', { name: 'Overview' })).toContainText('Reasons: cold hands 2');
+  await today.getByRole('button', { name: /Attempt 2/ }).click();
+  await today.getByRole('checkbox', { name: 'cold hands' }).click();
+  await today.getByRole('checkbox', { name: 'Foot slipped' }).click();
+  await expect(today.getByRole('button', { name: /Attempt 2/ })).toContainText('fell on move 3 · Foot slipped + wet rock');
+
+  // On another project they are offered too.
+  await openWithMoves(page, 'Boulder', true);
+  await startLogging(page);
+  await page.getByRole('button', { name: 'Fell' }).click();
+  await page.getByRole('button', { name: 'No hold' }).click();
+  await expect(reason('wet rock')).toBeVisible();
 });
