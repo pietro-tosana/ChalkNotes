@@ -264,7 +264,7 @@ test('a feedback that cannot be sent says so and keeps the text', async ({ page 
   await expect(sheet.getByLabel('Your message')).toHaveValue('The map is empty');
 });
 
-test('a profile photo: picked in Profile, kept after a reload, then removed', async ({ page }) => {
+test('a profile photo: picked in Profile, kept after a reload, opened large, then removed', async ({ page }) => {
   await page.goto('/#/profile');
   await expect(page.getByTestId('profile-photo')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add a profile photo' })).toBeVisible();
@@ -272,12 +272,25 @@ test('a profile photo: picked in Profile, kept after a reload, then removed', as
   await page.getByTestId('profile-photo-input').setInputFiles(icon);
   const photo = page.getByTestId('profile-photo');
   await expect(photo).toBeVisible();
-  // The centred square, small: the photo is cropped and downscaled before it is stored.
-  expect(await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256]);
+  // The centred square, never enlarged: the icon is smaller than the stored side.
+  expect(await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([512, 512]);
 
   await page.reload();
   await expect(page.getByTestId('profile-photo')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Change profile photo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
+
+  // A tap on the photo shows it alone, as wide as the screen; a tap anywhere or Escape closes it.
+  const view = page.getByRole('button', { name: 'View profile photo' });
+  const viewer = page.getByRole('dialog', { name: 'Profile photo' });
+  await view.click();
+  const large = await viewer.getByTestId('profile-photo-large').boundingBox();
+  expect(large!.width).toBe(page.viewportSize()!.width);
+  expect((await viewer.innerText()).trim()).toBe('');
+  await page.mouse.click(20, 20);
+  await expect(viewer).toHaveCount(0);
+  await view.click();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByTestId('profile-photo')).toHaveCount(0);
