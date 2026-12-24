@@ -279,18 +279,20 @@ test('a profile photo: picked in Profile, kept after a reload, opened large, the
   await expect(page.getByTestId('profile-photo')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
 
-  // A tap on the photo opens it large; Escape closes it.
+  // A tap on the photo shows it alone, as wide as the screen; a tap anywhere or Escape closes it.
   const view = page.getByRole('button', { name: 'View profile photo' });
+  const viewer = page.getByRole('dialog', { name: 'Profile photo' });
   await view.click();
-  const sheet = page.getByRole('dialog', { name: 'Profile photo' });
-  const large = await sheet.getByTestId('profile-photo-large').boundingBox();
-  expect(large!.width).toBeGreaterThan(300);
+  const large = await viewer.getByTestId('profile-photo-large').boundingBox();
+  expect(large!.width).toBe(page.viewportSize()!.width);
+  expect((await viewer.innerText()).trim()).toBe('');
+  await page.mouse.click(20, 20);
+  await expect(viewer).toHaveCount(0);
+  await view.click();
   await page.keyboard.press('Escape');
-  await expect(sheet).toHaveCount(0);
+  await expect(viewer).toHaveCount(0);
 
-  await view.click();
-  await sheet.getByRole('button', { name: 'Remove photo' }).click();
-  await expect(sheet).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByTestId('profile-photo')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add a profile photo' })).toBeVisible();
 });

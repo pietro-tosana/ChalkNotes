@@ -3,8 +3,6 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { uiState } from '../../db/uiState';
 import { t } from '../../i18n';
-import { BottomSheet } from '../../ui/BottomSheet';
-import { Button } from '../../ui/Button';
 import { ImageIcon, UserIcon } from '../../ui/icons';
 import { importSquarePhoto } from '../editor/photo/importPhoto';
 
@@ -23,9 +21,11 @@ function useBlobUrl(blob: Blob | undefined): string | undefined {
   return url;
 }
 
+const LINK = 'min-h-11 min-w-11 text-xs font-semibold text-muted underline underline-offset-2';
+
 /**
  * The photo of the Profile card, round. Without a photo a tap picks one (the centred square, kept on
- * this device like the name); with one, a tap opens it large and the link below changes it.
+ * this device like the name); with one, a tap opens it full screen, and the links below change it or take it away.
  */
 export function ProfilePhotoField() {
   const photo = useLiveQuery(() => uiState.getProfilePhoto(), []);
@@ -57,18 +57,11 @@ export function ProfilePhotoField() {
 
   const remove = () => {
     setError(false);
-    setOpen(false);
     void uiState.setProfilePhoto(null);
   };
 
-  const alert = error && (
-    <p role="alert" className="mt-1 text-center text-xs font-semibold text-danger">
-      {t.profile.photoError}
-    </p>
-  );
-
   return (
-    <div className="flex w-24 shrink-0 flex-col items-center">
+    <div className="flex w-26 shrink-0 flex-col items-center">
       <button
         type="button"
         className="relative rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
@@ -86,42 +79,52 @@ export function ProfilePhotoField() {
         )}
       </button>
       {url && (
-        <button
-          type="button"
-          className="mt-1 min-h-11 min-w-11 text-xs font-semibold text-muted underline underline-offset-2"
-          disabled={busy}
-          onClick={pick}
-        >
-          {t.profile.photoChange}
-        </button>
+        <div className="mt-1 flex w-full justify-between">
+          <button type="button" className={LINK} aria-label={t.profile.photoChange} disabled={busy} onClick={pick}>
+            {t.profile.photoChangeShort}
+          </button>
+          <button type="button" className={LINK} aria-label={t.profile.photoRemove} disabled={busy} onClick={remove}>
+            {t.profile.photoRemoveShort}
+          </button>
+        </div>
       )}
       <input ref={fileRef} type="file" accept="image/*" className="hidden" data-testid="profile-photo-input" onChange={onFile} />
-      {!open && alert}
-      {url && (
-        <BottomSheet
-          open={open}
-          title={t.profile.photo}
-          onClose={() => setOpen(false)}
-          footer={
-            <div className="flex gap-2">
-              <Button className="flex-1" disabled={busy} onClick={remove}>
-                {t.profile.photoRemove}
-              </Button>
-              <Button variant="primary" className="flex-1" disabled={busy} onClick={pick}>
-                {t.profile.photoChange}
-              </Button>
-            </div>
-          }
-        >
-          <img
-            src={url}
-            alt={t.profile.photo}
-            className="mx-auto aspect-square w-full max-w-[60dvh] rounded-2xl object-cover"
-            data-testid="profile-photo-large"
-          />
-          {alert}
-        </BottomSheet>
+      {error && (
+        <p role="alert" className="mt-1 text-center text-xs font-semibold text-danger">
+          {t.profile.photoError}
+        </p>
       )}
+      {open && url && <PhotoViewer url={url} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** The photo alone on black, as wide as the screen: nothing else on it, a tap anywhere (or Escape) closes it. */
+function PhotoViewer({ url, onClose }: { url: string; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const back = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true });
+    };
+    // Once per opening: the parent's `onClose` only sets a state.
+  }, []);
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={t.profile.photo} className="fixed inset-0 z-50 bg-black">
+      <button
+        ref={closeRef}
+        type="button"
+        aria-label={t.actions.close}
+        className="flex size-full items-center justify-center focus-visible:outline-none"
+        onClick={onClose}
+      >
+        <img src={url} alt="" className="aspect-square w-full max-w-[100dvh] object-cover" data-testid="profile-photo-large" />
+      </button>
     </div>
   );
 }

@@ -371,7 +371,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
   applied (iOS canvas memory limits).
 - The profile name and photo (Profile card) are device data in `uiState` (`profile:name`,
-  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG; a tap on it opens it large in a sheet, with Change and Remove), never part of a
+  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG; a tap on it shows it alone on black, full screen; Change and Remove are links under it in the card), never part of a
   project or of the export; the media garbage collection does not touch them.
 
 ## Releases
