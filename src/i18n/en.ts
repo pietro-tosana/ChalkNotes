@@ -309,6 +309,14 @@ export const en = {
     markers: 'Markers',
     layers: 'Layers',
   },
+  section: {
+    line: 'Route line: slide along it to go through the sequence',
+    none: 'Whole route',
+    moves: (from: number, to: number) => (from === to ? `Moves ${from}` : `Moves ${from}–${to}`),
+    prev: 'Section below',
+    next: 'Section above',
+    close: 'Show the whole route',
+  },
   item: {
     edit: 'Edit',
     delete: 'Delete',
@@ -444,7 +452,10 @@ export const en = {
     cancel: 'Cancel',
     fallTitle: (move?: number) => (move ? `Fell on move ${move}` : 'Fell'),
     move: 'Move',
-    reason: 'Why?',
+    reason: 'Why? Pick one or more',
+    ownReason: 'Write your reason',
+    ownReasonPlaceholder: 'e.g. cold hands',
+    addReason: 'Add',
     reasons: {
       'foot-slip': 'Foot slipped',
       'missed-hold': 'Missed the hold',
@@ -500,6 +511,11 @@ export const en = {
   },
   journal: {
     attemptDay: 'Date',
+    result: 'Fell or sent',
+    changeDate: 'Change date',
+    dayHint: 'The whole day moves: its note, voice notes and attempts. For one attempt only, tap it and change its date.',
+    dayMerge: (day: string) => `${day} already has a page: the two become one.`,
+    moveDay: 'Move the day',
     title: 'Diary',
     back: 'Back',
     wall: 'Wall',
@@ -581,7 +597,8 @@ export const en = {
     editor: {
       limbs: { title: 'Hands and feet', text: 'Pick a hand or a foot, then tap the wall: each hold is the next move.' },
       edit: { title: 'Change a hold', text: 'Tap a hold to select it, then Edit: its type (crimp, sloper, jams…), its move and a note. Once selected, drag it to move it.' },
-      markers: { title: 'Markers', text: 'Clips, rests, the chain, falls, the crux and notes: pick one, then tap the wall.' },
+      markers: { title: 'Markers', text: 'Clips go on the wall. Rests, the chain, falls, the crux and notes go on the line at its side, at the height you tap.' },
+      line: { title: 'The route line', text: 'The route at a glance, with a white cross for every clip. Slide a finger along it to see a few holds at a time.' },
       tools: { title: 'Tools', text: 'Layers, background (photo or sheet, the rock), the route’s colours, and folding the bar away.' },
       play: { title: 'Mental rehearsal', text: 'Play the beta move by move. Below: fit the wall, hide the drawing, full screen.' },
       diary: { title: 'Diary', text: 'Log your attempts and where you fell, with notes and voice notes for each day.' },
@@ -590,7 +607,7 @@ export const en = {
     journal: {
       overview: { title: 'The route at a glance', text: 'High point, attempts, days and the move where you fall most.' },
       log: { title: 'Log an attempt', text: 'Opens the wall: tap Fell, Topped! or Sent!, then the hold where you came off.' },
-      pages: { title: 'Your days', text: 'One page per day: a note, voice notes and the attempts, which you can move to another day.' },
+      pages: { title: 'Your days', text: 'One page per day: note, voice notes and attempts. Tap the day to change its date, or an attempt to fix its details.' },
     },
   },
   news: {

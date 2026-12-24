@@ -39,6 +39,7 @@ import {
 } from '../../../model/geometry';
 import { newId } from '../../../model/id';
 import { playbackFrame, playbackSteps, stepBounds, stepIndexOf } from '../../../model/playback';
+import { onLine, sectionAt } from '../../../model/section';
 import type { NPoint, Project } from '../../../model/types';
 import { beginBatch, cancelBatch, endBatch, useDocument } from '../../../store/documentStore';
 import { usePrefs } from '../../../store/prefs';
@@ -47,6 +48,7 @@ import { DEFAULT_TAP_SLOP, idle, step, type GestureEvent, type GestureState } fr
 import { BackgroundLayer } from './BackgroundLayer';
 import { hitTest, itemBoost, selectedHit } from './items';
 import { ItemsLayers } from './ItemsLayers';
+import { HeightGuide, RouteLine, type RouteLineHandle } from './RouteLine';
 import { canvasPalette, rockOf } from './palette';
 import { edgesAt, PULL_TO_ADD } from './sheetEdges';
 import { SheetEdgesLayer, type SheetEdgesHandle } from './SheetEdgesLayer';
@@ -103,16 +105,20 @@ export function EditorCanvas({ project }: { project: Project }) {
     [beta, steps, playIndex],
   );
   const edgesRef = useRef<SheetEdgesHandle>(null);
+  const lineRef = useRef<RouteLineHandle>(null);
+  const sectionIndex = useUi((s) => s.section);
+  const section = useMemo(() => (sectionIndex === null ? null : sectionAt(beta, sectionIndex)), [beta, sectionIndex]);
+  const pointed = selection?.type === 'marker' ? beta.markers.find((m) => m.id === selection.id && onLine(m)) : undefined;
 
   useLayoutEffect(() => {
     const el = containerRef.current!;
-    let top: number | null = null;
+    let at: { top: number; left: number } | null = null;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      // The header hides or comes back (full screen): move the view so the wall stays still on screen.
+      // The header or the route line hides or comes back: move the view so the wall stays still on screen.
       const v = useUi.getState().viewport;
-      if (top !== null && r.top !== top && v) useUi.getState().setViewport({ ...v, y: v.y + top - r.top });
-      top = r.top;
+      if (at && v && (r.top !== at.top || r.left !== at.left)) useUi.getState().setViewport({ ...v, x: v.x + at.left - r.left, y: v.y + at.top - r.top });
+      at = { top: r.top, left: r.left };
       setSize((s) => (s && s.width === r.width && s.height === r.height ? s : { width: r.width, height: r.height }));
     };
     measure();
@@ -151,10 +157,11 @@ export function EditorCanvas({ project }: { project: Project }) {
 
   // Persist the committed view (debounced), so reopening the project lands in the same place.
   useEffect(() => {
-    if (!viewport) return;
+    // With the eye off the wall is wider (no route line): that view is not the one to come back to.
+    if (!viewport || drawingsHidden) return;
     const t = setTimeout(() => void uiState.setViewport(project.id, viewport), 300);
     return () => clearTimeout(t);
-  }, [viewport, project.id]);
+  }, [viewport, drawingsHidden, project.id]);
 
   const limits = useMemo(() => (size ? scaleLimits(size, box) : { min: 0.01, max: 100 }), [size, box]);
 
@@ -166,12 +173,10 @@ export function EditorCanvas({ project }: { project: Project }) {
     if (followAnim.current !== null) cancelAnimationFrame(followAnim.current);
     followAnim.current = null;
   };
-  useEffect(() => {
-    const step = playIndex === null ? undefined : steps[playIndex];
+  const glideTo = (b: { min: NPoint; max: NPoint }) => {
     // Steps can change faster than the glide: carry on from where it is now.
     const from = (followAnim.current !== null && followAt.current) || useUi.getState().viewport;
-    if (!step || !size || !from) return;
-    const b = stepBounds(step);
+    if (!size || !from) return;
     const a = toWorld(b.min, background.aspectRatio);
     const c = toWorld(b.max, background.aspectRatio);
     const to = followRect(from, size, box, { x: a.x, y: a.y, width: c.x - a.x, height: c.y - a.y }, FOLLOW_MARGIN, limits.min);
@@ -201,9 +206,33 @@ export function EditorCanvas({ project }: { project: Project }) {
       }
     };
     followAnim.current = requestAnimationFrame(tick);
+  };
+  useEffect(() => {
+    const step = playIndex === null ? undefined : steps[playIndex];
+    if (!step) return;
+    const b = stepBounds(step);
+    const v = useUi.getState().viewport;
+    if (step.kind === 'tactic' && onLine(step.marker) && size && v) {
+      // Only its height matters: the wall does not move sideways for a marker of the route line.
+      const x = Math.min(1, Math.max(0, screenToWorld({ x: size.width / 2, y: 0 }, v).x / box.width));
+      b.min.x = b.max.x = x;
+    }
+    glideTo(b);
     // Only when the step changes: panning away between steps is the user's choice.
   }, [playIndex, steps]);
   useEffect(() => stopFollow, []);
+  /** Brings the section on show into view: not while the finger slides, the line would run away from it. */
+  const showSection = () => {
+    const index = useUi.getState().section;
+    const s = index === null ? null : sectionAt(beta, index);
+    if (!s) return;
+    const xs = beta.nodes.filter((n) => s.ids.has(n.id)).map((n) => n.pos.x);
+    glideTo({ min: { x: Math.min(...xs), y: s.top }, max: { x: Math.max(...xs), y: s.bottom } });
+  };
+  const sectionRequest = useUi((s) => s.sectionRequest);
+  useEffect(() => {
+    if (sectionRequest) showSection();
+  }, [sectionRequest]);
 
   // Entering playback shows the whole wall (the canvas also gets shorter), until a finger
   // moves the view; leaving it gives back the view used for editing.
@@ -235,6 +264,7 @@ export function EditorCanvas({ project }: { project: Project }) {
     stage.position({ x: v.x, y: v.y });
     stage.scale({ x: v.scale, y: v.scale });
     stage.batchDraw();
+    lineRef.current?.follow(v);
   };
 
   const feed = useCallback(
@@ -369,6 +399,7 @@ export function EditorCanvas({ project }: { project: Project }) {
       return;
     }
     if (hit) return ui.select({ type: hit.type, id: hit.id });
+    if (ui.section !== null) return ui.setSection(null); // back to the whole route
     const tool = ui.tool;
     const layer = tool && (tool.type === 'node' ? 'movement' : layerOfMarker(tool.kind));
     if (!tool || !layer || !insideBox(world, ratio) || !isEditable(b, layer)) return ui.select(null);
@@ -448,60 +479,79 @@ export function EditorCanvas({ project }: { project: Project }) {
     setViewport(zoomAt(current, local(e), factor, limits));
   };
 
+  const line = size && viewport && !drawingsHidden && (
+    <RouteLine
+      ref={lineRef}
+      project={project}
+      viewport={viewport}
+      height={size.height}
+      pal={pal}
+      frame={frame}
+      section={section}
+      onSettle={showSection}
+    />
+  );
+
   return (
-    <div
-      ref={containerRef}
-      data-testid="canvas"
-      data-mode={background.mode}
-      data-pattern={background.blueprint.pattern}
-      data-sides={background.blueprint.sides}
-      data-rock={background.blueprint.rock ?? 'none'}
-      data-ratio={background.aspectRatio.toFixed(4)}
-      data-scale={viewport?.scale.toFixed(4)}
-      data-vx={viewport?.x.toFixed(1)}
-      data-vy={viewport?.y.toFixed(1)}
-      data-nodes={beta.nodes.length}
-      data-markers={beta.markers.length}
-      data-extendable={sides.join(' ')}
-      data-shrinkable={shrinkSides.join(' ')}
-      data-playback={playIndex ?? undefined}
-      data-diary={diary?.step}
-      data-drawings={drawingsHidden ? 'hidden' : 'shown'}
-      data-fullscreen={fullscreen || undefined}
-      className="relative h-full w-full touch-none overflow-hidden select-none"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
-      onWheel={onWheel}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      {size && viewport && (
-        <Stage
-          ref={stageRef}
-          width={size.width}
-          height={size.height}
-          x={viewport.x}
-          y={viewport.y}
-          scaleX={viewport.scale}
-          scaleY={viewport.scale}
-          listening={false}
-        >
-          <BackgroundLayer background={background} seed={project.id} pal={pal} />
-          {!drawingsHidden && (
-            <ItemsLayers
-              beta={beta}
-              aspectRatio={background.aspectRatio}
-              scale={viewport.scale}
-              selection={selection}
-              frame={frame}
-              pal={pal}
-              boost={itemBoost(background.mode)}
-            />
-          )}
-          <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={grips} />
-        </Stage>
-      )}
-    </div>
+    <>
+      <div
+        ref={containerRef}
+        data-testid="canvas"
+        data-mode={background.mode}
+        data-pattern={background.blueprint.pattern}
+        data-sides={background.blueprint.sides}
+        data-rock={background.blueprint.rock ?? 'none'}
+        data-ratio={background.aspectRatio.toFixed(4)}
+        data-scale={viewport?.scale.toFixed(4)}
+        data-vx={viewport?.x.toFixed(1)}
+        data-vy={viewport?.y.toFixed(1)}
+        data-nodes={beta.nodes.length}
+        data-markers={beta.markers.length}
+        data-extendable={sides.join(' ')}
+        data-shrinkable={shrinkSides.join(' ')}
+        data-playback={playIndex ?? undefined}
+        data-section={section ? `${section.from}-${section.to}` : undefined}
+        data-diary={diary?.step}
+        data-drawings={drawingsHidden ? 'hidden' : 'shown'}
+        data-fullscreen={fullscreen || undefined}
+        className="relative h-full w-full touch-none overflow-hidden select-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onWheel={onWheel}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {size && viewport && (
+          <Stage
+            ref={stageRef}
+            width={size.width}
+            height={size.height}
+            x={viewport.x}
+            y={viewport.y}
+            scaleX={viewport.scale}
+            scaleY={viewport.scale}
+            listening={false}
+          >
+            <BackgroundLayer background={background} seed={project.id} pal={pal} />
+            {!drawingsHidden && (
+              <ItemsLayers
+                beta={beta}
+                aspectRatio={background.aspectRatio}
+                scale={viewport.scale}
+                selection={selection}
+                frame={frame}
+                lit={section?.ids}
+                pal={pal}
+                boost={itemBoost(background.mode)}
+              />
+            )}
+            {pointed && !drawingsHidden && <HeightGuide beta={beta} marker={pointed} aspectRatio={background.aspectRatio} scale={viewport.scale} pal={pal} />}
+            <SheetEdgesLayer ref={edgesRef} box={box} scale={viewport.scale} sides={grips} />
+          </Stage>
+        )}
+      </div>
+      {line}
+    </>
   );
 }

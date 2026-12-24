@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DEFAULT_ASPECT_RATIO, DEFAULT_CELL_SIZE } from './defaults';
 import { WORLD_WIDTH, type Viewport } from './geometry';
+import { onLine } from './section';
 import type { NPoint, Project } from './types';
 
 /**
@@ -132,9 +133,13 @@ function cutAt(p: Project, side: Side): number {
   return side === 'left' ? d : 1 - d;
 }
 
-/** Any hold or marker of any beta on the strip that shrinking `side` would take away. */
+/**
+ * Any hold or marker of any beta on the strip that shrinking `side` would take away. Sideways, only
+ * what is drawn on the wall counts: the markers on the route line have just a height.
+ */
 export function stripOccupied(p: Project, side: Side): boolean {
   const cut = cutAt(p, side);
+  const vertical = side === 'top' || side === 'bottom';
   const outside = (q: NPoint) => {
     switch (side) {
       case 'top':
@@ -147,7 +152,7 @@ export function stripOccupied(p: Project, side: Side): boolean {
         return q.x > cut + EPS;
     }
   };
-  return p.betas.some((b) => b.nodes.some((n) => outside(n.pos)) || b.markers.some((m) => outside(m.pos)));
+  return p.betas.some((b) => b.nodes.some((n) => outside(n.pos)) || b.markers.some((m) => (vertical || !onLine(m)) && outside(m.pos)));
 }
 
 /** Takes one strip away from `side` (the reverse of `extendSheet`); unchanged if it cannot. */

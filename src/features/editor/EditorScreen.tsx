@@ -19,6 +19,7 @@ import { LimbIcon } from './toolbar/LimbIcon';
 import { SheetHeader, TurnButton } from '../sheet/Sheet';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
+import { LINE } from './canvas/lineLayout';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
 import { ColorsSheet } from './toolbar/ColorsSheet';
 import { EditorToolbar, hideBar, type SheetName } from './toolbar/EditorToolbar';
@@ -43,6 +44,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const logging = useUi((s) => s.diary !== null);
   const barHidden = useUi((s) => s.barHidden);
   const selected = useUi((s) => s.selection !== null);
+  const inSection = useUi((s) => s.section !== null);
   const tool = useUi((s) => s.tool);
   const requestFit = useUi((s) => s.requestFit);
   const startPlayback = useUi((s) => s.startPlayback);
@@ -52,8 +54,10 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   const setFullscreen = useUi((s) => s.setFullscreen);
   const close = () => setSheet(null);
   const canPlay = !!project && playbackSteps(activeBeta(project)).length > 0;
-  // A selected item always shows its actions, even with the bar folded away.
-  const showBar = !barHidden || selected;
+  // A selected item (or a section) always shows its actions, even with the bar folded away.
+  const showBar = !barHidden || selected || inSection;
+  // The route line has its own column, left of the wall; the eye hides it with the rest of the drawing.
+  const lineShown = state === 'ready' && (!drawingsHidden || playing || logging);
 
   useFullscreen(fullscreen);
 
@@ -149,67 +153,70 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
         </p>
       )}
 
-      <main data-sheet className="relative min-h-0 flex-1">
-        {state === 'missing' && (
-          <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
-        )}
-        {state === 'ready' && project && <EditorCanvas project={project} />}
-        {state === 'ready' && project && fullscreen && (
-          <p
-            key="fullscreen-hint"
-            role="status"
-            className="fade-out pointer-events-none absolute top-[max(env(safe-area-inset-top),0.75rem)] left-1/2 -translate-x-1/2 rounded-full bg-fg/85 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-page shadow-md"
-          >
-            {t.editor.fullscreenHint}
-          </p>
-        )}
-        {/* The same spot as in the diary. */}
-        {state === 'ready' && project && !playing && !fullscreen && (
-          <TurnButton to="diary" onTurn={() => void openJournal(project.id)} data-tour="editor-diary" className="absolute top-1 right-1" />
-        )}
-        {state === 'ready' && project && !playing && !logging && !fullscreen && (
-          <>
-            <div className="absolute top-13 right-2 flex flex-col gap-2" data-tour="editor-view">
-              <IconButton
-                label={t.playback.start}
-                title={t.playback.startHint}
-                disabled={!canPlay}
-                onClick={startPlayback}
-                className="size-12! rounded-full bg-accent text-on-accent! shadow-[0_3px_8px_rgb(47_93_70/0.3)] active:brightness-90 disabled:opacity-40"
-              >
-                <PlayIcon />
-              </IconButton>
-              <IconButton label={t.editor.fit} onClick={requestFit} className="size-12! rounded-full border border-line bg-panel/95 shadow-sm">
-                <FitIcon />
-              </IconButton>
-              <IconButton
-                label={drawingsHidden ? t.editor.showDrawings : t.editor.hideDrawings}
-                aria-pressed={drawingsHidden}
-                onClick={() => setDrawingsHidden(!drawingsHidden)}
-                className={`size-12! rounded-full border shadow-sm ${drawingsHidden ? 'border-accent bg-accent text-on-accent!' : 'border-line bg-panel/95'}`}
-              >
-                {drawingsHidden ? <EyeOffIcon /> : <EyeIcon />}
-              </IconButton>
-              <IconButton
-                label={t.editor.fullscreen}
-                onClick={() => setFullscreen(true)}
-                className="size-12! rounded-full border border-line bg-panel/95 shadow-sm"
-              >
-                <FullscreenIcon />
-              </IconButton>
-            </div>
-            {!showBar && (
-              <button
-                type="button"
-                onClick={() => hideBar(false)}
-                className="mb-safe absolute right-3 bottom-0 flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-4 text-[14px] font-semibold shadow-md"
-              >
-                {tool?.type === 'node' ? <LimbIcon limb={tool.limb} size={18} /> : <PencilIcon className="size-[18px]" />}
-                {t.tools.show}
-              </button>
-            )}
-          </>
-        )}
+      {/* The whole sheet turns to the diary, the route line beside the wall included. */}
+      <main data-sheet className="flex min-h-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1" style={lineShown ? { marginLeft: LINE.width } : undefined}>
+          {state === 'missing' && (
+            <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
+          )}
+          {state === 'ready' && project && <EditorCanvas project={project} />}
+          {state === 'ready' && project && fullscreen && (
+            <p
+              key="fullscreen-hint"
+              role="status"
+              className="fade-out pointer-events-none absolute top-[max(env(safe-area-inset-top),0.75rem)] left-1/2 -translate-x-1/2 rounded-full bg-fg/85 px-4 py-2 text-[14px] font-semibold whitespace-nowrap text-page shadow-md"
+            >
+              {t.editor.fullscreenHint}
+            </p>
+          )}
+          {/* The same spot as in the diary. */}
+          {state === 'ready' && project && !playing && !fullscreen && (
+            <TurnButton to="diary" onTurn={() => void openJournal(project.id)} data-tour="editor-diary" className="absolute top-1 right-1" />
+          )}
+          {state === 'ready' && project && !playing && !logging && !fullscreen && (
+            <>
+              <div className="absolute top-12 right-2 flex flex-col items-center gap-1.5" data-tour="editor-view">
+                <IconButton
+                  label={t.playback.start}
+                  title={t.playback.startHint}
+                  disabled={!canPlay}
+                  onClick={startPlayback}
+                  className="size-12! rounded-full bg-accent text-on-accent! shadow-[0_3px_8px_rgb(47_93_70/0.3)] active:brightness-90 disabled:opacity-40"
+                >
+                  <PlayIcon />
+                </IconButton>
+                <IconButton label={t.editor.fit} onClick={requestFit} className="rounded-full border border-line bg-panel/95 shadow-sm">
+                  <FitIcon />
+                </IconButton>
+                <IconButton
+                  label={drawingsHidden ? t.editor.showDrawings : t.editor.hideDrawings}
+                  aria-pressed={drawingsHidden}
+                  onClick={() => setDrawingsHidden(!drawingsHidden)}
+                  className={`rounded-full border shadow-sm ${drawingsHidden ? 'border-accent bg-accent text-on-accent!' : 'border-line bg-panel/95'}`}
+                >
+                  {drawingsHidden ? <EyeOffIcon /> : <EyeIcon />}
+                </IconButton>
+                <IconButton
+                  label={t.editor.fullscreen}
+                  onClick={() => setFullscreen(true)}
+                  className="rounded-full border border-line bg-panel/95 shadow-sm"
+                >
+                  <FullscreenIcon />
+                </IconButton>
+              </div>
+              {!showBar && (
+                <button
+                  type="button"
+                  onClick={() => hideBar(false)}
+                  className="mb-safe absolute right-3 bottom-0 flex min-h-11 items-center gap-2 rounded-full border border-line bg-panel px-4 text-[14px] font-semibold shadow-md"
+                >
+                  {tool?.type === 'node' ? <LimbIcon limb={tool.limb} size={18} /> : <PencilIcon className="size-[18px]" />}
+                  {t.tools.show}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </main>
 
       {state === 'ready' && project && (
@@ -229,7 +236,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
           <ExportSheet open={sheet === 'export'} onClose={close} project={project} flush={flushPending} />
         </>
       )}
-      <Tour name="editor" ready={state === 'ready' && !!project && !playing && !logging && !fullscreen && !selected && sheet === null} />
+      <Tour name="editor" ready={state === 'ready' && !!project && !playing && !logging && !fullscreen && !selected && !inSection && sheet === null} />
     </div>
   );
 }

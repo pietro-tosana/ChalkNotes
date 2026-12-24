@@ -175,6 +175,11 @@ tests/e2e/      Playwright specs (mobile viewport)
     to `images` (one that cannot be loaded leaves its sample on the blueprint; a device that already
     stored the old Burden of Dreams or Kosterlitz photo keeps it). A device from Beta 2
     (only `samples: true`) gets the ones it does not hold by name. Profile › Help adds them all again.
+20. v17: a fall has several reasons, `Attempt.reasons` (the listed ones, `FALL_REASONS`) plus
+    `Attempt.ownReasons` (the climber's own words, at most `OWN_REASON_MAX` characters); it replaced the
+    single `reason`. The own reasons offered next time are derived from the attempts of every project
+    (`ownReasonsOf`, most used first, capitals ignored), never stored as a list, so a typo goes away with
+    its last use. 'other' is a reason left unnamed: writing one takes its place (`addOwnReason`).
 
 ## UX rules (crag ergonomics)
 
@@ -257,10 +262,23 @@ tests/e2e/      Playwright specs (mobile viewport)
   removes them): the canvas reads them from `canvasPalette(…, project.limbColors)`, CSS reads
   `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
   share a colour.
-- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
-  down to 75%; a badge is bigger than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
+- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and clips less (`markerFactor`,
+  down to 75%; a badge is smaller than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
   blueprint sheet holds and markers are drawn 20% bigger (`itemBoost`, editor and PNG export alike).
-- Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
+- Only the clips are markers on the wall (a small badge on a stem, `ItemsLayers`): every other marker
+  is on the **route line** (`onLine` in `src/model/section.ts`), a column `LINE.width` px wide left of
+  the wall (`RouteLine.tsx`; `LineDrawing.tsx` draws it, also in the shared image and the diary
+  picture, not in the library previews). It stays put at any zoom and follows the wall up and down:
+  each badge is at its marker's height, moved only not to cover its neighbours (`lineLayout.ts`), with
+  a tick at the true height; dots are the hand moves, and every clip is a white cross with a dark
+  edge. `pos` is stored as always (no schema change); on the line only `y` counts. The selected one
+  shows a dashed line at its height and a ring on the holds of its move (`HeightGuide`). The eye hides the line too.
+- Sliding a finger along the route line shows one **section** at a time (`uiStore.section`,
+  `sectionAt`: three hand moves and the feet between them, `SECTION_HANDS`): the rest of the drawing
+  fades and the bottom bar shows its moves and notes, with ‹ › and ✕ in the thumb zone (a traverse,
+  where heights are alike, is gone through with those). A tap on an empty spot of the wall, arming a tool or
+  selecting an item goes back to the whole route. In playback the line goes to that move instead.
+- Markers are drawn as symbols, never words: a round badge with the
   marker's glyph (`src/ui/markerGlyphs.tsx`: a quickdraw for a clip, pause bars, wind,
   two bolts chained to a ring for the anchor (chain), an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
   yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow; rest is
@@ -324,15 +342,22 @@ tests/e2e/      Playwright specs (mobile viewport)
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
   can be edited, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
+- The route line has its own gestures (`RouteLine.tsx`), apart from the wall's: a tap selects a marker
+  (or places the armed one at that height), a slide goes through the sections, the selected marker is
+  dragged up and down. While a wall gesture runs it follows through `RouteLineHandle.follow`.
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
+  The reasons of a fall (`editor/diary/ReasonPicker.tsx`, shared with the diary page) are toggles all
+  in sight, not a drop-down: one tap each, several at once. "Other" opens the field for a new one.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
   and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
   use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
   the duration is measured, the recording is saved (not lost) when the page is hidden, and the
   sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
   earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
-  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
+  day (`moveAttempt`). Tapping the heading of a day changes the date of the whole day (`DaySheet`, `moveDay`:
+  only on its button, and a day that already has a page is joined, after saying so); tapping an attempt
+  opens its details in place: date, fell or sent, move (`fallAtMove`), reasons, note. Dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
 ## Persistence

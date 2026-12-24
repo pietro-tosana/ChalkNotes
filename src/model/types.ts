@@ -8,7 +8,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 16 as const;
+export const SCHEMA_VERSION = 17 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -325,6 +325,7 @@ export interface VoiceNote {
 
 export type AttemptResult = 'fall' | 'send';
 
+/** 'other' is a reason the climber did not name; one they wrote is in `ownReasons`. */
 export type FallReason = 'foot-slip' | 'missed-hold' | 'pump' | 'sequence' | 'head' | 'other';
 
 export interface Attempt {
@@ -340,7 +341,10 @@ export interface Attempt {
   fellAtNodeId?: ID;
   /** Move number when the attempt was logged: used only if that node is deleted. */
   fellAtMove?: number;
-  reason?: FallReason;
+  /** v17. Why the climber fell: a fall can have several causes (was one `reason`). */
+  reasons?: FallReason[];
+  /** v17. Causes in the climber's own words, next to the listed ones. */
+  ownReasons?: string[];
   note?: string;
 }
 

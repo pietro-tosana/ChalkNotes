@@ -54,6 +54,7 @@ export function tourSteps(name: TourName, ctx: TourContext = {}): TourStep[] {
         { target: 'editor-limbs', ...s.editor.limbs },
         s.editor.edit,
         { target: 'editor-markers', ...s.editor.markers },
+        { target: 'editor-line', ...s.editor.line },
         { target: 'editor-tools', ...s.editor.tools },
         { target: 'editor-view', ...s.editor.play },
         { target: 'editor-diary', ...s.editor.diary },

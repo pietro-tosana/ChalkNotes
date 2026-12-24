@@ -16,12 +16,14 @@ function isViewport(v: unknown): v is Viewport {
 /** UI state worth keeping between visits, never part of the document or the export. */
 export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
   return {
+    /** A view saved before the wall made room for the route line (no `line` mark) is off centre: ignored. */
     async getViewport(projectId: ID): Promise<Viewport | undefined> {
       const value = (await db.uiState.get(viewportKey(projectId)))?.value;
-      return isViewport(value) ? value : undefined;
+      if (!isViewport(value) || !(value as { line?: boolean }).line) return undefined;
+      return { x: value.x, y: value.y, scale: value.scale };
     },
     async setViewport(projectId: ID, viewport: Viewport): Promise<void> {
-      await db.uiState.put({ key: viewportKey(projectId), value: viewport });
+      await db.uiState.put({ key: viewportKey(projectId), value: { ...viewport, line: true } });
     },
     /** Editor bottom bar folded away (a preference for every project). */
     async getBarHidden(): Promise<boolean> {

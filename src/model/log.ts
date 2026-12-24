@@ -33,12 +33,64 @@ export function sessionOfDay(p: Project, day: string): Session | undefined {
   return p.sessions.find((s) => s.day === day);
 }
 
-export interface AttemptInput {
+/** Why a fall happened: listed reasons and the climber's own, in any combination. */
+export type FallCauses = Pick<Attempt, 'reasons' | 'ownReasons'>;
+
+/** Longest reason in the climber's own words: it has to fit a button. */
+export const OWN_REASON_MAX = 40;
+
+const reasonKey = (text: string) => text.toLocaleLowerCase();
+
+/** Same reason, whatever the capitals ("Cold hands" = "cold hands"). */
+export const sameReason = (a: string, b: string) => reasonKey(a) === reasonKey(b);
+
+const cleanReason = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, OWN_REASON_MAX).trim();
+
+export function toggleReason(c: FallCauses, reason: FallReason): FallCauses {
+  const had = c.reasons ?? [];
+  return { ...c, reasons: had.includes(reason) ? had.filter((r) => r !== reason) : [...had, reason] };
+}
+
+export function toggleOwnReason(c: FallCauses, text: string): FallCauses {
+  const had = c.ownReasons ?? [];
+  const rest = had.filter((r) => !sameReason(r, text));
+  return { ...c, ownReasons: rest.length < had.length ? rest : [...had, text] };
+}
+
+/** Names the unnamed 'other': the climber's own words take its place. Blank text changes nothing. */
+export function addOwnReason(c: FallCauses, text: string): FallCauses {
+  const own = cleanReason(text);
+  if (!own) return c;
+  const had = c.ownReasons ?? [];
+  return {
+    reasons: c.reasons?.filter((r) => r !== 'other'),
+    ownReasons: had.some((r) => sameReason(r, own)) ? had : [...had, own],
+  };
+}
+
+/**
+ * The climber's own reasons found in these projects, most used first. They are derived from the
+ * attempts, never stored as a list: one that no attempt uses any more (a typo) is gone.
+ */
+export function ownReasonsOf(all: readonly Project[]): string[] {
+  const found = new Map<string, { text: string; count: number }>();
+  for (const p of all) {
+    for (const s of p.sessions) {
+      for (const text of s.attempts.flatMap((a) => a.ownReasons ?? [])) {
+        const known = found.get(reasonKey(text));
+        if (known) known.count++;
+        else found.set(reasonKey(text), { text, count: 1 });
+      }
+    }
+  }
+  return [...found.values()].sort((a, b) => b.count - a.count).map((r) => r.text);
+}
+
+export interface AttemptInput extends FallCauses {
   result: AttemptResult;
   betaId: ID;
   fellAtNodeId?: ID;
   fellAtMove?: number;
-  reason?: FallReason;
   note?: string;
 }
 
@@ -54,7 +106,10 @@ function makeAttempt(input: AttemptInput, id: ID, at: string): Attempt {
   if (input.result === 'fall') {
     if (input.fellAtNodeId) a.fellAtNodeId = input.fellAtNodeId;
     if (input.fellAtMove) a.fellAtMove = input.fellAtMove;
-    if (input.reason) a.reason = input.reason;
+    // In the order of the list, whatever the order of the taps.
+    const reasons = FALL_REASONS.filter((r) => input.reasons?.includes(r));
+    if (reasons.length > 0) a.reasons = reasons;
+    if (input.ownReasons?.length) a.ownReasons = input.ownReasons;
   }
   const note = cleanNote(input.note);
   if (note) a.note = note;
@@ -79,10 +134,13 @@ export function addAttempt(p: Project, input: AttemptInput, now = new Date(), id
   return { ...p, sessions };
 }
 
-export type AttemptPatch = Partial<Pick<AttemptInput, 'result' | 'fellAtNodeId' | 'fellAtMove' | 'reason' | 'note'>>;
+export type AttemptPatch = Partial<Pick<AttemptInput, 'result' | 'fellAtNodeId' | 'fellAtMove' | 'reasons' | 'ownReasons' | 'note'>>;
 
-/** Changes an attempt. Setting `fellAtNodeId` / `reason` to undefined clears it. */
-export function updateAttempt(p: Project, id: ID, patch: AttemptPatch): Project {
+/**
+ * Changes an attempt. Setting `fellAtNodeId` / `reasons` to undefined clears it. A function gets the
+ * attempt as it is now: two quick taps on two reasons both count.
+ */
+export function updateAttempt(p: Project, id: ID, patch: AttemptPatch | ((a: Attempt) => AttemptPatch)): Project {
   let changed = false;
   const sessions = p.sessions.map((s) => {
     if (!s.attempts.some((a) => a.id === id)) return s;
@@ -96,9 +154,10 @@ export function updateAttempt(p: Project, id: ID, patch: AttemptPatch): Project 
           betaId: a.betaId,
           fellAtNodeId: a.fellAtNodeId,
           fellAtMove: a.fellAtMove,
-          reason: a.reason,
+          reasons: a.reasons,
+          ownReasons: a.ownReasons,
           note: a.note,
-          ...patch,
+          ...(typeof patch === 'function' ? patch(a) : patch),
         };
         return makeAttempt(merged, a.id, a.at);
       }),
@@ -133,6 +192,38 @@ export function moveAttempt(p: Project, id: ID, day: string, newSessionId: ID = 
   return { ...p, sessions };
 }
 
+/**
+ * Moves a whole day (note, voice notes and attempts) to another date. If that day already has a
+ * page the two become one: attempts and voice notes in time order, the notes one after the other.
+ */
+export function moveDay(p: Project, from: string, to: string): Project {
+  const source = sessionOfDay(p, from);
+  if (!source || from === to || !DAY_RE.test(to)) return p;
+  const at = (iso: string) => atDay(to, new Date(iso)).toISOString();
+  const moved: Session = {
+    ...source,
+    day: to,
+    startedAt: at(source.startedAt),
+    attempts: source.attempts.map((a) => ({ ...a, at: at(a.at) })),
+  };
+  const target = sessionOfDay(p, to);
+  const rest = p.sessions.filter((s) => s !== source && s !== target);
+  return { ...p, sessions: [...rest, target ? mergeDays(target, moved) : moved].sort((a, b) => a.day.localeCompare(b.day)) };
+}
+
+function mergeDays(a: Session, b: Session): Session {
+  const note = [a.note, b.note].filter(Boolean).join('\n\n');
+  const voiceNotes = [...(a.voiceNotes ?? []), ...(b.voiceNotes ?? [])].sort((x, y) => x.createdAt.localeCompare(y.createdAt));
+  return {
+    id: a.id,
+    day: a.day,
+    startedAt: a.startedAt < b.startedAt ? a.startedAt : b.startedAt,
+    ...(note ? { note } : {}),
+    ...(voiceNotes.length > 0 ? { voiceNotes } : {}),
+    attempts: [...a.attempts, ...b.attempts].sort((x, y) => x.at.localeCompare(y.at)),
+  };
+}
+
 /** A diary page can be long; attempt and hold notes stay short (NOTE_MAX). */
 export const DAY_NOTE_MAX = 2000;
 
@@ -142,9 +233,10 @@ export const DAY_NOTE_MAX = 2000;
  * attempts removes that day.
  */
 export function setDayNote(p: Project, day: string, note: string, now = new Date(), id: ID = newId()): Project {
-  const text = note.slice(0, DAY_NOTE_MAX);
-  const clean = text.trim() ? text : undefined;
   const existing = sessionOfDay(p, day);
+  // Two days made one can hold a longer note: editing it must not cut it.
+  const text = note.slice(0, Math.max(DAY_NOTE_MAX, existing?.note?.length ?? 0));
+  const clean = text.trim() ? text : undefined;
   if (!existing) {
     if (!clean) return p;
     const session: Session = { id, day, startedAt: now.toISOString(), note: clean, attempts: [] };
@@ -223,6 +315,13 @@ export function attemptMove(beta: Beta | undefined, a: Attempt): number | undefi
   return node?.move ?? a.fellAtMove;
 }
 
+/** The patch that puts a fall on a move: on the hold of that move if there is one (a hand first). 0 = unknown. */
+export function fallAtMove(beta: Beta | undefined, move: number): AttemptPatch {
+  const there = beta?.nodes.filter((n) => n.move === move) ?? [];
+  const node = there.find((n) => n.limb === 'LH' || n.limb === 'RH') ?? there[0];
+  return { fellAtNodeId: node?.id, fellAtMove: move || undefined };
+}
+
 /** Total attempts on the project, across sessions. */
 export function attemptCount(p: Project): number {
   return p.sessions.reduce((n, s) => n + s.attempts.length, 0);
@@ -238,8 +337,8 @@ export interface LogStats {
   highPoint?: number;
   /** Move with the most falls (the higher one on a tie) and how many. */
   crux?: { move: number; falls: number };
-  /** Fall reasons, most frequent first. */
-  reasons: { reason: FallReason; count: number }[];
+  /** Fall reasons, most frequent first. A fall with two reasons counts for both. */
+  reasons: ({ reason: FallReason; count: number } | { own: string; count: number })[];
 }
 
 /** Numbers for the history sheet. Derived on the fly, never stored. */
@@ -247,6 +346,7 @@ export function logStats(p: Project): LogStats {
   const betas = new Map(p.betas.map((b) => [b.id, b]));
   const fallsAt = new Map<number, number>();
   const reasons = new Map<FallReason, number>();
+  const own = new Map<string, { own: string; count: number }>();
   const stats: LogStats = { attempts: 0, sessions: p.sessions.length, sends: 0, reasons: [] };
   for (const s of p.sessions) {
     for (const a of s.attempts) {
@@ -256,7 +356,12 @@ export function logStats(p: Project): LogStats {
         if (!stats.firstSendDay || s.day < stats.firstSendDay) stats.firstSendDay = s.day;
         continue;
       }
-      if (a.reason) reasons.set(a.reason, (reasons.get(a.reason) ?? 0) + 1);
+      for (const r of a.reasons ?? []) reasons.set(r, (reasons.get(r) ?? 0) + 1);
+      for (const r of a.ownReasons ?? []) {
+        const known = own.get(reasonKey(r));
+        if (known) known.count++;
+        else own.set(reasonKey(r), { own: r, count: 1 });
+      }
       const move = attemptMove(betas.get(a.betaId), a);
       if (!move) continue;
       fallsAt.set(move, (fallsAt.get(move) ?? 0) + 1);
@@ -268,8 +373,9 @@ export function logStats(p: Project): LogStats {
       stats.crux = { move, falls };
     }
   }
-  stats.reasons = FALL_REASONS.filter((r) => reasons.has(r))
-    .map((reason) => ({ reason, count: reasons.get(reason)! }))
-    .sort((a, b) => b.count - a.count);
+  stats.reasons = [
+    ...FALL_REASONS.filter((r) => reasons.has(r)).map((reason) => ({ reason, count: reasons.get(reason)! })),
+    ...own.values(),
+  ].sort((a, b) => b.count - a.count);
   return stats;
 }
