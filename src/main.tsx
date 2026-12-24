@@ -1,15 +1,16 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { seedSamplesOnce } from './db/samples';
 import { requestPersistentStorage } from './db/storage';
 import { syncDocumentLang } from './i18n';
-import { applyPrefs } from './store/prefs';
+import { applyPrefs, watchSystemTheme } from './store/prefs';
 import './index.css';
 
 syncDocumentLang();
 applyPrefs();
+watchSystemTheme();
 void requestPersistentStorage();
 
 function render() {

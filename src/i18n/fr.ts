@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -97,7 +97,9 @@ export const fr: Strings = {
     sketch: 'Carte simplifiée : la vraie carte a besoin du réseau la première fois.',
   },
   settings: {
-    darkMode: 'Mode sombre',
+    theme: 'Thème',
+    themeHint: 'Automatique suit le mode clair ou sombre du téléphone.',
+    themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },
     arrows: 'Flèches entre les mouvements',
     arrowsHint: 'Un trait de chaque prise à la suivante de la même main ou du même pied.',
     leftColor: 'Main et pied gauches',
@@ -116,8 +118,12 @@ export const fr: Strings = {
     namePlaceholder: 'ex. Camille',
     nameHint: 'Reste uniquement sur cet appareil.',
     photoAdd: 'Ajouter une photo de profil',
-    photoChange: 'Changer la photo de profil',
+    photo: 'Photo de profil',
+    photoView: 'Voir la photo de profil',
+    photoChange: 'Changer la photo',
+    photoChangeShort: 'Changer',
     photoRemove: 'Retirer la photo',
+    photoRemoveShort: 'Retirer',
     photoError: 'Impossible d’ouvrir cette photo. Essaies-en une autre.',
     settings: 'Réglages',
     language: 'Langue',
@@ -304,6 +310,14 @@ export const fr: Strings = {
     markers: 'Repères',
     layers: 'Calques',
   },
+  section: {
+    line: 'Ligne de la voie : glisse pour revoir la séquence',
+    none: 'Toute la voie',
+    moves: (from: number, to: number) => (from === to ? `Mouvements ${from}` : `Mouvements ${from}–${to}`),
+    prev: 'Section du dessous',
+    next: 'Section du dessus',
+    close: 'Afficher toute la voie',
+  },
   item: {
     edit: 'Modifier',
     delete: 'Supprimer',
@@ -439,13 +453,16 @@ export const fr: Strings = {
     cancel: 'Annuler',
     fallTitle: (move?: number) => (move ? `Chute au mouvement ${move}` : 'Chute'),
     move: 'Mouvement',
-    reason: 'Pourquoi ?',
+    reason: 'Pourquoi ? Une ou plusieurs causes',
+    ownReason: 'Écris ta raison',
+    ownReasonPlaceholder: 'ex. doigts gelés',
+    addReason: 'Ajouter',
     reasons: {
       'foot-slip': 'Pied qui zippe',
       'missed-hold': 'Prise ratée',
       pump: 'Bouteilles',
       sequence: 'Mauvaise méthode',
-      head: 'Mental',
+      head: 'Blocage mental',
       other: 'Autre',
     } satisfies Record<FallReason, string>,
     note: 'Note',
@@ -495,6 +512,11 @@ export const fr: Strings = {
   },
   journal: {
     attemptDay: 'Date',
+    result: 'Chute ou réussite',
+    changeDate: 'Changer la date',
+    dayHint: 'Toute la journée est déplacée : note, notes vocales et essais. Pour un seul essai, touche-le et change sa date.',
+    dayMerge: (day: string) => `${day} a déjà une page : les deux n’en feront qu’une.`,
+    moveDay: 'Déplacer la journée',
     title: 'Carnet',
     back: 'Retour',
     wall: 'Paroi',
@@ -570,13 +592,14 @@ export const fr: Strings = {
     profile: {
       card: { title: 'Toi', text: 'Ton nom et ta photo restent sur cet appareil.' },
       feedback: { title: 'Écris-moi', text: 'C’est une bêta : envoie un problème ou une idée d’ici.' },
-      settings: { title: 'Réglages', text: 'Mode sombre, langue, flèches entre les mouvements et couleurs des mains et des pieds.' },
+      settings: { title: 'Réglages', text: 'Thème clair ou sombre, langue, flèches entre les mouvements et couleurs des mains et des pieds.' },
       help: { title: 'Aide', text: 'Revois ces tutoriels ou ajoute à nouveau les projets d’exemple.' },
     },
     editor: {
       limbs: { title: 'Mains et pieds', text: 'Choisis une main ou un pied, puis touche le mur : chaque prise est le mouvement suivant.' },
       edit: { title: 'Modifier une prise', text: 'Touche une prise pour la sélectionner, puis Modifier : type (réglette, plat, coincements…), mouvement et note. Sélectionnée, fais-la glisser pour la déplacer.' },
-      markers: { title: 'Repères', text: 'Dégaines, repos, relais, chutes, crux et notes : choisis-en un, puis touche le mur.' },
+      markers: { title: 'Repères', text: 'Les dégaines vont sur le mur. Repos, relais, chutes, crux et notes vont sur la ligne à côté, à la hauteur touchée.' },
+      line: { title: 'La ligne de la voie', text: 'La voie en un coup d’œil, avec une croix blanche par dégaine. Glisse le doigt dessus pour voir quelques prises à la fois.' },
       tools: { title: 'Outils', text: 'Calques, fond (photo ou feuille, le rocher), les couleurs de la voie, et replier la barre.' },
       play: { title: 'Répétition mentale', text: 'Rejoue la méthode mouvement par mouvement. Dessous : cadrer le mur, masquer le dessin, plein écran.' },
       diary: { title: 'Carnet', text: 'Note tes essais et où tu es tombé, avec notes et notes vocales pour chaque jour.' },
@@ -585,7 +608,7 @@ export const fr: Strings = {
     journal: {
       overview: { title: 'La voie en bref', text: 'Point haut, essais, journées et le mouvement où tu tombes le plus.' },
       log: { title: 'Noter un essai', text: 'Ouvre le mur : touche Chute, Top ! ou Enchaîné !, puis la prise d’où tu es tombé.' },
-      pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais, que tu peux déplacer à un autre jour.' },
+      pages: { title: 'Tes journées', text: 'Une page par jour : note, notes vocales et essais. Touche le jour pour changer la date, ou un essai pour le corriger.' },
     },
   },
   news: {

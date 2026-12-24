@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState, type ReactNode } from 'react';
 import { projects } from '../../db/projects';
 import { t } from '../../i18n';
@@ -184,7 +184,7 @@ function ExportSection({
 
 /** Nodes at full size (600 CSS px wide) rendered 3× for a sharp image. */
 // The shared image is a light sheet whatever the app's theme: it reads well anywhere and prints.
-const PNG_OPTIONS = { layoutWidth: 600, outputWidth: 1800, caption: true, theme: 'light' } as const;
+const PNG_OPTIONS = { layoutWidth: 600, outputWidth: 1800, line: true, caption: true, theme: 'light' } as const;
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

@@ -1,6 +1,7 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { getLayer } from '../../../model/edit';
 import { toWorld, type Point } from '../../../model/geometry';
+import { onLine } from '../../../model/section';
 import type { BackgroundMode, Beta, ID, LayerKind } from '../../../model/types';
 
 /** On-screen sizes in px; the canvas divides them by the zoom so they stay constant. */
@@ -20,10 +21,10 @@ export const SIZE = {
   ring: 23,
   /** Hit area diameter ≥ 44 px (CLAUDE.md): 48 to be generous with cold fingers. */
   hit: 48,
-  /** Markers are pins: their badge's center sits this far above the pinned point. */
-  markerLift: 29,
-  /** Radius of a marker badge: bigger than a hand, so the tactics read before the holds. */
-  markerR: 18,
+  /** Clips are pins: their badge's center sits this far above the pinned point. */
+  markerLift: 20,
+  /** Radius of a clip's badge: smaller than a hand, the sequence reads first. */
+  markerR: 12.5,
 } as const;
 
 /**
@@ -40,7 +41,7 @@ export function nodeFactor(scale: number): number {
   return Math.min(1, Math.max(MIN_NODE_FACTOR, (NODE_WORLD_R * scale) / SIZE.handR));
 }
 
-/** Markers shrink less than holds, so a pin stays easy to spot on a zoomed-out wall. */
+/** Clips shrink less than holds, so a pin stays easy to spot on a zoomed-out wall. */
 export const MIN_MARKER_FACTOR = 0.75;
 
 export function markerFactor(scale: number): number {
@@ -49,7 +50,7 @@ export function markerFactor(scale: number): number {
 
 /**
  * On the blueprint sheet (thin grid, no photo detail to keep visible) holds and markers are drawn
- * this much bigger. Hit areas stay the same; the marker's badge moves up with its size.
+ * this much bigger. Hit areas stay the same; the clip's badge moves up with its size.
  */
 export const BLUEPRINT_BOOST = 1.2;
 export const itemBoost = (mode: BackgroundMode): number => (mode === 'blueprint' ? BLUEPRINT_BOOST : 1);
@@ -61,7 +62,8 @@ export interface Hit {
 }
 
 /**
- * Nearest node or marker under a world point, within the hit radius on screen.
+ * Nearest hold or clip under a world point, within the hit radius on screen (the other markers
+ * are on the route line, `lineHit`).
  * Hidden layers are skipped. Pure, so it is unit-tested instead of relying on Konva hit canvases.
  */
 export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number, boost = 1): Hit | null {
@@ -79,7 +81,7 @@ export function hitTest(beta: Beta, aspectRatio: number, p: Point, scale: number
     for (const n of beta.nodes) consider({ type: 'node', id: n.id, layer: 'movement' }, toWorld(n.pos, aspectRatio));
   }
   for (const m of beta.markers) {
-    if (!getLayer(beta, m.layer).visible) continue;
+    if (onLine(m) || !getLayer(beta, m.layer).visible) continue;
     const c = toWorld(m.pos, aspectRatio);
     consider({ type: 'marker', id: m.id, layer: m.layer }, { x: c.x, y: c.y - (SIZE.markerLift * markerFactor(scale) * boost) / scale });
   }
@@ -108,7 +110,7 @@ export function selectedHit(
     return Math.hypot(c.x - p.x, c.y - p.y) <= radius ? { type: 'node', id: n.id, layer: 'movement' } : null;
   }
   const m = beta.markers.find((x) => x.id === selection.id);
-  if (!m || !getLayer(beta, m.layer).visible) return null;
+  if (!m || onLine(m) || !getLayer(beta, m.layer).visible) return null;
   const c = toWorld(m.pos, aspectRatio);
   return Math.hypot(c.x - p.x, c.y - (p.y + (SIZE.markerLift * markerFactor(scale) * boost) / scale)) <= radius ? { type: 'marker', id: m.id, layer: m.layer } : null;
 }

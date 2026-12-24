@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { dateLocale, t } from '../../i18n';
 import type { Project } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';

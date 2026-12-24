@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useImperativeHandle, useState, type Ref } from 'react';
 import { Group, Layer, Rect, Text } from 'react-konva';
 import type { Side } from '../../../model/extend';

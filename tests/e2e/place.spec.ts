@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test';
 import { buildCatalog } from '../../src/catalog/static';
 import type { CatalogPlace } from '../../src/catalog/types';

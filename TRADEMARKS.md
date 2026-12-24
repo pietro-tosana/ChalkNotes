@@ -1,8 +1,8 @@
 # The ChalkNotes name and icon
 
-The code of ChalkNotes is open source under the [Mozilla Public License 2.0](./LICENSE). The
-license covers the code only: it gives no right to the name "ChalkNotes" or to its icon
-(section 2.3 of the license). They stay with the project's author, so that climbers always know
+The code of ChalkNotes is open source under the [GNU Affero General Public License 3.0](./LICENSE).
+The license covers the code only: it gives no right to the name "ChalkNotes" or to its icon
+(the project declines trademark rights, as section 7(e) of the license allows). They stay with the project's author, so that climbers always know
 which app is the official one.
 
 ## What you can do without asking

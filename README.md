@@ -26,7 +26,8 @@ switch on and off.
 - **Holds for each limb:** left and right, hands and feet, with the type of hold (crimp, sloper,
   pinch, pocket, jams, heel and toe hooks…), matched holds and foot swaps, and a numbered
   sequence drawn automatically. A hold added lower down takes the move of its height.
-- **Markers on the wall:** clip, rest, breathe, crux, fall, chain, note.
+- **Markers:** clips on the wall; rest, breathe, crux, fall, chain and note on a line beside it that
+  sums up the route. Slide a finger along the line to see a few holds of the sequence at a time.
 - **Playback:** the sequence lights up move by move, to rehearse it in your head.
 - **Diary:** attempts per day, falls linked to the hold where they happened, high point, day notes
   and voice notes.
@@ -51,7 +52,7 @@ switch on and off.
 | --- | --- | --- | --- |
 | 1. Personal notebook | 2026 | Photo and blueprint canvas, holds per limb, layers, local storage, export | ✅ Done |
 | 2. Practice and diary | 2026 | Playback, attempts and falls, voice notes, rock backgrounds, crag search, examples and tours | ✅ Done (Beta 1–3) |
-| 3. Open up the project | Winter 2026–27 | Open source license (MPL-2.0) ✅, contributing guide ✅, a real map of your crags and a pin on the map for any crag ✅ (Beta 4); donation page on Open Collective, registered name, public launch | ⏳ In progress |
+| 3. Open up the project | Winter 2026–27 | Open source license (AGPL-3.0, with a commercial license) ✅, contributing guide ✅, a real map of your crags and a pin on the map for any crag ✅ (Beta 4); donation page on Open Collective, registered name, public launch | ⏳ In progress |
 | 4. Share without a server | Early 2027 | A link that carries the beta itself; our own crag catalog in static files rebuilt yearly from OpenStreetMap (✅ already in) and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
 | 5. Anonymous community and map | Spring 2027 | Publish a beta on its route with an app username, no email; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation. First yearly funding campaign; iPhone app if the campaign covers the store fee | 🔜 Planned |
 
@@ -77,8 +78,10 @@ switch on and off.
   the phone's position, or a pin dropped on the map; a pin next to a known crag is offered as
   that crag, to avoid duplicates. A published beta lands on that place.
 - **What a public beta holds:** username, place, route name, grade, style, the drawing and an
-  optional photo without its EXIF data. Diary, attempts and voice notes stay private. Public
-  betas are shared under CC BY-SA 4.0.
+  optional photo without its EXIF data. Diary, attempts and voice notes stay private. A public
+  beta stays yours: you can export it or delete it at any time, and by publishing you let
+  ChalkNotes show it and offer it to partner apps. Others can copy it into their own notebook
+  for personal use.
 - **The map** is the one already in Explore (MapLibre, free OpenFreeMap tiles): it shows only
   crags, never people or live positions. Next to your own pins and the catalog's crags, a third
   layer will show the crags where others published a beta.
@@ -126,12 +129,19 @@ Stack: React, TypeScript, Vite, Tailwind, Konva for the canvas, Zustand, Dexie (
 - Map: [OpenFreeMap](https://openfreemap.org) tiles from OpenStreetMap data, relief from the
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset, drawn with
   [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause).
-- Font: Source Serif 4 (SIL Open Font License).
+- Font: Averia Serif Libre (SIL Open Font License).
 
 ## License
 
-The code is under the [Mozilla Public License 2.0](./LICENSE): use it, study it, change it and
-share it; if you distribute a changed version, the files you changed stay open under MPL-2.0.
-The name and the icon are not part of the license ([`TRADEMARKS.md`](./TRADEMARKS.md)): a changed
-version published elsewhere needs another name. Fonts have their own terms
-([`ASSETS.md`](./ASSETS.md)).
+ChalkNotes has two licenses:
+
+- **[GNU AGPL-3.0](./LICENSE)** for everyone: use it, study it, change it and share it. If you
+  distribute a changed version, or let people use it over a network, its whole source must be
+  open under the same license.
+- **A commercial license** for a company that wants to build ChalkNotes, or parts of it, into a
+  closed product. Ask the author by opening an issue.
+
+The name and the icon are not part of either license ([`TRADEMARKS.md`](./TRADEMARKS.md)): a
+changed version published elsewhere needs another name. Fonts and map data have their own terms
+([`ASSETS.md`](./ASSETS.md)). Contributions come with the terms in
+[`CONTRIBUTING.md`](./CONTRIBUTING.md), so both licenses can cover them.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { create } from 'zustand';
 import type { MarkerKind } from '../model/edit';
 import type { Viewport } from '../model/geometry';
@@ -33,6 +33,13 @@ interface UiState {
   selection: Selection | null;
   playback: Playback | null;
   diary: Diary | null;
+  /**
+   * The section of the sequence on show, picked by sliding along the route line (`sectionAt`):
+   * its holds stand out and the others fade. Null = the whole route.
+   */
+  section: number | null;
+  /** Bumped by the ‹ › of the section row, to ask the canvas to bring the section into view. */
+  sectionRequest: number;
   /** Kept when playback stops, for the next one. */
   speed: PlaybackSpeed;
   /** The row of secondary tools (markers, layers, background) above the limbs. */
@@ -66,6 +73,10 @@ interface UiState {
   stopPlayback: () => void;
   setPlayback: (p: Playback) => void;
   setSpeed: (s: PlaybackSpeed) => void;
+  /** Shows a section (drops the armed tool and the selection), or the whole route with null. */
+  setSection: (index: number | null) => void;
+  /** Shows a section and moves the wall to it if needed. */
+  goToSection: (index: number) => void;
   /** Enters the attempt log (leaves playback, clears tool and selection), or leaves it with null. */
   setDiary: (d: Diary | null) => void;
   reset: () => void;
@@ -82,15 +93,17 @@ export const useUi = create<UiState>()((set) => ({
   selection: null,
   playback: null,
   diary: null,
+  section: null,
+  sectionRequest: 0,
   speed: 'normal',
   toolsOpen: false,
   barHidden: false,
   drawingsHidden: false,
   fullscreen: false,
   diaryDay: null,
-  setFullscreen: (fullscreen) => set(fullscreen ? { fullscreen, tool: null, selection: null } : { fullscreen }),
+  setFullscreen: (fullscreen) => set(fullscreen ? { fullscreen, tool: null, selection: null, section: null } : { fullscreen }),
   // Hiding the drawing drops the armed tool and the selection (nothing to place or drag unseen).
-  setDrawingsHidden: (drawingsHidden) => set(drawingsHidden ? { drawingsHidden, tool: null, selection: null } : { drawingsHidden }),
+  setDrawingsHidden: (drawingsHidden) => set(drawingsHidden ? { drawingsHidden, tool: null, selection: null, section: null } : { drawingsHidden }),
   setDiaryDay: (diaryDay) => set({ diaryDay }),
   setToolsOpen: (toolsOpen) => set({ toolsOpen }),
   setBarHidden: (barHidden) => set({ barHidden }),
@@ -98,17 +111,19 @@ export const useUi = create<UiState>()((set) => ({
   requestFit: () => set((s) => ({ fitRequest: s.fitRequest + 1 })),
   setSaveError: (saveError) => set({ saveError }),
   // Arming a tool brings the drawing back: what is placed must be seen.
-  setTool: (tool) => set(tool ? { tool, drawingsHidden: false } : { tool }),
-  select: (selection) => set({ selection }),
+  setTool: (tool) => set(tool ? { tool, drawingsHidden: false, section: null } : { tool }),
+  select: (selection) => set(selection ? { selection, section: null } : { selection }),
   startPlayback: () =>
-    set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null }),
+    set({ playback: { index: 0, playing: true }, diary: null, tool: null, selection: null, section: null }),
   stopPlayback: () => set({ playback: null }),
   setPlayback: (playback) => set({ playback }),
   setSpeed: (speed) => set({ speed }),
+  goToSection: (section) => set((s) => ({ section, tool: null, selection: null, sectionRequest: s.sectionRequest + 1 })),
+  setSection: (section) => set(section === null ? { section } : { section, tool: null, selection: null }),
   setDiary: (diary) =>
     set((s) =>
       diary && !s.diary
-        ? { diary, playback: null, tool: null, selection: null }
+        ? { diary, playback: null, tool: null, selection: null, section: null }
         : {
             diary,
             selection: diary?.step === 'details' && diary.nodeId ? { type: 'node', id: diary.nodeId } : null,
@@ -123,6 +138,8 @@ export const useUi = create<UiState>()((set) => ({
       selection: null,
       playback: null,
       diary: null,
+      section: null,
+      sectionRequest: 0,
       toolsOpen: false,
       drawingsHidden: false,
       fullscreen: false,

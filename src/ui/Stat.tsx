@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /** A number with its label, in a small card (summary tiles). */
 export function Stat({ label, value }: { label: string; value: number | string }) {
   return (

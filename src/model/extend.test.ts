@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import { newProject } from './defaults';
 import { addMarker, addNode, activeBeta } from './edit';
@@ -127,6 +127,13 @@ describe('shrinkSheet', () => {
     q = addNode(q, 'RH', { x: 0.95, y: 0.5 }, 'r');
     expect(stripOccupied(q, 'right')).toBe(true);
     expect(shrinkSheet(q, 'right')).toBe(q);
+  });
+
+  it('ignores sideways the markers of the route line, which only have a height', () => {
+    const q = addMarker(extendSheet(newProject({ name: 'A', style: 'lead' }), 'right'), 'rest', { x: 0.95, y: 0.5 }, 'rest');
+    expect(stripOccupied(q, 'right')).toBe(false);
+    expect(activeBeta(shrinkSheet(q, 'right')).markers[0]!.pos).toEqual({ x: 1, y: 0.5 });
+    expect(stripOccupied(addMarker(q, 'clip', { x: 0.95, y: 0.5 }, 'clip'), 'right')).toBe(true);
   });
 
   it.each(sides)('keeps what stays on the sheet still on screen when shrinking %s', (side) => {

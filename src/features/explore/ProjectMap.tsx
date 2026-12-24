@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { currentPosition } from '../../catalog/catalog';
 import type { CatalogPlace, LatLon } from '../../catalog/types';

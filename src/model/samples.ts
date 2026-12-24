@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Strings } from '../i18n/en';
 import { defaultLayers, DEFAULT_CELL_SIZE } from './defaults';
 import { newId } from './id';
@@ -211,7 +211,7 @@ export function buildSample(sample: Sample, now = new Date(), photoId?: ID): Pro
         betaId,
         ...(node ? { fellAtNodeId: node.id } : {}),
         fellAtMove: a.fell,
-        ...(a.reason ? { reason: a.reason } : {}),
+        ...(a.reason ? { reasons: [a.reason] } : {}),
         ...(a.note ? { note: a.note } : {}),
       };
     });

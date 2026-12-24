@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newProject } from '../model/defaults';
 import { childrenOf, cragOf, dedupe, deviceLocation, distanceM, lookInside, matchRoutes, namesRoute, pickFields, rankByName, recentPlaces, searchByName, searchNear } from './catalog';

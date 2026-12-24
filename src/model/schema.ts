@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod';
 import { FILE_FORMAT, LIMB_PALETTE, ROCK_KINDS, SCHEMA_VERSION, type ChalkNotesFile, type Project } from './types';
 
@@ -142,7 +142,8 @@ const attemptSchema = z.object({
   betaId: id,
   fellAtNodeId: id.optional(),
   fellAtMove: moveNumber.optional(),
-  reason: z.enum(['foot-slip', 'missed-hold', 'pump', 'sequence', 'head', 'other']).optional(),
+  reasons: z.array(z.enum(['foot-slip', 'missed-hold', 'pump', 'sequence', 'head', 'other'])).optional(),
+  ownReasons: z.array(z.string()).optional(),
   note: optText,
 });
 

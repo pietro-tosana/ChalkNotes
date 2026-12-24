@@ -1,15 +1,18 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type Konva from 'konva';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Layer, Rect, Stage, Text } from 'react-konva';
 import { t } from '../../i18n';
-import { activeBeta } from '../../model/edit';
+import { activeBeta, getLayer } from '../../model/edit';
 import { boxSize, WORLD_WIDTH } from '../../model/geometry';
+import { onLine } from '../../model/section';
 import type { Project } from '../../model/types';
 import { BackgroundLayer } from '../editor/canvas/BackgroundLayer';
 import { itemBoost } from '../editor/canvas/items';
 import { ItemsLayers } from '../editor/canvas/ItemsLayers';
+import { LineDrawing } from '../editor/canvas/LineDrawing';
+import { LINE, lineLayout } from '../editor/canvas/lineLayout';
 import { canvasPalette, rockOf } from '../editor/canvas/palette';
 import type { Theme } from '../../store/prefs';
 
@@ -27,6 +30,8 @@ export interface SnapshotOptions {
   layoutWidth: number;
   /** Output width in pixels (before the pixel budget). */
   outputWidth: number;
+  /** The route line left of the wall, if it has any marker. Without it, only holds and clips. */
+  line?: boolean;
   /** Strip under the wall with name, grade and crag. */
   caption?: boolean;
   mime?: 'image/png' | 'image/jpeg';
@@ -43,6 +48,8 @@ const READY_TIMEOUT_MS = 8000;
 export interface SnapshotLayout {
   /** Stage size in CSS px. */
   width: number;
+  /** Width of the route line's column, 0 without it. */
+  lineWidth: number;
   height: number;
   wallHeight: number;
   /** World → CSS px. */
@@ -51,14 +58,15 @@ export interface SnapshotLayout {
   pixelRatio: number;
 }
 
-export function snapshotLayout(aspectRatio: number, o: Pick<SnapshotOptions, 'layoutWidth' | 'outputWidth' | 'caption'>): SnapshotLayout {
-  const width = o.layoutWidth;
-  const scale = width / WORLD_WIDTH;
+export function snapshotLayout(aspectRatio: number, o: Pick<SnapshotOptions, 'layoutWidth' | 'outputWidth' | 'caption'>, line = false): SnapshotLayout {
+  const lineWidth = line ? LINE.width : 0;
+  const width = o.layoutWidth + lineWidth;
+  const scale = o.layoutWidth / WORLD_WIDTH;
   const wallHeight = boxSize(aspectRatio).height * scale;
   const height = wallHeight + (o.caption ? CAPTION_HEIGHT : 0);
   const wanted = o.outputWidth / width;
   const budget = Math.sqrt(MAX_PIXELS / (width * height));
-  return { width, height, wallHeight, scale, pixelRatio: Math.min(wanted, budget) };
+  return { width, lineWidth, height, wallHeight, scale, pixelRatio: Math.min(wanted, budget) };
 }
 
 export function renderSnapshot(project: Project, options: SnapshotOptions): Promise<Blob> {
@@ -77,6 +85,12 @@ export function renderSnapshot(project: Project, options: SnapshotOptions): Prom
   }).finally(() => root.unmount());
 }
 
+/** Something to show on the route line: a visible marker that is not a clip. */
+function hasLine(project: Project): boolean {
+  const beta = activeBeta(project);
+  return beta.markers.some((m) => onLine(m) && getLayer(beta, m.layer).visible);
+}
+
 function SnapshotStage({
   project,
   options,
@@ -88,7 +102,7 @@ function SnapshotStage({
 }) {
   const stageRef = useRef<Konva.Stage>(null);
   const fired = useRef(false);
-  const layout = useMemo(() => snapshotLayout(project.background.aspectRatio, options), [project, options]);
+  const layout = useMemo(() => snapshotLayout(project.background.aspectRatio, options, !!options.line && hasLine(project)), [project, options]);
   const rock = rockOf(project.background);
   const pal = useMemo(() => canvasPalette(options.theme, undefined, project.limbColors, rock), [options.theme, project.limbColors, rock]);
 
@@ -106,8 +120,9 @@ function SnapshotStage({
   }, [fire]);
 
   const beta = activeBeta(project);
+  const k = 1 / layout.scale;
   return (
-    <Stage ref={stageRef} width={layout.width} height={layout.height} scaleX={layout.scale} scaleY={layout.scale} listening={false}>
+    <Stage ref={stageRef} width={layout.width} height={layout.height} x={layout.lineWidth} scaleX={layout.scale} scaleY={layout.scale} listening={false}>
       <BackgroundLayer background={project.background} seed={project.id} pal={pal} onReady={fire} />
       <ItemsLayers
         beta={beta}
@@ -117,8 +132,15 @@ function SnapshotStage({
         pal={pal}
         boost={itemBoost(project.background.mode)}
       />
+      {layout.lineWidth > 0 && (
+        <Layer x={-layout.lineWidth * k} scaleX={k} scaleY={k}>
+          <Rect width={layout.lineWidth} height={layout.wallHeight} fill={pal.panel} />
+          <Rect x={layout.lineWidth - 1} width={1} height={layout.wallHeight} fill={pal.major} />
+          <LineDrawing layout={lineLayout(beta, 0, layout.wallHeight, layout.wallHeight)} pal={pal} />
+        </Layer>
+      )}
       {options.caption && (
-        <Layer y={layout.wallHeight / layout.scale} scaleX={1 / layout.scale} scaleY={1 / layout.scale}>
+        <Layer x={-layout.lineWidth * k} y={layout.wallHeight * k} scaleX={k} scaleY={k}>
           <Caption project={project} width={layout.width} />
         </Layer>
       )}

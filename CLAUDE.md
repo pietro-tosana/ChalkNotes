@@ -10,7 +10,9 @@ agreed for the code. Read both before changing anything.
   `README.md`, one phase at a time; build only the phase agreed with the owner.
 - Phases 1 (personal notebook) and 2 (practice and diary: playback, attempts, diary, voice notes,
   crag lookup) are done (Beta 1–3). **Phase 3, opening the project, is in progress:** the code
-  is under MPL-2.0 (`LICENSE`), with `CONTRIBUTING.md` (DCO sign-off), `TRADEMARKS.md` and
+  is under AGPL-3.0-only (`LICENSE`), with a commercial license on request (the author holds all
+  the copyright: dual licensing), `CONTRIBUTING.md` (contributor terms that allow both licenses,
+  signed off with `-s`), `TRADEMARKS.md` and
   `ASSETS.md`, and Beta 4 brought the real crag map; the donation page (Open Collective), the
   registered name and the public launch come next (README › Next steps). Phase 4 shares
   without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
@@ -33,7 +35,7 @@ These hold for every phase from now on.
 - **No secrets in the repository.** Keys are repository variables or secrets injected at build
   time (as `FEEDBACK_KEY`); a fork without them still builds and runs, with that feature hidden.
 - **Dependencies:** prefer MIT, BSD, ISC, Apache-2.0 or MPL-2.0; ask before adding a GPL/AGPL
-  one (the iOS App Store does not accept GPL terms). No analytics, crash reporters or SDKs that
+  one (it would block the commercial license, which needs code the author can relicense). No analytics, crash reporters or SDKs that
   call home.
 - **Local-first stays.** Everything works offline and without the network part. Private data
   (diary, sessions, attempts, falls, day notes, voice notes, profile name and photo) never leaves
@@ -49,17 +51,21 @@ These hold for every phase from now on.
   climber picks a unique username; the server stores only the username, the public key and what
   was published, and every write is signed. The private key stays on the device and goes into
   the export file and a recovery code. A public beta holds username, place (`meta.location`),
-  route name, grade, style, the drawing and an optional photo re-encoded without EXIF; it is
-  published under CC BY-SA 4.0 and can be deleted by its author. A project can be placed on a
+  route name, grade, style, the drawing and an optional photo re-encoded without EXIF. It
+  stays its author's: by publishing, they grant ChalkNotes a non-exclusive license to show it,
+  use it and sublicense it to partners (terms of use), and they can export it or delete it at any
+  time. Others may view a public beta, copy it into their own notebook and share an image of it
+  with credit, for personal use; bulk download, republishing and commercial reuse are not allowed
+  (terms of use, the EU database right, rate limits). A project can be placed on a
   catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map', v15,
   already in). A new pin near an existing crag is offered as that crag. The map (already in, see
   UX rules) uses MapLibre with OpenFreeMap tiles and shows crags only, never people or live
   positions. Every public item has
   a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
 - **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
-  `scripts/` and the config files) starts with `// SPDX-License-Identifier: MPL-2.0` (CSS:
-  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions are signed off (DCO); the name
-  and icon are not under the code license.
+  `scripts/` and the config files) starts with `// SPDX-License-Identifier: AGPL-3.0-only` (CSS:
+  `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions come with the contributor terms
+  of `CONTRIBUTING.md`; the name and icon are under neither license.
 - **Attribution:** OSM data is ODbL (credit "© OpenStreetMap contributors" wherever it is shown
   or exported), OpenBeta is CC0.
 
@@ -68,7 +74,7 @@ These hold for every phase from now on.
 React 19 + TypeScript (strict) + Vite + Tailwind v4 · Konva/react-konva for the canvas ·
 Zustand (+ zundo for undo) · Dexie (IndexedDB) · zod · vite-plugin-pwa · Vitest + Playwright.
 No router library: `src/app/router.ts` is a tiny hash router. No UI kit and no font CDN:
-UI text uses the system font; the one serif (Source Serif 4) is bundled woff2 in
+UI text uses the system font; the one serif (Averia Serif Libre, also on the posters and the link page) is bundled woff2 in
 `src/assets/fonts/` (latin subsets, OFL), precached with the app so it still loads offline.
 
 ## Folder layout
@@ -79,7 +85,7 @@ src/model/      types, zod schema, migrations, defaults, pure sequence logic
 src/db/         Dexie database and repositories (the only code that touches IndexedDB)
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
-                editor/{canvas,gestures,toolbar,playback,diary}, io/, tour/ (first-visit tutorials),
+                editor/{canvas,gestures,toolbar,playback,diary}, sheet/ (what wall and diary share), io/, tour/ (first-visit tutorials),
                 news/ (the once-per-release "What's new")
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
@@ -169,6 +175,11 @@ tests/e2e/      Playwright specs (mobile viewport)
     to `images` (one that cannot be loaded leaves its sample on the blueprint; a device that already
     stored the old Burden of Dreams or Kosterlitz photo keeps it). A device from Beta 2
     (only `samples: true`) gets the ones it does not hold by name. Profile › Help adds them all again.
+20. v17: a fall has several reasons, `Attempt.reasons` (the listed ones, `FALL_REASONS`) plus
+    `Attempt.ownReasons` (the climber's own words, at most `OWN_REASON_MAX` characters); it replaced the
+    single `reason`. The own reasons offered next time are derived from the attempts of every project
+    (`ownReasonsOf`, most used first, capitals ignored), never stored as a list, so a typo goes away with
+    its last use. 'other' is a reason left unnamed: writing one takes its place (`addOwnReason`).
 
 ## UX rules (crag ergonomics)
 
@@ -187,7 +198,9 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
   opens Layers, Background, Colours (the route's side colours) and Hide. The bar can be folded to a
-  floating "Show tools" button (preference in `uiState`); a selection always shows it. Play, Fit, the
+  floating "Show tools" button (preference in `uiState`); a selection always shows it. A small
+  button at the top right, in the same spot on the wall and in the diary, turns to the other side and
+  names only that one; both share the header (`src/features/sheet/Sheet.tsx`). Play, Fit, the
   eye and Full screen float on the wall: the eye (`uiStore.drawingsHidden`, transient) hides every
   hold, arrow and marker to look at the photo, drops the armed tool and the selection, and comes back
   when a tool is armed. Playback and the attempt log always show the drawing. Full screen
@@ -249,10 +262,23 @@ tests/e2e/      Playwright specs (mobile viewport)
   removes them): the canvas reads them from `canvasPalette(…, project.limbColors)`, CSS reads
   `--color-limb-l/r` (the editor root overrides them for the route), and the two sides can never
   share a colour.
-- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and markers less (`markerFactor`,
-  down to 75%; a badge is bigger than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
+- Zoomed out, holds shrink with the wall (`nodeFactor`, down to 32%) and clips less (`markerFactor`,
+  down to 75%; a badge is smaller than a hand); move numbers never drop under 8 px on screen, and hit areas stay ≥ 44 px. On the
   blueprint sheet holds and markers are drawn 20% bigger (`itemBoost`, editor and PNG export alike).
-- Markers are drawn as symbols, never words, on the wall: a round badge on a short stem with the
+- Only the clips are markers on the wall (a small badge on a stem, `ItemsLayers`): every other marker
+  is on the **route line** (`onLine` in `src/model/section.ts`), a column `LINE.width` px wide left of
+  the wall (`RouteLine.tsx`; `LineDrawing.tsx` draws it, also in the shared image and the diary
+  picture, not in the library previews). It stays put at any zoom and follows the wall up and down:
+  each badge is at its marker's height, moved only not to cover its neighbours (`lineLayout.ts`), with
+  a tick at the true height; dots are the hand moves, and every clip is a white cross with a dark
+  edge. `pos` is stored as always (no schema change); on the line only `y` counts. The selected one
+  shows a dashed line at its height and a ring on the holds of its move (`HeightGuide`). The eye hides the line too.
+- Sliding a finger along the route line shows one **section** at a time (`uiStore.section`,
+  `sectionAt`: three hand moves and the feet between them, `SECTION_HANDS`): the rest of the drawing
+  fades and the bottom bar shows its moves and notes, with ‹ › and ✕ in the thumb zone (a traverse,
+  where heights are alike, is gone through with those). A tap on an empty spot of the wall, arming a tool or
+  selecting an item goes back to the whole route. In playback the line goes to that move instead.
+- Markers are drawn as symbols, never words: a round badge with the
   marker's glyph (`src/ui/markerGlyphs.tsx`: a quickdraw for a clip, pause bars, wind,
   two bolts chained to a ring for the anchor (chain), an arrow down for a fall, key for the crux, pencil). The fall badge is red; the crux badge is signal
   yellow with dark ink, a bit bigger and with a heavier ring, and no other badge is yellow; rest is
@@ -261,13 +287,16 @@ tests/e2e/      Playwright specs (mobile viewport)
   shows a flag instead of the arrow. The toolbar strip uses the same glyphs in the same badge.
   Pinch and crack are a pair: pinch = the hold between two sides squeezed by arrows from outside,
   crack = an empty gap between two walls pushed apart by arrows from inside.
-- Profile › Settings holds every personal option: dark mode (`data-theme` on <html>, CSS variables
-  in `index.css`), language, arrows between moves, hand colours. In dark mode the wall is a night
+- Profile › Settings holds every personal option: theme (`themeMode`: automatic = the phone's light or
+  dark setting, the default and followed live, or light / dark by hand; `theme` is the derived one on
+  screen, `data-theme` on <html>, CSS variables in `index.css`, set before the first paint by the small
+  script in `index.html`), language, arrows between moves (off by default), hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
   as `pal` to the canvas layers); the shared PNG export is always the light sheet.
   Community/private profile and account rows are announced only until Phase 5. These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
-  changing theme, colours or arrows clears the library previews so they are redrawn.
+  each library preview keeps the theme, colours and arrows it was drawn with (`drawingLook`) and is
+  redrawn when they change.
 - Look: "Rifugio", a rustic but modern diary (`src/index.css`). Warm paper page (`page`, faint grain),
   light cards (`card` utility: `panel`, 1px `line`, rounded), dark warm ink (`fg`), forest green for
   actions and the active state (`accent`, `accent-soft`), rust for progress, falls and the crux
@@ -305,19 +334,30 @@ tests/e2e/      Playwright specs (mobile viewport)
 - During a gesture, write the Konva stage transform directly. Commit to the store only on
   gesture end.
 - The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
+- Wall and diary are the two sides of one sheet: going from one to the other turns it over
+  (`src/app/flip.ts`, View Transitions, under a second; `flipTo(side, go)` waits for the new screen's
+  `sideShown`). Only the element marked `data-sheet` turns; the header and the turn button stay still. Without that API or with reduced motion the screen just changes. Opening the diary from
+  Home or My projects does not turn anything.
 - Playback is a mode of the editor (`uiStore.playback`): the steps come from
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
   can be edited, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
+- The route line has its own gestures (`RouteLine.tsx`), apart from the wall's: a tap selects a marker
+  (or places the armed one at that height), a slide goes through the sections, the selected marker is
+  dragged up and down. While a wall gesture runs it follows through `RouteLineHandle.follow`.
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
+  The reasons of a fall (`editor/diary/ReasonPicker.tsx`, shared with the diary page) are toggles all
+  in sight, not a drop-down: one tap each, several at once. "Other" opens the field for a new one.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
   and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
   use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
   the duration is measured, the recording is saved (not lost) when the page is hidden, and the
   sound's object URL is made before the tap so iOS plays it inside the gesture. The log writes to today unless the climber picks an
   earlier day in its bar (`uiStore.diaryDay`, `atDay`), and the diary moves an attempt to another
-  day (`moveAttempt`); dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
+  day (`moveAttempt`). Tapping the heading of a day changes the date of the whole day (`DaySheet`, `moveDay`:
+  only on its button, and a day that already has a page is joined, after saying so); tapping an attempt
+  opens its details in place: date, fell or sent, move (`fallAtMove`), reasons, note. Dates are native date inputs that stop at today (`src/ui/DayField.tsx`). It edits the stored project through
   `projects.mutate()`, so the editor flushes its autosave before opening it.
 
 ## Persistence
@@ -331,7 +371,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - Photos are downscaled to 2048 px on the long side at import, with EXIF orientation
   applied (iOS canvas memory limits).
 - The profile name and photo (Profile card) are device data in `uiState` (`profile:name`,
-  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG), never part of a
+  `profile:photo`: the centred square of the picked photo, `AVATAR_SIDE` px JPEG; a tap on it shows it alone on black, full screen; Change and Remove are links under it in the card), never part of a
   project or of the export; the media garbage collection does not touch them.
 
 ## Releases

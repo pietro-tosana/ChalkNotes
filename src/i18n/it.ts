@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -97,7 +97,9 @@ export const it: Strings = {
     sketch: 'Mappa semplice: la mappa vera ha bisogno della rete la prima volta che si apre.',
   },
   settings: {
-    darkMode: 'Tema scuro',
+    theme: 'Tema',
+    themeHint: 'Automatico segue il tema chiaro o scuro del telefono.',
+    themes: { auto: 'Automatico', light: 'Chiaro', dark: 'Scuro' },
     arrows: 'Frecce tra i movimenti',
     arrowsHint: 'Una linea da ogni presa alla successiva della stessa mano o dello stesso piede.',
     leftColor: 'Mano e piede sinistri',
@@ -116,8 +118,12 @@ export const it: Strings = {
     namePlaceholder: 'es. Pietro',
     nameHint: 'Resta solo su questo dispositivo.',
     photoAdd: 'Aggiungi una foto profilo',
-    photoChange: 'Cambia la foto profilo',
+    photo: 'Foto profilo',
+    photoView: 'Guarda la foto profilo',
+    photoChange: 'Cambia la foto',
+    photoChangeShort: 'Cambia',
     photoRemove: 'Togli la foto',
+    photoRemoveShort: 'Togli',
     photoError: 'Non riesco ad aprire questa foto. Provane un’altra.',
     settings: 'Impostazioni',
     language: 'Lingua',
@@ -304,6 +310,14 @@ export const it: Strings = {
     markers: 'Marker',
     layers: 'Layer',
   },
+  section: {
+    line: 'Linea della via: scorri per ripassare la sequenza',
+    none: 'Tutta la via',
+    moves: (from: number, to: number) => (from === to ? `Mosse ${from}` : `Mosse ${from}–${to}`),
+    prev: 'Sezione sotto',
+    next: 'Sezione sopra',
+    close: 'Mostra tutta la via',
+  },
   item: {
     edit: 'Modifica',
     delete: 'Elimina',
@@ -439,13 +453,16 @@ export const it: Strings = {
     cancel: 'Annulla',
     fallTitle: (move?: number) => (move ? `Caduto sulla mossa ${move}` : 'Caduto'),
     move: 'Mossa',
-    reason: 'Perché?',
+    reason: 'Perché? Anche più di un motivo',
+    ownReason: 'Scrivi il tuo motivo',
+    ownReasonPlaceholder: 'es. mani fredde',
+    addReason: 'Aggiungi',
     reasons: {
       'foot-slip': 'Piede scivolato',
       'missed-hold': 'Presa mancata',
       pump: 'Ghisa',
       sequence: 'Sequenza sbagliata',
-      head: 'Testa',
+      head: 'Blocco mentale',
       other: 'Altro',
     } satisfies Record<FallReason, string>,
     note: 'Nota',
@@ -495,6 +512,11 @@ export const it: Strings = {
   },
   journal: {
     attemptDay: 'Data',
+    result: 'Caduto o chiuso',
+    changeDate: 'Cambia data',
+    dayHint: 'Si sposta tutta la giornata: nota, note vocali e tentativi. Per un solo tentativo, toccalo e cambia la sua data.',
+    dayMerge: (day: string) => `${day} ha già una pagina: le due diventano una.`,
+    moveDay: 'Sposta la giornata',
     title: 'Diario',
     back: 'Indietro',
     wall: 'Parete',
@@ -570,13 +592,14 @@ export const it: Strings = {
     profile: {
       card: { title: 'Tu', text: 'Nome e foto restano su questo dispositivo.' },
       feedback: { title: 'Scrivimi', text: 'È una beta: da qui mandi un problema o un’idea.' },
-      settings: { title: 'Impostazioni', text: 'Tema scuro, lingua, frecce tra i movimenti e i colori di mani e piedi.' },
+      settings: { title: 'Impostazioni', text: 'Tema chiaro o scuro, lingua, frecce tra i movimenti e i colori di mani e piedi.' },
       help: { title: 'Aiuto', text: 'Rivedi questi tutorial o aggiungi di nuovo i progetti d’esempio.' },
     },
     editor: {
       limbs: { title: 'Mani e piedi', text: 'Scegli una mano o un piede, poi tocca la parete: ogni presa è il movimento successivo.' },
       edit: { title: 'Modifica una presa', text: 'Tocca una presa per selezionarla, poi Modifica: tipo (tacca, svaso, incastri…), movimento e nota. Una volta selezionata, trascinala per spostarla.' },
-      markers: { title: 'Segnaposti', text: 'Rinvii, riposi, catena, cadute, passo chiave e note: scegline uno, poi tocca la parete.' },
+      markers: { title: 'Segnaposti', text: 'I rinvii vanno sulla parete. Riposi, catena, cadute, passo chiave e note vanno sulla linea a lato, all’altezza che tocchi.' },
+      line: { title: 'La linea della via', text: 'La via a colpo d’occhio, con una croce bianca per ogni rinvio. Scorri con il dito per vedere poche prese alla volta.' },
       tools: { title: 'Strumenti', text: 'Livelli, sfondo (foto o foglio, la roccia), i colori della via, e nascondi la barra.' },
       play: { title: 'Ripasso mentale', text: 'Riproduci il beta movimento per movimento. Sotto: adatta la parete, nascondi il disegno, schermo intero.' },
       diary: { title: 'Diario', text: 'Segna i tentativi e dove sei caduto, con note e note vocali per ogni giornata.' },
@@ -585,7 +608,7 @@ export const it: Strings = {
     journal: {
       overview: { title: 'La via in breve', text: 'High point, tentativi, giornate e il movimento dove cadi di più.' },
       log: { title: 'Segna un tentativo', text: 'Apre la parete: tocca Caduto, Top! o Catena!, poi la presa da cui sei venuto giù.' },
-      pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi, che puoi spostare a un altro giorno.' },
+      pages: { title: 'Le tue giornate', text: 'Una pagina al giorno: nota, note vocali e tentativi. Tocca il giorno per cambiare data, o un tentativo per correggerlo.' },
     },
   },
   news: {

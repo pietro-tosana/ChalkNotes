@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { activeBeta, highPointFallId } from '../../../model/edit';
 import { t } from '../../../i18n';
 import type { BetaNode, Marker, Project } from '../../../model/types';

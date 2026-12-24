@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '../i18n';
 import { LIMB_HEX, LIMB_HEX_DARK, LIMB_PALETTE, type LimbColorName } from '../store/prefs';
 

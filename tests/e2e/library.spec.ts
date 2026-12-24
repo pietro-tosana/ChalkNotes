@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
@@ -195,13 +195,21 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   await page.goto('/#/profile');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-  await page.getByRole('switch', { name: 'Dark mode' }).click();
+  // Out of the box the theme is the phone's, also when it changes while the app is open.
+  const theme = page.getByRole('radiogroup', { name: 'Theme' });
+  await expect(theme.getByRole('radio', { name: 'Automatic' })).toHaveAttribute('aria-checked', 'true');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await theme.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await theme.getByRole('radio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   const arrows = page.getByRole('switch', { name: 'Arrows between moves' });
-  await expect(arrows).toBeChecked();
-  await arrows.click();
   await expect(arrows).not.toBeChecked();
+  await arrows.click();
+  await expect(arrows).toBeChecked();
 
   // Picking the right side's colour for the left hand swaps the two sides.
   await page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' }).click();
@@ -210,7 +218,7 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('switch', { name: 'Arrows between moves' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Arrows between moves' })).toBeChecked();
   await expect(page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
   const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());
@@ -256,7 +264,7 @@ test('a feedback that cannot be sent says so and keeps the text', async ({ page 
   await expect(sheet.getByLabel('Your message')).toHaveValue('The map is empty');
 });
 
-test('a profile photo: picked in Profile, kept after a reload, then removed', async ({ page }) => {
+test('a profile photo: picked in Profile, kept after a reload, opened large, then removed', async ({ page }) => {
   await page.goto('/#/profile');
   await expect(page.getByTestId('profile-photo')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Add a profile photo' })).toBeVisible();
@@ -264,12 +272,25 @@ test('a profile photo: picked in Profile, kept after a reload, then removed', as
   await page.getByTestId('profile-photo-input').setInputFiles(icon);
   const photo = page.getByTestId('profile-photo');
   await expect(photo).toBeVisible();
-  // The centred square, small: the photo is cropped and downscaled before it is stored.
-  expect(await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([256, 256]);
+  // The centred square, never enlarged: the icon is smaller than the stored side.
+  expect(await photo.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([512, 512]);
 
   await page.reload();
   await expect(page.getByTestId('profile-photo')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Change profile photo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
+
+  // A tap on the photo shows it alone, as wide as the screen; a tap anywhere or Escape closes it.
+  const view = page.getByRole('button', { name: 'View profile photo' });
+  const viewer = page.getByRole('dialog', { name: 'Profile photo' });
+  await view.click();
+  const large = await viewer.getByTestId('profile-photo-large').boundingBox();
+  expect(large!.width).toBe(page.viewportSize()!.width);
+  expect((await viewer.innerText()).trim()).toBe('');
+  await page.mouse.click(20, 20);
+  await expect(viewer).toHaveCount(0);
+  await view.click();
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Remove photo' }).click();
   await expect(page.getByTestId('profile-photo')).toHaveCount(0);

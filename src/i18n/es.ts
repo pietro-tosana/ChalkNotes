@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 import type { Strings } from './en';
@@ -97,7 +97,9 @@ export const es: Strings = {
     sketch: 'Mapa simple: el mapa real necesita conexión la primera vez que se abre.',
   },
   settings: {
-    darkMode: 'Modo oscuro',
+    theme: 'Tema',
+    themeHint: 'Automático sigue el modo claro u oscuro del teléfono.',
+    themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
     arrows: 'Flechas entre movimientos',
     arrowsHint: 'Una línea de cada presa a la siguiente de la misma mano o del mismo pie.',
     leftColor: 'Mano y pie izquierdos',
@@ -116,8 +118,12 @@ export const es: Strings = {
     namePlaceholder: 'p. ej. Lucía',
     nameHint: 'Solo se guarda en este dispositivo.',
     photoAdd: 'Añadir una foto de perfil',
-    photoChange: 'Cambiar la foto de perfil',
+    photo: 'Foto de perfil',
+    photoView: 'Ver la foto de perfil',
+    photoChange: 'Cambiar la foto',
+    photoChangeShort: 'Cambiar',
     photoRemove: 'Quitar la foto',
+    photoRemoveShort: 'Quitar',
     photoError: 'No se puede abrir esta foto. Prueba con otra.',
     settings: 'Ajustes',
     language: 'Idioma',
@@ -304,6 +310,14 @@ export const es: Strings = {
     markers: 'Marcas',
     layers: 'Capas',
   },
+  section: {
+    line: 'Línea de la vía: desliza para repasar la secuencia',
+    none: 'Toda la vía',
+    moves: (from: number, to: number) => (from === to ? `Movimientos ${from}` : `Movimientos ${from}–${to}`),
+    prev: 'Sección de abajo',
+    next: 'Sección de arriba',
+    close: 'Mostrar toda la vía',
+  },
   item: {
     edit: 'Editar',
     delete: 'Eliminar',
@@ -439,13 +453,16 @@ export const es: Strings = {
     cancel: 'Cancelar',
     fallTitle: (move?: number) => (move ? `Caída en el movimiento ${move}` : 'Caída'),
     move: 'Movimiento',
-    reason: '¿Por qué?',
+    reason: '¿Por qué? Uno o varios motivos',
+    ownReason: 'Escribe tu motivo',
+    ownReasonPlaceholder: 'p. ej. manos frías',
+    addReason: 'Añadir',
     reasons: {
       'foot-slip': 'Se escapó el pie',
       'missed-hold': 'Presa fallada',
       pump: 'Bombeo',
       sequence: 'Secuencia equivocada',
-      head: 'Cabeza',
+      head: 'Bloqueo mental',
       other: 'Otro',
     } satisfies Record<FallReason, string>,
     note: 'Nota',
@@ -495,6 +512,11 @@ export const es: Strings = {
   },
   journal: {
     attemptDay: 'Fecha',
+    result: 'Caída o encadene',
+    changeDate: 'Cambiar fecha',
+    dayHint: 'Se mueve todo el día: nota, notas de voz y pegues. Para un solo pegue, tócalo y cambia su fecha.',
+    dayMerge: (day: string) => `${day} ya tiene una página: las dos se unen en una.`,
+    moveDay: 'Mover el día',
     title: 'Diario',
     back: 'Atrás',
     wall: 'Pared',
@@ -570,13 +592,14 @@ export const es: Strings = {
     profile: {
       card: { title: 'Tú', text: 'Tu nombre y tu foto se quedan en este dispositivo.' },
       feedback: { title: 'Escríbeme', text: 'Es una beta: envía un problema o una idea desde aquí.' },
-      settings: { title: 'Ajustes', text: 'Modo oscuro, idioma, flechas entre movimientos y colores de manos y pies.' },
+      settings: { title: 'Ajustes', text: 'Tema claro u oscuro, idioma, flechas entre movimientos y colores de manos y pies.' },
       help: { title: 'Ayuda', text: 'Vuelve a ver estos tutoriales o añade otra vez los proyectos de ejemplo.' },
     },
     editor: {
       limbs: { title: 'Manos y pies', text: 'Elige una mano o un pie y toca la pared: cada presa es el movimiento siguiente.' },
       edit: { title: 'Cambiar una presa', text: 'Toca una presa para seleccionarla y luego Editar: tipo (regleta, romo, empotres…), movimiento y nota. Seleccionada, arrástrala para moverla.' },
-      markers: { title: 'Marcas', text: 'Chapajes, reposos, reunión, caídas, paso clave y notas: elige una y toca la pared.' },
+      markers: { title: 'Marcas', text: 'Los chapajes van en la pared. Reposos, reunión, caídas, paso clave y notas van en la línea de al lado, a la altura que toques.' },
+      line: { title: 'La línea de la vía', text: 'La vía de un vistazo, con una cruz blanca por chapaje. Desliza el dedo para ver unas pocas presas a la vez.' },
       tools: { title: 'Herramientas', text: 'Capas, fondo (foto u hoja, la roca), los colores de la vía, y plegar la barra.' },
       play: { title: 'Ensayo mental', text: 'Reproduce el beta movimiento a movimiento. Debajo: encuadrar la pared, ocultar el dibujo, pantalla completa.' },
       diary: { title: 'Diario', text: 'Apunta tus pegues y dónde caíste, con notas y notas de voz para cada día.' },
@@ -585,7 +608,7 @@ export const es: Strings = {
     journal: {
       overview: { title: 'La vía de un vistazo', text: 'Punto alto, pegues, días y el movimiento donde más te caes.' },
       log: { title: 'Apuntar un pegue', text: 'Abre la pared: toca Caída, ¡Top! o ¡Encadenada!, y luego la presa de la que caíste.' },
-      pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues, que puedes mover a otro día.' },
+      pages: { title: 'Tus días', text: 'Una página por día: nota, notas de voz y pegues. Toca el día para cambiar la fecha, o un pegue para corregirlo.' },
     },
   },
   news: {

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react';
 
 /** Header of a tab screen: small kicker (app name or date), serif title, optional action on the right. */

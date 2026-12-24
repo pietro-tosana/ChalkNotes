@@ -1,9 +1,9 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import { cloneWithNewIds } from './copy';
 import { newProject } from './defaults';
 import { activeBeta, addNode, deleteNode } from './edit';
-import { addAttempt, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
+import { addAttempt, addOwnReason, fallAtMove, moveDay, OWN_REASON_MAX, ownReasonsOf, toggleOwnReason, toggleReason, addVoiceNote, atDay, deleteVoiceNote, attemptCount, logStats, attemptMove, dayKey, deleteAttempt, moveAttempt, sessionOfDay, setDayNote, updateAttempt } from './log';
 import { migrate, parseProject } from './migrations';
 import type { Project } from './types';
 
@@ -33,21 +33,21 @@ describe('attempt log', () => {
 
   it('groups attempts of the same day in one session', () => {
     let p = wall();
-    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip', note: '  piede alto  ' }, morning, 't1');
+    p = addAttempt(p, { ...fall(p, 'b', 2), reasons: ['foot-slip'], note: '  piede alto  ' }, morning, 't1');
     p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, evening, 't2');
     p = addAttempt(p, fall(p, 'c', 3), nextDay, 't3');
     expect(p.sessions.map((s) => [s.day, s.attempts.map((a) => a.id)])).toEqual([
       ['2026-12-11', ['t1', 't2']],
       ['2026-12-12', ['t3']],
     ]);
-    expect(sessionOfDay(p, '2026-12-11')!.attempts[0]).toMatchObject({ reason: 'foot-slip', note: 'piede alto' });
+    expect(sessionOfDay(p, '2026-12-11')!.attempts[0]).toMatchObject({ reasons: ['foot-slip'], note: 'piede alto' });
     expect(attemptCount(p)).toBe(3);
     expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
   });
 
   it('keeps fall details only on falls', () => {
     let p = wall();
-    p = addAttempt(p, { ...fall(p, 'b', 2), result: 'send', reason: 'pump' }, morning, 't1');
+    p = addAttempt(p, { ...fall(p, 'b', 2), result: 'send', reasons: ['pump'] }, morning, 't1');
     expect(p.sessions[0]!.attempts[0]).toEqual({ id: 't1', at: morning.toISOString(), result: 'send', betaId: p.activeBetaId });
   });
 
@@ -64,14 +64,14 @@ describe('attempt log', () => {
     let p = wall();
     p = addAttempt(p, fall(p, 'b', 2), morning, 't1');
     p = addAttempt(p, fall(p, 'b', 2), nextDay, 't2');
-    p = updateAttempt(p, 't1', { reason: 'pump', note: 'ghisa' });
-    expect(p.sessions[0]!.attempts[0]).toMatchObject({ reason: 'pump', note: 'ghisa' });
+    p = updateAttempt(p, 't1', { reasons: ['pump'], note: 'ghisa' });
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ reasons: ['pump'], note: 'ghisa' });
     p = updateAttempt(p, 't1', { note: 'ghisa ' });
     expect(p.sessions[0]!.attempts[0]!.note).toBe('ghisa ');
-    p = updateAttempt(p, 't1', { reason: undefined, note: '  ' });
-    expect(p.sessions[0]!.attempts[0]!.reason).toBeUndefined();
+    p = updateAttempt(p, 't1', { reasons: undefined, note: '  ' });
+    expect(p.sessions[0]!.attempts[0]!.reasons).toBeUndefined();
     expect('note' in p.sessions[0]!.attempts[0]!).toBe(false);
-    expect(updateAttempt(p, 'nope', { reason: 'pump' })).toBe(p);
+    expect(updateAttempt(p, 'nope', { reasons: ['pump'] })).toBe(p);
     p = deleteAttempt(p, 't1');
     expect(p.sessions.map((s) => s.day)).toEqual(['2026-12-12']);
     expect(deleteAttempt(p, 'nope')).toBe(p);
@@ -89,13 +89,101 @@ describe('attempt log', () => {
   });
 });
 
+describe('fall reasons', () => {
+  it('keeps several reasons on one fall, in the order of the list', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), reasons: ['head', 'foot-slip'], ownReasons: ['cold hands'] }, morning, 't1');
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ reasons: ['foot-slip', 'head'], ownReasons: ['cold hands'] });
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    // Two quick taps: each one starts from the attempt as it is by then.
+    p = updateAttempt(p, 't1', (a) => toggleReason(a, 'pump'));
+    p = updateAttempt(p, 't1', (a) => toggleReason(a, 'head'));
+    p = updateAttempt(p, 't1', (a) => toggleOwnReason(a, 'Cold hands'));
+    expect(p.sessions[0]!.attempts[0]!.reasons).toEqual(['foot-slip', 'pump']);
+    expect('ownReasons' in p.sessions[0]!.attempts[0]!).toBe(false);
+    p = updateAttempt(p, 't1', { note: 'x' });
+    expect(p.sessions[0]!.attempts[0]!.reasons).toEqual(['foot-slip', 'pump']);
+  });
+
+  it('puts the words of the climber in place of "other"', () => {
+    expect(addOwnReason({ reasons: ['pump', 'other'] }, '  cold   hands ')).toEqual({ reasons: ['pump'], ownReasons: ['cold hands'] });
+    expect(addOwnReason({ ownReasons: ['cold hands'] }, 'Cold Hands').ownReasons).toEqual(['cold hands']);
+    const same = { reasons: ['other' as const] };
+    expect(addOwnReason(same, '   ')).toBe(same);
+    expect(addOwnReason({}, 'x'.repeat(99)).ownReasons![0]).toHaveLength(OWN_REASON_MAX);
+  });
+
+  it('lists the own reasons of every project, most used first', () => {
+    const a = addAttempt(wall(), { ...fall(wall(), 'b', 2), ownReasons: ['wet rock'] }, morning);
+    let b = addAttempt(wall(), { ...fall(wall(), 'b', 2), ownReasons: ['cold hands'] }, morning);
+    b = addAttempt(b, { ...fall(b, 'b', 2), ownReasons: ['Cold hands'] }, nextDay);
+    expect(ownReasonsOf([a, b])).toEqual(['cold hands', 'wet rock']);
+    expect(logStats(b).reasons).toEqual([{ own: 'cold hands', count: 2 }]);
+    expect(ownReasonsOf([])).toEqual([]);
+  });
+});
+
+describe('changing a day', () => {
+  it('moves the whole day, attempts keeping their time', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), evening, 't1');
+    p = setDayNote(p, '2026-12-11', 'cold');
+    const moved = moveDay(p, '2026-12-11', '2026-12-08');
+    expect(moved.sessions).toHaveLength(1);
+    expect(moved.sessions[0]).toMatchObject({ id: p.sessions[0]!.id, day: '2026-12-08', note: 'cold' });
+    expect(new Date(moved.sessions[0]!.attempts[0]!.at)).toEqual(new Date(2026, 11, 8, 22, 45));
+    expect(moveDay(p, '2026-12-11', '2026-12-11')).toBe(p);
+    expect(moveDay(p, '2026-01-01', '2026-12-08')).toBe(p);
+    expect(moveDay(p, '2026-12-11', 'soon')).toBe(p);
+  });
+
+  it('joins two days without losing anything', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), evening, 'late');
+    p = setDayNote(p, '2026-12-11', 'x'.repeat(1500));
+    p = addVoiceNote(p, '2026-12-11', { audioId: 'one', durationMs: 1 }, evening);
+    p = addAttempt(p, fall(p, 'c', 3), nextDay, 'early');
+    p = setDayNote(p, '2026-12-12', 'y'.repeat(1500));
+    p = addVoiceNote(p, '2026-12-12', { audioId: 'two', durationMs: 1 }, nextDay);
+    p = moveDay(p, '2026-12-11', '2026-12-12');
+    expect(p.sessions).toHaveLength(1);
+    const day = p.sessions[0]!;
+    expect(day.attempts.map((a) => a.id)).toEqual(['early', 'late']);
+    expect(day.voiceNotes!.map((v) => v.audioId)).toEqual(['one', 'two']);
+    expect(day.note).toBe(`${'y'.repeat(1500)}\n\n${'x'.repeat(1500)}`);
+    expect(parseProject(JSON.parse(JSON.stringify(p)))).toEqual(p);
+    // Editing the long note keeps all of it.
+    expect(setDayNote(p, '2026-12-12', day.note!.slice(1)).sessions[0]!.note).toHaveLength(3001);
+  });
+
+  it('puts a fall on another move, on its hold when there is one', () => {
+    let p = addAttempt(wall(), fall(wall(), 'b', 2), morning, 't1');
+    p = updateAttempt(p, 't1', fallAtMove(activeBeta(p), 3));
+    expect(p.sessions[0]!.attempts[0]).toMatchObject({ fellAtNodeId: 'c', fellAtMove: 3 });
+    p = updateAttempt(p, 't1', fallAtMove(activeBeta(p), 0));
+    expect(attemptMove(activeBeta(p), p.sessions[0]!.attempts[0]!)).toBeUndefined();
+    expect(fallAtMove(undefined, 4)).toEqual({ fellAtNodeId: undefined, fellAtMove: 4 });
+  });
+});
+
+describe('migration v16 → v17', () => {
+  it('turns the one reason of an old attempt into a list', () => {
+    let p = wall();
+    p = addAttempt(p, { ...fall(p, 'b', 2), reasons: ['other'], note: 'wind' }, morning, 't1');
+    p = addAttempt(p, fall(p, 'c', 3), morning, 't2');
+    const old = JSON.parse(JSON.stringify(p));
+    old.schemaVersion = 16;
+    old.sessions[0].attempts[0].reason = 'other';
+    delete old.sessions[0].attempts[0].reasons;
+    expect(parseProject(old)).toEqual(p);
+  });
+});
+
 describe('log stats', () => {
   it('counts attempts, high point, crux move and reasons', () => {
     let p = wall();
     expect(logStats(p)).toEqual({ attempts: 0, sessions: 0, sends: 0, reasons: [] });
-    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'pump' }, morning);
-    p = addAttempt(p, { ...fall(p, 'b', 2), reason: 'foot-slip' }, morning);
-    p = addAttempt(p, { ...fall(p, 'c', 3), reason: 'pump' }, nextDay);
+    p = addAttempt(p, { ...fall(p, 'b', 2), reasons: ['pump'] }, morning);
+    p = addAttempt(p, { ...fall(p, 'b', 2), reasons: ['foot-slip'] }, morning);
+    p = addAttempt(p, { ...fall(p, 'c', 3), reasons: ['pump'] }, nextDay);
     p = addAttempt(p, { result: 'fall', betaId: p.activeBetaId }, nextDay);
     p = addAttempt(p, { result: 'send', betaId: p.activeBetaId }, nextDay);
     expect(logStats(p)).toEqual({

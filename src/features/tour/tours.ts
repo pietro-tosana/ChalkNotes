@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '../../i18n';
 import type { TourName } from '../../store/onboarding';
 
@@ -54,6 +54,7 @@ export function tourSteps(name: TourName, ctx: TourContext = {}): TourStep[] {
         { target: 'editor-limbs', ...s.editor.limbs },
         s.editor.edit,
         { target: 'editor-markers', ...s.editor.markers },
+        { target: 'editor-line', ...s.editor.line },
         { target: 'editor-tools', ...s.editor.tools },
         { target: 'editor-view', ...s.editor.play },
         { target: 'editor-diary', ...s.editor.diary },

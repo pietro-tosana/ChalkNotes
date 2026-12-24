@@ -1,14 +1,19 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { attemptMove } from '../../../model/log';
 import type { Attempt, Project } from '../../../model/types';
 import { dateLocale, t } from '../../../i18n';
 
-/** "fell on move 12 · Foot slipped", "topped!" … */
+/** "Pumped + Foot slipped + cold hands": every reason of a fall, listed ones first. */
+function causesText(a: Attempt): string {
+  return [...(a.reasons ?? []).map((r) => t.log.reasons[r]), ...(a.ownReasons ?? [])].join(' + ');
+}
+
+/** "fell on move 12 · Foot slipped + Pumped", "topped!" … */
 export function attemptText(project: Project, a: Attempt): string {
   if (a.result === 'send') return t.log.sent[project.meta.style];
   const beta = project.betas.find((b) => b.id === a.betaId);
   const move = attemptMove(beta, a);
-  return [move ? t.log.fellAt(move) : t.log.fell, a.reason && t.log.reasons[a.reason]].filter(Boolean).join(' · ');
+  return [move ? t.log.fellAt(move) : t.log.fell, causesText(a)].filter(Boolean).join(' · ');
 }
 
 /** "Thu 11 Dec" from a "YYYY-MM-DD" day key (local, no time zone shift). */

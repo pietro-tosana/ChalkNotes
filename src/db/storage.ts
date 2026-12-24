@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Asks the browser not to evict our data under storage pressure. Safari may still
  * clear data of sites that are not installed after 7 days without use: installing

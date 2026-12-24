@@ -1,18 +1,19 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from 'react';
 import { activeBeta, NOTE_MAX } from '../../../model/edit';
-import { addAttempt, atDay, FALL_REASONS } from '../../../model/log';
+import { addAttempt, atDay, type FallCauses } from '../../../model/log';
 import { lastMove } from '../../../model/sequence';
-import type { FallReason, Project } from '../../../model/types';
+import type { Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { useDocument } from '../../../store/documentStore';
 import { useUi } from '../../../store/uiStore';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { Stepper } from '../../../ui/Stepper';
+import { nameReason, ReasonPicker } from './ReasonPicker';
 
 /**
- * Details of a fall, after the hold was picked (or skipped): reason and note.
+ * Details of a fall, after the hold was picked (or skipped): reasons and note.
  * Kept as a local draft and saved in one edit, so one attempt is one undo step.
  */
 export function FallSheet({ project }: { project: Project }) {
@@ -25,12 +26,14 @@ export function FallSheet({ project }: { project: Project }) {
   const beta = activeBeta(project);
   const node = nodeId ? beta.nodes.find((n) => n.id === nodeId) : undefined;
 
-  const [reason, setReason] = useState<FallReason | undefined>();
+  const [causes, setCauses] = useState<FallCauses>({});
+  const [ownText, setOwnText] = useState('');
   const [note, setNote] = useState('');
   const [move, setMove] = useState(0);
   useEffect(() => {
     if (!open) return;
-    setReason(undefined);
+    setCauses({});
+    setOwnText('');
     setNote('');
     setMove(0);
   }, [open, nodeId]);
@@ -38,8 +41,10 @@ export function FallSheet({ project }: { project: Project }) {
   const close = () => setDiary({ step: 'idle' });
   const save = () => {
     const fellAtMove = node?.move ?? (move || undefined);
+    // A reason typed but not added yet counts too.
+    const why = nameReason(causes, ownText);
     edit((p) =>
-      addAttempt(p, { result: 'fall', betaId: beta.id, fellAtNodeId: node?.id, fellAtMove, reason, note }, atDay(diaryDay)),
+      addAttempt(p, { result: 'fall', betaId: beta.id, fellAtNodeId: node?.id, fellAtMove, ...why, note }, atDay(diaryDay)),
     );
     close();
   };
@@ -68,25 +73,7 @@ export function FallSheet({ project }: { project: Project }) {
             onChange={(m) => setMove(Math.min(m, lastMove(beta)))}
           />
         )}
-        <section className="flex flex-col gap-2">
-          <h3 className="text-[13px] font-semibold text-muted">{t.log.reason}</h3>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.log.reason}>
-            {FALL_REASONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={reason === r}
-                onClick={() => setReason(reason === r ? undefined : r)}
-                className={`min-h-11 rounded-xl border-2 px-1 text-[15px] font-semibold ${
-                  reason === r ? 'border-accent bg-accent text-on-accent' : 'border-line bg-panel text-fg'
-                }`}
-              >
-                {t.log.reasons[r]}
-              </button>
-            ))}
-          </div>
-        </section>
+        <ReasonPicker project={project} value={causes} onChange={setCauses} text={ownText} onText={setOwnText} />
         <label className="flex flex-col gap-1">
           <span className="flex justify-between text-[13px] font-semibold text-muted">
             {t.log.note}

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTools } from './helpers';
 
@@ -19,6 +19,11 @@ async function openNewProject(page: Page) {
 }
 
 const inspector = (page: Page) => page.getByTestId('inspector');
+/** Screen point on the route line at the height `fy` of the canvas. */
+async function onLine(page: Page, fy: number) {
+  const b = (await page.getByTestId('route-line').boundingBox())!;
+  return { x: b.x + 20, y: b.y + b.height * fy };
+}
 const pressed = (l: Locator) => expect(l).toHaveAttribute('aria-pressed', 'true');
 
 test('place, edit, drag and delete nodes with auto numbering', async ({ page }) => {
@@ -182,21 +187,21 @@ test('an unselected hold pans the wall; tap it first to drag it, then undo', asy
   await page.mouse.click(from.x + 50, from.y - 70);
   await expect(inspector(page)).toContainText('Left hand');
 
-  // A marker (a pin: its head sits 22 px above the point) works the same way once selected.
+  // A marker of the route line works the same way once selected, up and down.
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByTestId('marker-strip').getByRole('button', { name: 'Rest' }).click();
   await tap(0.7, 0.3);
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Rest' }).click(); // disarm
-  const pin = at(0.7, 0.3);
-  await page.mouse.click(pin.x, pin.y - 22);
+  const badge = await onLine(page, 0.3);
+  await page.mouse.click(badge.x, badge.y);
   await expect(inspector(page)).toContainText('Rest');
-  await page.mouse.move(pin.x, pin.y - 22);
+  await page.mouse.move(badge.x, badge.y);
   await page.mouse.down();
-  await page.mouse.move(pin.x - 40, pin.y + 40, { steps: 6 });
+  await page.mouse.move(badge.x, badge.y + 60, { steps: 6 });
   await page.mouse.up();
   await page.getByRole('button', { name: 'Deselect' }).click();
-  await page.mouse.click(pin.x - 40, pin.y + 40);
+  await page.mouse.click(badge.x, badge.y + 60);
   await expect(inspector(page)).toContainText('Rest');
   await page.getByRole('button', { name: 'Deselect' }).click();
 
@@ -272,10 +277,65 @@ test('the highest of the falls is the high point', async ({ page }) => {
   await expect(inspector(page)).toContainText('High point');
   await page.getByRole('button', { name: 'Deselect' }).click();
   await strip.getByRole('button', { name: 'Fall' }).click(); // disarm
-  await tap(0.5, 0.75 - 0.03);
+  const lower = await onLine(page, 0.75);
+  await page.mouse.click(lower.x, lower.y);
   await expect(inspector(page)).toContainText('Fall');
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('dialog')).toContainText('high point');
+});
+
+test('a marker can be placed on the route line, at its height', async ({ page }) => {
+  const { canvas } = await openNewProject(page);
+  const line = page.getByTestId('route-line');
+  await page.getByTestId('marker-strip').getByRole('button', { name: 'Rest' }).click();
+  const spot = await onLine(page, 0.4);
+  await page.mouse.click(spot.x, spot.y);
+  await expect(canvas).toHaveAttribute('data-markers', '1');
+  await expect(line).toHaveAttribute('data-items', '1');
+  await expect(inspector(page)).toContainText('Rest');
+  // The eye hides the line with the rest of the drawing, and the wall stays where it is on screen.
+  await page.getByRole('button', { name: 'Deselect' }).click();
+  const wallX = async () => (await canvas.boundingBox())!.x + Number(await canvas.getAttribute('data-vx'));
+  const x = await wallX();
+  await page.getByRole('button', { name: 'Hide the drawing' }).click();
+  await expect(line).toHaveCount(0);
+  await expect.poll(wallX).toBeCloseTo(x, 0);
+  await page.getByRole('button', { name: 'Show the drawing' }).click();
+  await expect(line).toBeVisible();
+  await expect.poll(wallX).toBeCloseTo(x, 0);
+});
+
+test('sliding along the route line shows one section of the sequence at a time', async ({ page }) => {
+  const { canvas, tap } = await openNewProject(page);
+  for (const [i, y] of [0.85, 0.72, 0.59, 0.46, 0.33].entries()) {
+    await page.getByRole('button', { name: i % 2 ? 'Right hand' : 'Left hand' }).click();
+    await tap(i % 2 ? 0.6 : 0.35, y);
+  }
+  await expect(canvas).toHaveAttribute('data-nodes', '5');
+  const vx = await canvas.getAttribute('data-vx');
+
+  const from = await onLine(page, 0.88);
+  const to = await onLine(page, 0.3);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y - 12, { steps: 2 });
+  await expect(canvas).toHaveAttribute('data-section', '1-3');
+  const row = page.getByTestId('section');
+  await expect(row).toContainText('Moves 1–3 / 5');
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await expect(canvas).toHaveAttribute('data-section', '3-5');
+  await page.mouse.up();
+  // It stays after the finger is gone, and the wall was not panned.
+  await expect(row).toContainText('Moves 3–5 / 5');
+  await expect(canvas).toHaveAttribute('data-vx', vx!);
+
+  await expect(row.getByRole('button', { name: 'Section above' })).toBeDisabled();
+  await row.getByRole('button', { name: 'Section below' }).click();
+  await expect(canvas).toHaveAttribute('data-section', '2-4');
+  // A tap on an empty spot goes back to the whole route, without placing anything.
+  await tap(0.15, 0.2);
+  await expect(row).toHaveCount(0);
+  await expect(canvas).toHaveAttribute('data-nodes', '5');
 });
 
 test('holding + or − keeps stepping, faster and faster, as one undo step', async ({ page }) => {

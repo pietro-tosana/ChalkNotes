@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MPL-2.0
+// SPDX-License-Identifier: AGPL-3.0-only
 import type { Size } from '../../../model/geometry';
 
 /** Long side cap at import: keeps iOS canvas memory in check. */
@@ -19,8 +19,8 @@ export function centerSquare(size: Size): { x: number; y: number; side: number }
   return { x: Math.round((size.width - side) / 2), y: Math.round((size.height - side) / 2), side };
 }
 
-/** Side of the profile photo: shown at 64 px, sharp on a 3× screen, a few tens of KB. */
-export const AVATAR_SIDE = 256;
+/** Side of the profile photo: a tap opens it as wide as the phone, so sharp there too (100-300 KB). */
+export const AVATAR_SIDE = 1080;
 
 export interface ImportedPhoto {
   blob: Blob;
