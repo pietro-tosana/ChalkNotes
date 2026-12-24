@@ -12,6 +12,15 @@
     <meta name="apple-mobile-web-app-title" content="ChalkNotes" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <!-- The theme before the first paint, so a dark phone sees no light flash. Same rule as src/store/prefs.ts. -->
+    <script>
+      try {
+        var p = JSON.parse(localStorage.getItem('chalknotes:prefs')) || {};
+        var mode = p.themeMode || (p.theme === 'dark' ? 'dark' : 'auto');
+        if (mode === 'dark' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    </script>
     <title>ChalkNotes</title>
   </head>
   <body>

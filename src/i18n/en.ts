@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { LimbColorName } from '../store/prefs';
+import type { LimbColorName, ThemeMode } from '../store/prefs';
 import type { PlaybackSpeed } from '../model/playback';
 import type { ClimbStyle, CruxKind, FallReason, HoldType, LayerKind, Limb, PlaceKind, TacticalKind } from '../model/types';
 
@@ -100,7 +100,9 @@ export const en = {
     sketch: 'Simple map: the real map needs a connection the first time it opens.',
   },
   settings: {
-    darkMode: 'Dark mode',
+    theme: 'Theme',
+    themeHint: 'Automatic follows the light or dark setting of your phone.',
+    themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' } satisfies Record<ThemeMode, string>,
     arrows: 'Arrows between moves',
     arrowsHint: 'A line from each hold to the next one of the same hand or foot.',
     leftColor: 'Left hand and foot',
@@ -589,7 +591,7 @@ export const en = {
     profile: {
       card: { title: 'You', text: 'Your name and photo stay on this device.' },
       feedback: { title: 'Tell me', text: 'This is a beta: send a problem or an idea from here.' },
-      settings: { title: 'Settings', text: 'Dark mode, language, arrows between moves and the colours of hands and feet.' },
+      settings: { title: 'Settings', text: 'Light or dark theme, language, arrows between moves and the colours of hands and feet.' },
       help: { title: 'Help', text: 'Show these tutorials again, or add the example projects back.' },
     },
     editor: {

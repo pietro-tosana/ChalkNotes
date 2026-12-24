@@ -5,11 +5,12 @@ import { App } from './app/App';
 import { seedSamplesOnce } from './db/samples';
 import { requestPersistentStorage } from './db/storage';
 import { syncDocumentLang } from './i18n';
-import { applyPrefs } from './store/prefs';
+import { applyPrefs, watchSystemTheme } from './store/prefs';
 import './index.css';
 
 syncDocumentLang();
 applyPrefs();
+watchSystemTheme();
 void requestPersistentStorage();
 
 function render() {

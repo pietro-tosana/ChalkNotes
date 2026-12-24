@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flipTo, sideShown } from '../../app/flip';
 import { navigate } from '../../app/router';
 import { projects } from '../../db/projects';
 import { dateLocale, t } from '../../i18n';
@@ -9,8 +10,8 @@ import { attemptMove, dayKey, DAY_NOTE_MAX, deleteAttempt, fallAtMove, logStats,
 import { projectStatus } from '../../model/overview';
 import { lastMove } from '../../model/sequence';
 import type { Attempt, AttemptResult, Project, Session } from '../../model/types';
-import { Button, IconButton } from '../../ui/Button';
-import { BackIcon, CalendarIcon, ChevronDownIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
+import { Button } from '../../ui/Button';
+import { CalendarIcon, ChevronDownIcon, PencilIcon, PinIcon, TrashIcon } from '../../ui/icons';
 import { DayBadge } from '../../ui/DayBadge';
 import { DayField } from '../../ui/DayField';
 import { Segmented } from '../../ui/Segmented';
@@ -19,9 +20,13 @@ import { nameReason, ReasonPicker } from '../editor/diary/ReasonPicker';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
+import { SheetHeader, TurnButton } from '../sheet/Sheet';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 import { Tour } from '../tour/Tour';
 import { DaySheet } from './DaySheet';
+
+/** Turns the sheet back to the wall. */
+const openWall = (projectId: string, opts?: { log?: boolean }) => flipTo('wall', () => navigate.editor(projectId, opts));
 
 /** Applies a pure edit to the stored project; resolves false when the save failed (the alert shows). */
 type Edit = SaveEdit;
@@ -44,6 +49,11 @@ export function JournalScreen({ projectId }: { projectId: string }) {
   const project = useLiveQuery(() => projects.get(projectId).then((p) => p ?? null), [projectId]);
   const [failed, setFailed] = useState(false);
 
+  const loaded = project !== undefined;
+  useEffect(() => {
+    if (loaded) sideShown('diary');
+  }, [loaded]);
+
   const edit: Edit = (fn) =>
     projects.mutate(projectId, fn).then(
       () => {
@@ -59,27 +69,7 @@ export function JournalScreen({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-3 pb-1 pl-1">
-        <IconButton label={t.journal.back} onClick={() => navigate.back()}>
-          <BackIcon />
-        </IconButton>
-        <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold">
-          {t.journal.title}
-          {project && <span className="font-normal text-muted"> · {project.meta.name}</span>}
-        </h1>
-        {project && (
-          <button
-            type="button"
-            onClick={() => navigate.editor(project.id)}
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-accent"
-          >
-            <span className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5">
-              <WallIcon className="size-4" />
-              {t.journal.wall}
-            </span>
-          </button>
-        )}
-      </header>
+      <SheetHeader project={project} title={project === null ? t.journal.title : undefined} onBack={() => navigate.back()} />
 
       {failed && (
         <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-on-accent">
@@ -87,9 +77,18 @@ export function JournalScreen({ projectId }: { projectId: string }) {
         </p>
       )}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        {project === null && <p className="p-6 text-center text-muted">{t.journal.notFound}</p>}
-        {project && <Journal project={project} edit={edit} />}
+      <main data-sheet className="flex min-h-0 flex-1 flex-col">
+        {project && (
+          <div className="flex shrink-0 items-center justify-between p-1 pl-5">
+            <h2 className="font-serif text-[20px] font-semibold">{t.journal.title}</h2>
+            {/* The same spot as on the wall. */}
+            <TurnButton to="wall" onTurn={() => openWall(project.id)} />
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {project === null && <p className="p-6 text-center text-muted">{t.journal.notFound}</p>}
+          {project && <Journal project={project} edit={edit} />}
+        </div>
       </main>
       <Tour name="journal" ready={!!project} />
     </div>
@@ -116,10 +115,10 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
   };
 
   return (
-    <div className="flex flex-col gap-5 px-4 pt-4 pb-8">
+    <div className="flex flex-col gap-5 px-4 pt-1 pb-8">
       <Overview project={p} />
 
-      <Button variant="primary" block data-tour="journal-log" onClick={() => navigate.editor(p.id, { log: true })}>
+      <Button variant="primary" block data-tour="journal-log" onClick={() => openWall(p.id, { log: true })}>
         <PencilIcon />
         {t.journal.log}
       </Button>
@@ -164,7 +163,7 @@ function Overview({ project: p }: { project: Project }) {
       <div className="flex gap-4">
         <button
           type="button"
-          onClick={() => navigate.editor(p.id)}
+          onClick={() => openWall(p.id)}
           aria-label={t.journal.openWall}
           className="h-32 w-24 shrink-0 overflow-hidden rounded-xl"
         >

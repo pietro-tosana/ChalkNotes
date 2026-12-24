@@ -97,7 +97,9 @@ export const fr: Strings = {
     sketch: 'Carte simplifiée : la vraie carte a besoin du réseau la première fois.',
   },
   settings: {
-    darkMode: 'Mode sombre',
+    theme: 'Thème',
+    themeHint: 'Automatique suit le mode clair ou sombre du téléphone.',
+    themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },
     arrows: 'Flèches entre les mouvements',
     arrowsHint: 'Un trait de chaque prise à la suivante de la même main ou du même pied.',
     leftColor: 'Main et pied gauches',
@@ -586,7 +588,7 @@ export const fr: Strings = {
     profile: {
       card: { title: 'Toi', text: 'Ton nom et ta photo restent sur cet appareil.' },
       feedback: { title: 'Écris-moi', text: 'C’est une bêta : envoie un problème ou une idée d’ici.' },
-      settings: { title: 'Réglages', text: 'Mode sombre, langue, flèches entre les mouvements et couleurs des mains et des pieds.' },
+      settings: { title: 'Réglages', text: 'Thème clair ou sombre, langue, flèches entre les mouvements et couleurs des mains et des pieds.' },
       help: { title: 'Aide', text: 'Revois ces tutoriels ou ajoute à nouveau les projets d’exemple.' },
     },
     editor: {

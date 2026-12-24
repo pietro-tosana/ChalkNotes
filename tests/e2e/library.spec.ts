@@ -195,13 +195,21 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   await page.goto('/#/profile');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-  await page.getByRole('switch', { name: 'Dark mode' }).click();
+  // Out of the box the theme is the phone's, also when it changes while the app is open.
+  const theme = page.getByRole('radiogroup', { name: 'Theme' });
+  await expect(theme.getByRole('radio', { name: 'Automatic' })).toHaveAttribute('aria-checked', 'true');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await theme.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await theme.getByRole('radio', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   const arrows = page.getByRole('switch', { name: 'Arrows between moves' });
-  await expect(arrows).toBeChecked();
-  await arrows.click();
   await expect(arrows).not.toBeChecked();
+  await arrows.click();
+  await expect(arrows).toBeChecked();
 
   // Picking the right side's colour for the left hand swaps the two sides.
   await page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' }).click();
@@ -210,7 +218,7 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.getByRole('switch', { name: 'Arrows between moves' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Arrows between moves' })).toBeChecked();
   await expect(page.getByRole('radiogroup', { name: 'Left hand and foot' }).getByRole('radio', { name: 'Orange' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radiogroup', { name: 'Right hand and foot' }).getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
   const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());

@@ -94,6 +94,43 @@ test('a boulder is sent with Top', async ({ page }) => {
   await expect(page.getByTestId('diary-status')).toContainText('Attempt 1: topped!');
 });
 
+test('wall and diary are two sides of a sheet: it turns both ways, not with reduced motion', async ({ page }) => {
+  // Every value `data-flip` takes, i.e. every turn of the sheet.
+  await page.addInitScript(() => {
+    const turns: string[] = [];
+    Object.assign(window, { turns });
+    new MutationObserver(() => {
+      const side = document.documentElement.dataset.flip;
+      if (side) turns.push(side);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-flip'] });
+  });
+  const turns = () => page.evaluate(() => (window as unknown as { turns: string[] }).turns);
+  await openWithMoves(page, 'Boulder');
+  // The button to the other side, named after it, in the same spot (top right) on both.
+  const turn = page.locator('[data-turn]');
+  const spot = async () => {
+    const b = (await turn.boundingBox())!;
+    return { top: b.y, right: b.x + b.width, height: b.height };
+  };
+  await expect(turn).toHaveText('Diary');
+  const onWall = await spot();
+
+  await page.getByRole('button', { name: 'Diary' }).click();
+  await expect(page).toHaveURL(/\/diary$/);
+  await expect(page.locator('html')).not.toHaveAttribute('data-flip');
+  await expect(turn).toHaveText('Wall');
+  expect(await spot()).toEqual(onWall);
+  await page.getByRole('button', { name: 'Wall', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Diary' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-flip');
+  expect(await turns()).toEqual(['diary', 'wall']);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Diary' }).click();
+  await expect(page).toHaveURL(/\/diary$/);
+  expect(await turns()).toHaveLength(2);
+});
+
 test('the diary page: overview, day note, fix or delete an attempt', async ({ page }) => {
   const { tap } = await openWithMoves(page, 'Lead');
   await startLogging(page);
