@@ -315,16 +315,16 @@ tests/e2e/      Playwright specs (mobile viewport)
 - During a gesture, write the Konva stage transform directly. Commit to the store only on
   gesture end.
 - The gesture state machine is pure (`gestureMachine.ts`) and unit-tested.
+- Wall and diary are the two sides of one sheet: going from one to the other turns it over
+  (`src/app/flip.ts`, View Transitions, about half a second; `flipTo(side, go)` waits for the new screen's
+  `sideShown`). Without that API or with reduced motion the screen just changes. Opening the diary from
+  Home or My projects does not turn anything.
 - Playback is a mode of the editor (`uiStore.playback`): the steps come from
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
   can be edited, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
 - Attempt logging is another read-only mode (`uiStore.diary`, route `#/p/<id>?log`): a tap
   edits nothing, except in the 'pick' step where a tap on a node chooses the hold of a fall.
-- Wall and diary are the two sides of one sheet: going from one to the other turns it over
-  (`src/app/flip.ts`, View Transitions, about half a second; `flipTo(side, go)` waits for the new screen's
-  `sideShown`). Without that API or with reduced motion the screen just changes. Opening the diary from
-  Home or My projects does not turn anything.
 - The diary is its own page (`src/features/journal/`, route `#/p/<id>/diary`): route overview
   and one page per day (day note + voice notes + attempts). Voice notes (`src/features/voice/`)
   use MediaRecorder, MP4/AAC first (plays on every phone) else WebM/Opus, 64 kb/s, at most 3 min;
