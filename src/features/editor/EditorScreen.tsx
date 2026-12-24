@@ -10,13 +10,13 @@ import { editorSession, flushPending, leave, openJournal } from './session';
 import { redo, undo, useDocument } from '../../store/documentStore';
 import { sideColor, usePrefs } from '../../store/prefs';
 import { useUi } from '../../store/uiStore';
-import { Button, IconButton } from '../../ui/Button';
-import { BackIcon, BookIcon, EyeIcon, EyeOffIcon, FitIcon, FullscreenIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
+import { IconButton } from '../../ui/Button';
+import { EyeIcon, EyeOffIcon, FitIcon, FullscreenIcon, PencilIcon, PlayIcon, RedoIcon, ShareIcon, UndoIcon } from '../../ui/icons';
 import { uiState } from '../../db/uiState';
 import { activeBeta } from '../../model/edit';
 import { playbackSteps } from '../../model/playback';
 import { LimbIcon } from './toolbar/LimbIcon';
-import { GradeChip, metaLine } from '../library/ProjectCard';
+import { SheetHeader, SideSwitch } from '../sheet/Sheet';
 import { ExportSheet } from '../io/ExportSheet';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { BackgroundSheet } from './toolbar/BackgroundSheet';
@@ -126,21 +126,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
   return (
     <div className="flex h-full flex-col" style={colorVars}>
       {!fullscreen && (
-        <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-1 pb-1.5 pl-1">
-          <IconButton label={t.editor.back} onClick={() => void leave()}>
-            <BackIcon />
-          </IconButton>
-          <div className="min-w-0 flex-1">
-            {project && (
-              <>
-                <h1 className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-serif text-[20px] leading-tight font-semibold">{project.meta.name}</span>
-                  <GradeChip grade={project.meta.grade} />
-                </h1>
-                <p className="truncate text-[13px] text-muted">{metaLine(project)}</p>
-              </>
-            )}
-          </div>
+        <SheetHeader project={project} onBack={() => void leave()}>
           {project && (
             <>
               <IconButton label={t.editor.undo} disabled={!canUndo || playing} className="disabled:opacity-35" onClick={undo}>
@@ -154,7 +140,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
               </IconButton>
             </>
           )}
-        </header>
+        </SheetHeader>
       )}
 
       {saveError && (
@@ -163,7 +149,7 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
         </p>
       )}
 
-      <main className="relative min-h-0 flex-1">
+      <main data-sheet className="relative min-h-0 flex-1">
         {state === 'missing' && (
           <p className="flex h-full items-center justify-center p-6 text-center text-muted">{t.editor.notFound}</p>
         )}
@@ -177,17 +163,12 @@ export function EditorScreen({ projectId, log = false }: { projectId: string; lo
             {t.editor.fullscreenHint}
           </p>
         )}
+        {/* Top left, across from Play and away from the first holds: the same spot as in the diary. */}
+        {state === 'ready' && project && !playing && !fullscreen && (
+          <SideSwitch side="wall" onTurn={() => void openJournal(project.id)} data-tour="editor-diary" className="absolute top-2 left-2" />
+        )}
         {state === 'ready' && project && !playing && !logging && !fullscreen && (
           <>
-            {/* Top left, across from Play: named, and away from the first holds at the bottom. */}
-            <Button
-              data-tour="editor-diary"
-              onClick={() => void openJournal(project.id)}
-              className="absolute top-2 left-2 min-h-12 rounded-full! border-accent! bg-accent-soft! text-accent! shadow-md"
-            >
-              <BookIcon />
-              {t.log.open}
-            </Button>
             <div className="absolute top-2 right-2 flex flex-col gap-2" data-tour="editor-view">
               <IconButton
                 label={t.playback.start}

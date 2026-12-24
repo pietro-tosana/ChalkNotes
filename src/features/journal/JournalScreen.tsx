@@ -10,13 +10,14 @@ import { dayKey, DAY_NOTE_MAX, deleteAttempt, FALL_REASONS, logStats, moveAttemp
 import { projectStatus } from '../../model/overview';
 import { lastMove } from '../../model/sequence';
 import type { Attempt, Project, Session } from '../../model/types';
-import { Button, IconButton } from '../../ui/Button';
-import { BackIcon, PencilIcon, PinIcon, TrashIcon, WallIcon } from '../../ui/icons';
+import { Button } from '../../ui/Button';
+import { PencilIcon, PinIcon, TrashIcon } from '../../ui/icons';
 import { DayBadge } from '../../ui/DayBadge';
 import { DayField } from '../../ui/DayField';
 import { attemptText, timeLabel } from '../editor/diary/summary';
 import { ProjectPicture } from '../library/Cover';
 import { GradeChip } from '../library/ProjectCard';
+import { SheetHeader, SideSwitch } from '../sheet/Sheet';
 import { VoiceNotes, type SaveEdit } from '../voice/VoiceNotes';
 import { Tour } from '../tour/Tour';
 
@@ -64,27 +65,7 @@ export function JournalScreen({ projectId }: { projectId: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="pt-safe flex items-center gap-1 border-b border-line bg-panel pr-3 pb-1 pl-1">
-        <IconButton label={t.journal.back} onClick={() => navigate.back()}>
-          <BackIcon />
-        </IconButton>
-        <h1 className="min-w-0 flex-1 truncate text-[17px] font-semibold">
-          {t.journal.title}
-          {project && <span className="font-normal text-muted"> · {project.meta.name}</span>}
-        </h1>
-        {project && (
-          <button
-            type="button"
-            onClick={() => openWall(project.id)}
-            className="flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[15px] font-semibold text-accent"
-          >
-            <span className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5">
-              <WallIcon className="size-4" />
-              {t.journal.wall}
-            </span>
-          </button>
-        )}
-      </header>
+      <SheetHeader project={project} title={project === null ? t.journal.title : undefined} onBack={() => navigate.back()} />
 
       {failed && (
         <p role="alert" className="bg-danger px-4 py-2 text-sm font-semibold text-on-accent">
@@ -92,9 +73,17 @@ export function JournalScreen({ projectId }: { projectId: string }) {
         </p>
       )}
 
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        {project === null && <p className="p-6 text-center text-muted">{t.journal.notFound}</p>}
-        {project && <Journal project={project} edit={edit} />}
+      <main data-sheet className="flex min-h-0 flex-1 flex-col">
+        {project && (
+          // The same spot as on the wall.
+          <div className="shrink-0 p-2">
+            <SideSwitch side="diary" onTurn={() => openWall(project.id)} />
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {project === null && <p className="p-6 text-center text-muted">{t.journal.notFound}</p>}
+          {project && <Journal project={project} edit={edit} />}
+        </div>
       </main>
       <Tour name="journal" ready={!!project} />
     </div>
@@ -108,7 +97,7 @@ function Journal({ project: p, edit }: { project: Project; edit: Edit }) {
   const older = pages.filter((s) => s.day !== today);
 
   return (
-    <div className="flex flex-col gap-5 px-4 pt-4 pb-8">
+    <div className="flex flex-col gap-5 px-4 pt-1 pb-8">
       <Overview project={p} />
 
       <Button variant="primary" block data-tour="journal-log" onClick={() => openWall(p.id, { log: true })}>
