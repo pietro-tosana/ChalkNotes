@@ -65,7 +65,7 @@ const PER_PLACE = 200;
 const MAX_BODY = PAYLOAD_MAX + 4000;
 /** Closed reports are kept this long (privacy page), then deleted. */
 export const REPORT_KEEP_MS = 180 * DAY;
-/** Pins of the same unmapped crag, dropped by two climbers, are one place. */
+/** Pins of the same unmapped crag, dropped by two climbers, are one place (about 300 m). */
 const SAME_PIN_DEG = 0.003;
 
 class ApiError extends Error {
@@ -449,16 +449,27 @@ async function publishBeta(db: Database, p: Profile, id: string, { payload, pin 
   return { beta: toMine((await betaRow(db, id))!) };
 }
 
+const NEAR = 'lat BETWEEN ? AND ? AND lon BETWEEN ? AND ?';
+const around = ({ lat, lon }: { lat: number; lon: number }) => [lat - SAME_PIN_DEG, lat + SAME_PIN_DEG, lon - SAME_PIN_DEG, lon + SAME_PIN_DEG];
+
 type Meta = Awaited<ReturnType<typeof decodeBeta>>['project']['meta'];
 
 async function placeOf(db: Database, meta: Meta, pin: { lat: number; lon: number } | undefined): Promise<{ key: string; name: string; lat: number; lon: number }> {
   const crag = cragOf(meta.location);
   const name = meta.crag ?? crag?.name ?? meta.area ?? meta.name;
-  if (crag?.lat !== undefined && crag.lon !== undefined) return { key: `${crag.source}:${crag.id}`, name: crag.name || name, lat: crag.lat, lon: crag.lon };
+  if (crag?.lat !== undefined && crag.lon !== undefined) {
+    const place = { key: `${crag.source}:${crag.id}`, name: crag.name || name, lat: crag.lat, lon: crag.lon };
+    // Pins dropped there under the same name, before anybody linked the crag, join it.
+    await db
+      .prepare(`UPDATE betas SET place = ?, place_name = ?, lat = ?, lon = ? WHERE place LIKE 'pin:%' AND place_name = ? AND ${NEAR}`)
+      .bind(place.key, place.name, place.lat, place.lon, place.name, ...around(place))
+      .run();
+    return place;
+  }
   if (!pin) throw new ApiError(400, 'no-place');
   const near = await db
-    .prepare(`SELECT place, place_name, lat, lon FROM betas WHERE place LIKE 'pin:%' AND lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? ORDER BY created_at LIMIT 1`)
-    .bind(pin.lat - SAME_PIN_DEG, pin.lat + SAME_PIN_DEG, pin.lon - SAME_PIN_DEG, pin.lon + SAME_PIN_DEG)
+    .prepare(`SELECT place, place_name, lat, lon FROM betas WHERE (place LIKE 'pin:%' OR place_name = ?) AND ${NEAR} ORDER BY place LIKE 'pin:%', created_at LIMIT 1`)
+    .bind(name, ...around(pin))
     .first<{ place: string; place_name: string; lat: number; lon: number }>();
   if (near) return { key: near.place, name: near.place_name, lat: near.lat, lon: near.lon };
   // ~10 m is enough to find a crag.

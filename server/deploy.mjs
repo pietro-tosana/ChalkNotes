@@ -27,6 +27,13 @@ config.name += suffix;
 const db = config.d1_databases[0];
 db.database_name += suffix;
 
+const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/subdomain`, {
+  headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
+});
+const subdomain = (await res.json())?.result?.subdomain;
+if (!subdomain) throw new Error('No workers.dev subdomain: open Workers & Pages once in the Cloudflare dashboard');
+const url = `https://${config.name}.${subdomain}.workers.dev`;
+
 const find = () => JSON.parse(wrangler(['d1', 'list', '--json'], true)).find((d) => d.name === db.database_name);
 let found = find();
 if (!found) {
@@ -46,11 +53,5 @@ if (!moderators.every((m) => /^[a-z0-9_]+$/.test(m))) throw new Error('COMMUNITY
 const names = moderators.map((m) => `'${m}'`).join(', ');
 wrangler(['d1', 'execute', 'DB', '--remote', '--yes', '--config', generated, '--command', `UPDATE profiles SET moderator = (username IN (${names || "''"}))`]);
 
-const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/subdomain`, {
-  headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` },
-});
-const subdomain = (await res.json())?.result?.subdomain;
-if (!subdomain) throw new Error('No workers.dev subdomain: open Workers & Pages once in the Cloudflare dashboard');
-const url = `https://${config.name}.${subdomain}.workers.dev`;
 console.log(url);
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${channel}=${url}\n`);

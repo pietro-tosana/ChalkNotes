@@ -76,7 +76,8 @@ export function CommunityExplore({ onNew }: { onNew: (place: CatalogPlace) => vo
                       <PinIcon className="size-4 shrink-0 text-rust" />
                       <span className="truncate text-[16px] leading-tight font-semibold">{p.name}</span>
                     </span>
-                    <span className="truncate text-[13px] text-muted">{[p.area, c.count(p.count)].filter(Boolean).join(' · ')}</span>
+                    {p.area && <span className="truncate text-[13px] text-muted">{p.area}</span>}
+                    <span className="text-[13px] text-muted">{c.count(p.count)}</span>
                   </button>
                 </li>
               ))}

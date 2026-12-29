@@ -225,8 +225,8 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());
   expect(limbL).toBe('#f08c3e'); // orange, lifted for the dark theme
 
-  // Community and account are announced, not usable yet.
-  await expect(page.getByRole('switch', { name: 'Private profile' })).toBeDisabled();
+  // The public profile is offered, never made by itself.
+  await expect(page.getByRole('button', { name: 'Choose a username' })).toBeVisible();
 });
 
 test('Profile shows the release, and the feedback form sends the message with version and phone', async ({ page }) => {

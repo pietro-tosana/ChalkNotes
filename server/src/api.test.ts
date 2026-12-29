@@ -187,6 +187,17 @@ describe('betas', () => {
     expect((await call('GET', '/v1/places')).body.places).toEqual([{ key: 'pin:45.1,7.1', name: 'New wall', lat: 45.1, lon: 7.1, count: 2 }]);
   });
 
+  it('joins a pin and the mapped crag of the same name, whichever comes first', async () => {
+    const { key } = await climber('marta');
+    const pin = { lat: 45.4571, lon: 7.3001 };
+    const byHand = drawn({ ...CRAG, location: { refs: [], ...pin, coordsFrom: 'map' } });
+    const send = async (p: Project, at?: typeof pin) => call('PUT', `/v1/betas/${crypto.randomUUID()}`, await published(p, at), key);
+    await send(byHand, pin);
+    await send(drawn());
+    await send(byHand, pin);
+    expect((await call('GET', '/v1/places')).body.places).toMatchObject([{ key: 'osm:node/1', count: 3 }]);
+  });
+
   it('refuses an empty drawing, a broken one and the eleventh of the day', async () => {
     const { key } = await climber('marta');
     expect((await put(key, undefined, newProject(CRAG))).res.body.error).toBe('empty');
