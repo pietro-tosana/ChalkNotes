@@ -23,7 +23,7 @@ import {
 import { LimbIcon } from './LimbIcon';
 import { MarkerIcon } from '../../../ui/markerGlyphs';
 import { canvasPalette } from '../canvas/palette';
-import { markerName, selectedItem } from './selected';
+import { itemLine, selectedItem } from './selected';
 
 export type SheetName = 'background' | 'colors' | 'layers' | 'item';
 
@@ -74,23 +74,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
       {item ? (
         <div className="flex items-center gap-1" data-testid="inspector">
           <p className="min-w-0 flex-1 truncate pl-1 text-[15px] font-semibold">
-            {item.type === 'node'
-              ? [
-                  t.limb[item.node.limb],
-                  item.node.match !== undefined
-                    ? t.item.movesShort(item.node.move, item.node.match)
-                    : t.item.moveShort(item.node.move),
-                  item.node.hold !== 'generic' && t.hold[item.node.hold],
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              : [
-                  markerName(project, item.marker),
-                  item.marker.layer === 'tactics' && item.marker.afterMove && t.item.afterShort(item.marker.afterMove),
-                  item.marker.layer === 'crux' && item.marker.move && t.item.moveShort(item.marker.move),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+            {itemLine(project, item)}
           </p>
           <Button onClick={() => onSheet('item')}>
             <PencilIcon />
@@ -155,7 +139,7 @@ export function EditorToolbar({ project, onSheet }: { project: Project; onSheet:
 }
 
 /** The section on show (from the route line): its moves and notes, one section down or up, the whole route. */
-function SectionRow({ beta, section }: { beta: Beta; section: Section }) {
+export function SectionRow({ beta, section }: { beta: Beta; section: Section }) {
   const goTo = useUi((s) => s.goToSection);
   const setSection = useUi((s) => s.setSection);
   const notes = beta.nodes

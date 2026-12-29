@@ -21,3 +21,20 @@ export function selectedItem(project: Project, sel: Selection | null): SelectedI
 /** A marker's name; the highest fall of the route is its high point. */
 export const markerName = (project: Project, marker: Marker) =>
   marker.id === highPointFallId(activeBeta(project)) ? t.log.highPoint : t.marker[marker.kind];
+
+/** The item in one line: "Left hand · move 3 · Crimp", "Clip · after 5". */
+export function itemLine(project: Project, item: SelectedItem): string {
+  const parts =
+    item.type === 'node'
+      ? [
+          t.limb[item.node.limb],
+          item.node.match !== undefined ? t.item.movesShort(item.node.move, item.node.match) : t.item.moveShort(item.node.move),
+          item.node.hold !== 'generic' && t.hold[item.node.hold],
+        ]
+      : [
+          markerName(project, item.marker),
+          item.marker.layer === 'tactics' && item.marker.afterMove && t.item.afterShort(item.marker.afterMove),
+          item.marker.layer === 'crux' && item.marker.move && t.item.moveShort(item.marker.move),
+        ];
+  return parts.filter(Boolean).join(' · ');
+}

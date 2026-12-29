@@ -57,6 +57,9 @@ interface UiState {
    */
   fullscreen: boolean;
   setFullscreen: (v: boolean) => void;
+  /** A beta opened from a link: look, tap and play, but nothing can be changed. */
+  viewing: boolean;
+  setViewing: (v: boolean) => void;
   /** Day the attempt log writes to ("YYYY-MM-DD"); null = today. Back to today when the log closes. */
   diaryDay: string | null;
   setDrawingsHidden: (v: boolean) => void;
@@ -101,6 +104,8 @@ export const useUi = create<UiState>()((set) => ({
   drawingsHidden: false,
   fullscreen: false,
   diaryDay: null,
+  viewing: false,
+  setViewing: (viewing) => set({ viewing }),
   setFullscreen: (fullscreen) => set(fullscreen ? { fullscreen, tool: null, selection: null, section: null } : { fullscreen }),
   // Hiding the drawing drops the armed tool and the selection (nothing to place or drag unseen).
   setDrawingsHidden: (drawingsHidden) => set(drawingsHidden ? { drawingsHidden, tool: null, selection: null, section: null } : { drawingsHidden }),
@@ -144,5 +149,6 @@ export const useUi = create<UiState>()((set) => ({
       drawingsHidden: false,
       fullscreen: false,
       diaryDay: null,
+      viewing: false,
     }),
 }));

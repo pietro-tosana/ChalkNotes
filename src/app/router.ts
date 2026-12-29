@@ -10,13 +10,15 @@ import { useSyncExternalStore } from 'react';
  *   #/profile     → Profile tab
  *   #/p/<id>      → editor (#/p/<id>?log opens it in attempt-log mode)
  *   #/p/<id>/diary → the project's diary
+ *   #/b/<data>    → a beta shared as a link, the whole of it in <data> (features/io/betaLink.ts)
  * The Italian paths of the first versions (#/progetti, ?registra, /diario…) still work.
  */
 export type TabName = 'home' | 'projects' | 'explore' | 'profile';
 export type Route =
   | { name: 'tab'; tab: TabName }
   | { name: 'editor'; projectId: string; log: boolean }
-  | { name: 'journal'; projectId: string };
+  | { name: 'journal'; projectId: string }
+  | { name: 'shared'; payload: string };
 
 export const TABS: readonly TabName[] = ['home', 'projects', 'explore', 'profile'];
 
@@ -40,6 +42,8 @@ export function parseHash(hash: string): Route {
     const projectId = decodeURIComponent(m[1]);
     return m[2] ? { name: 'journal', projectId } : { name: 'editor', projectId, log: !!m[3] };
   }
+  const shared = /^#\/b\/([\w-]*)/.exec(hash);
+  if (shared) return { name: 'shared', payload: shared[1] ?? '' };
   const path = hash.replace(/[?].*$/, '').replace(/\/$/, '');
   const tab = TABS.find((t) => TAB_PATHS[t].replace(/\/$/, '') === path);
   return { name: 'tab', tab: tab ?? LEGACY_TAB_PATHS[path] ?? 'home' };
@@ -85,6 +89,9 @@ export const navigate = {
   back: () => navigate.tab(lastTab()),
   editor: (projectId: string, opts?: { log?: boolean }) => {
     window.location.hash = `#/p/${encodeURIComponent(projectId)}${opts?.log ? '?log' : ''}`;
+  },
+  shared: (payload: string) => {
+    window.location.hash = `#/b/${payload}`;
   },
   journal: (projectId: string) => {
     window.location.hash = `#/p/${encodeURIComponent(projectId)}/diary`;

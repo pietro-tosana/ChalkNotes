@@ -96,6 +96,11 @@ export const ImageIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="16" cy="9" r="1.5" />
   </svg>
 );
+export const LinkIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1" />
+  </svg>
+);
 export const ShareIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8" />
