@@ -420,7 +420,7 @@ export const it: Strings = {
     opening: 'Apro il beta…',
     region: 'Beta condiviso',
     intro: (n: number) => `Un beta condiviso con te${n > 0 ? ` · ${n === 1 ? '1 mossa' : `${n} mosse`}` : ''}`,
-    tip: 'Tocca una presa per i dettagli, o riproduci tutta la sequenza.',
+    tip: 'Tocca una presa o un simbolo per leggere le note, o riproduci la sequenza.',
     photo: 'L’originale è disegnato su una foto, che non è nel link.',
     save: 'Salva nel mio quaderno',
     open: 'Apri nel mio quaderno',

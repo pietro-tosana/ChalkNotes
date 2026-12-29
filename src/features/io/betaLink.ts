@@ -111,7 +111,11 @@ export function canShareBeta(p: Project): boolean {
 
 function pack(p: Project): Packed {
   const beta = activeBeta(p);
-  const { meta, background: bg } = p;
+  const { background: bg } = p;
+  // The names have no limit in the form, but they do in a link.
+  const cut = (v: string | undefined, max = 200) => v?.slice(0, max);
+  const { meta: m } = p;
+  const meta = { ...m, name: cut(m.name)!, grade: cut(m.grade, 40), area: cut(m.area), crag: cut(m.crag), sector: cut(m.sector) };
   const x = (v: number) => Math.round(v * UNIT);
   const y = (v: number) => Math.round((v * UNIT) / bg.aspectRatio);
   const names = [meta.name, meta.area, meta.crag, meta.sector];
@@ -132,7 +136,7 @@ function pack(p: Project): Packed {
       ? {
           r: loc.refs.slice(0, 12).map((ref): [number, string, number, string | number] => {
             const same = names.indexOf(ref.name);
-            return [SOURCES.indexOf(ref.source), ref.id, KINDS.indexOf(ref.kind), same >= 0 ? same : ref.name];
+            return [SOURCES.indexOf(ref.source), ref.id, KINDS.indexOf(ref.kind), same >= 0 ? same : cut(ref.name)!];
           }),
         }
       : {}),

@@ -30,17 +30,21 @@ export function playbackSteps(beta: Beta): SequenceStep[] {
   return getSequence(beta).filter((s) => (s.kind === 'move' ? moves : tactics));
 }
 
-/** Notes shown for a step: node notes in order, or the marker's note. */
-export function stepNotes(step: SequenceStep): string[] {
-  const notes = step.kind === 'move' ? step.nodes.map((n) => n.note) : [step.marker.note];
+/**
+ * Notes shown for a step: the marker's note, or the holds' in order and then those of the crux layer
+ * (crux, fall, note) tied to that move, which light up with it.
+ */
+export function stepNotes(step: SequenceStep, beta: Beta): string[] {
+  const tied = step.kind === 'move' && getLayer(beta, 'crux').visible ? beta.markers.filter((m) => m.layer === 'crux' && m.move === step.move) : [];
+  const notes = step.kind === 'move' ? [...step.nodes, ...tied].map((n) => n.note) : [step.marker.note];
   return notes.map((n) => n?.trim()).filter((n): n is string => !!n);
 }
 
 /** How long a step stays lit. Notes add reading time; a breath lasts longer. */
-export function stepDuration(step: SequenceStep, speed: PlaybackSpeed): number {
+export function stepDuration(step: SequenceStep, speed: PlaybackSpeed, beta: Beta): number {
   const base =
     step.kind === 'move' ? STEP_MS.move : step.marker.kind === 'breath' ? STEP_MS.breath : STEP_MS.tactic;
-  const chars = stepNotes(step).reduce((sum, n) => sum + n.length, 0);
+  const chars = stepNotes(step, beta).reduce((sum, n) => sum + n.length, 0);
   const reading = Math.min(NOTE_MS_MAX, chars * NOTE_MS_PER_CHAR);
   return Math.round((base + reading) * SPEED_FACTOR[speed]);
 }
