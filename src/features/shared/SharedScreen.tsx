@@ -182,7 +182,8 @@ function SharedBar({ project, photoLeftOut, payload, savedAs }: { project: Proje
   );
 }
 
-function ItemRow({ project, item }: { project: Project; item: SelectedItem }) {
+/** The hold or marker just tapped, with its note. */
+export function ItemRow({ project, item }: { project: Project; item: SelectedItem }) {
   const select = useUi((s) => s.select);
   const note = item.type === 'node' ? item.node.note : item.marker.note;
   return (

@@ -81,6 +81,20 @@ export function projectsRepo(db: ChalkNotesDB = defaultDb) {
       });
     },
 
+    /** The authors named on projects saved from the community. */
+    async authors(): Promise<string[]> {
+      const rows = await db.projects.toArray();
+      return [...new Set(rows.flatMap((r) => (r.doc as Partial<Project>).origin?.author ?? []))];
+    },
+
+    /** Takes the author's name off the saved copies where `gone` says so. Not an edit: the dates stay. */
+    async dropAuthors(gone: (author: string, savedAt: string) => boolean): Promise<void> {
+      await db.projects.toCollection().modify((row) => {
+        const { origin } = row.doc as Partial<Project>;
+        if (origin?.author && gone(origin.author, origin.at)) delete origin.author;
+      });
+    },
+
     async exists(id: ID): Promise<boolean> {
       return (await db.projects.where('id').equals(id).count()) > 0;
     },

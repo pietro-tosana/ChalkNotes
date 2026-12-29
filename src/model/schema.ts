@@ -168,6 +168,7 @@ export const projectSchema = z
     activeBetaId: id,
     sessions: z.array(sessionSchema),
     limbColors: z.object({ left: z.enum(LIMB_PALETTE), right: z.enum(LIMB_PALETTE) }).optional(),
+    origin: z.object({ betaId: id, author: optText, at: isoDate }).optional(),
   })
   .refine((p) => p.betas.some((b) => b.id === p.activeBetaId), {
     message: 'activeBetaId does not match any beta',

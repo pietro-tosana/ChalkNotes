@@ -10,5 +10,9 @@ declare const __APP_CHANNEL__: string;
 declare const __FEEDBACK_KEY__: string;
 /** Injected by vite.config.ts from FEEDBACK_TO: the owner's address for feedback by mail. */
 declare const __FEEDBACK_TO__: string;
+/** Injected by vite.config.ts from COMMUNITY_URL: the community server ('' = no community). */
+declare const __COMMUNITY_URL__: string;
+/** Injected by vite.config.ts from COMMUNITY_CONTACT: who answers for its data, name and email (privacy page). */
+declare const __COMMUNITY_CONTACT__: string;
 /** Injected by vite.config.ts: the IndexedDB name, 'chalknotes-dev' for the preview under /dev/. */
 declare const __DB_NAME__: string;

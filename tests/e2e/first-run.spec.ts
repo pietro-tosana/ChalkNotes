@@ -39,8 +39,9 @@ test('first start: example projects and a tour per screen, skippable step by ste
 
   // Explore puts the two crags on the map.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
-  await expect(tour).toContainText('Your crags on a map');
+  await expect(tour).toContainText('Community and mine');
   await tour.getByRole('button', { name: 'Skip all' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   const map = page.getByTestId('project-map');
   await expect(map.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
   await expect(map).toHaveAttribute('data-pins', '3');

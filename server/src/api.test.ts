@@ -117,6 +117,22 @@ describe('profiles', () => {
   });
 });
 
+describe('names', () => {
+  it('says if a name is free and which authors still exist', async () => {
+    const { key } = await climber('marta');
+    const boss = await climber('pietro');
+    await makeModerator('pietro');
+    const free = async (n: string) => (await call('GET', `/v1/names/${n}`)).body.free;
+    expect([await free('Marta'), await free('luca'), await free('x')]).toEqual([false, true, false]);
+    expect((await call('GET', '/v1/authors?names=marta,luca')).body).toEqual({ authors: { marta: clock } });
+    await call('DELETE', '/v1/me', undefined, key);
+    await call('DELETE', '/v1/me', undefined, boss.key);
+    expect((await call('GET', '/v1/authors?names=marta')).body).toEqual({ authors: {} });
+    // The name of a moderator is not given away.
+    expect([await free('marta'), await free('pietro')]).toEqual([true, false]);
+  });
+});
+
 describe('signatures', () => {
   it('refuses a changed body, another path, an old request and a stranger', async () => {
     const { key } = await climber('marta');

@@ -81,6 +81,7 @@ test('the tabs: home, explore by place, profile', async ({ page }) => {
   await expect(tabs.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
   await tabs.getByRole('button', { name: 'Explore' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   await expect(page).toHaveURL(/#\/explore$/);
   await page.getByRole('list', { name: 'Arco' }).getByRole('button', { name: /Massone/ }).click();
   await expect(page).toHaveURL(/#\/projects$/);

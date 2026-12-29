@@ -46,6 +46,7 @@ import type { Database } from './db';
  *   PUT    /v1/betas/<id>/thanks · DELETE
  *   POST   /v1/betas/<id>/reports
  *   POST   /v1/profiles                      a new profile · POST /v1/keys: a new device, with the code
+ *   GET    /v1/names/<name>                 is it free? · GET /v1/authors?names=a,b: which still exist
  *   GET    /v1/me · DELETE · GET /v1/me/export
  *   GET    /v1/moderation · POST /v1/moderation/betas/<id> · /profiles/<name> · /paused
  */
@@ -187,6 +188,19 @@ async function route(request: Request, env: Env): Promise<unknown> {
       const thanked = asker ? await db.prepare('SELECT 1 AS n FROM thanks WHERE beta_id = ? AND profile_id = ?').bind(id, asker.id).first() : null;
       return { beta: { ...toPublic(row), mine, thanked: !!thanked } satisfies OpenBeta };
     }
+    case 'GET names': {
+      const name = cleanUsername(decodeURIComponent(path[2] ?? ''));
+      return { free: validUsername(name) && !(await nameTaken(db, name)) };
+    }
+    case 'GET authors': {
+      const names = (url.searchParams.get('names') ?? '').split(',').filter(Boolean).slice(0, 50);
+      if (!names.length) return { authors: {} };
+      const { results } = await db
+        .prepare(`SELECT username, created_at FROM profiles WHERE username IN (${names.map(() => '?').join(', ')})`)
+        .bind(...names)
+        .all<{ username: string; created_at: number }>();
+      return { authors: Object.fromEntries(results.map((r) => [r.username, r.created_at])) };
+    }
     case 'PUT betas':
       if (path[3] === 'thanks') {
         const p = await active(me());
@@ -229,7 +243,7 @@ async function route(request: Request, env: Env): Promise<unknown> {
       const username = cleanUsername(s.username);
       if (!validUsername(username)) throw new ApiError(400, 'name-invalid');
       await notPaused(db);
-      if (await db.prepare('SELECT 1 AS n FROM profiles WHERE username = ?').bind(username).first()) throw new ApiError(409, 'name-taken');
+      if (await nameTaken(db, username)) throw new ApiError(409, 'name-taken');
       await count(db, 'profiles', PROFILES_PER_DAY, now);
       const id = crypto.randomUUID();
       try {
@@ -265,6 +279,8 @@ async function route(request: Request, env: Env): Promise<unknown> {
       const p = await me();
       // Keys, betas, thanks (given and received) and reports on the betas go with it.
       await db.prepare('DELETE FROM profiles WHERE id = ?').bind(p.id).run();
+      // A moderator's name is given to nobody else: the deploy names moderators by username.
+      if (p.moderator) await db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, '1')").bind(`reserved:${p.username}`).run();
       return {};
     }
     case 'GET moderation':
@@ -276,6 +292,9 @@ async function route(request: Request, env: Env): Promise<unknown> {
   }
   throw new ApiError(404, 'not-found');
 }
+
+const nameTaken = async (db: Database, name: string) =>
+  !!(await db.prepare('SELECT 1 AS n FROM profiles WHERE username = ? UNION SELECT 1 FROM settings WHERE key = ?').bind(name, `reserved:${name}`).first());
 
 /* ─────────────────────────── Signatures ─────────────────────────── */
 
