@@ -37,9 +37,9 @@ export function PlaybackBar({ project }: { project: Project }) {
     if (!playing || !step) return;
     const timer = setTimeout(() => {
       setPlayback(atEnd ? { index, playing: false } : { index: index + 1, playing: true });
-    }, stepDuration(step, speed));
+    }, stepDuration(step, speed, beta));
     return () => clearTimeout(timer);
-  }, [playing, step, index, atEnd, speed, setPlayback]);
+  }, [playing, step, index, atEnd, speed, beta, setPlayback]);
 
   const go = (i: number) => setPlayback({ index: Math.max(0, Math.min(total - 1, i)), playing: false });
   const toggle = () => {
@@ -48,7 +48,7 @@ export function PlaybackBar({ project }: { project: Project }) {
   };
   const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!);
 
-  const notes = step ? stepNotes(step) : [];
+  const notes = step ? stepNotes(step, beta) : [];
   const moves = lastMove(beta);
 
   return (

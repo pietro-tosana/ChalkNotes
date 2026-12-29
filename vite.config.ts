@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -26,6 +26,27 @@ function buildId(): string {
   return `${sha} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }
 
+/**
+ * The card a chat shows under a shared link (a beta travels after the `#`, which no server sees, so
+ * it is the same for all). It needs full addresses: the GitHub Pages site of the repository that
+ * builds, or `SITE_URL`; a build that knows neither has no picture.
+ */
+function linkPreview(): Plugin {
+  const [owner, repo] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
+  const site = process.env.SITE_URL ?? (owner && repo ? `https://${owner.toLowerCase()}.github.io/${repo}/` : '');
+  const meta = (property: string, content: string) => ({ tag: 'meta', attrs: { property, content }, injectTo: 'head' as const });
+  return {
+    name: 'link-preview',
+    transformIndexHtml: () => [
+      meta('og:type', 'website'),
+      meta('og:site_name', 'ChalkNotes'),
+      meta('og:title', 'ChalkNotes: climbing beta, move by move'),
+      meta('og:description', 'Open it to see every hold and play the sequence. Free, no sign-up.'),
+      ...(site ? [meta('og:image', new URL('pwa-512.png', site).href)] : []),
+    ],
+  };
+}
+
 export default defineConfig({
   // Relative base: the build works from any sub-path (e.g. GitHub Pages /chalknotes/).
   base: './',
@@ -41,6 +62,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    linkPreview(),
     VitePWA({
       // 'prompt': never reload the app by itself while the user is editing.
       registerType: 'prompt',

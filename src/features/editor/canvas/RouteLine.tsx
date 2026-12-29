@@ -105,7 +105,7 @@ export function RouteLine({ project, viewport, height, pal, frame, section, onSe
     const grabbed = layout.items.find(
       (it) => it.marker.id === ui.selection?.id && onLine(it.marker) && Math.abs(it.y - y) <= SIZE.hit / 2,
     );
-    if (grabbed && !ui.playback && !ui.diary && isEditable(beta, grabbed.marker.layer)) {
+    if (grabbed && !ui.playback && !ui.diary && !ui.viewing && isEditable(beta, grabbed.marker.layer)) {
       press.current = { kind: 'drag', id: e.pointerId, startY: y, marker: grabbed.marker, moved: false };
     } else {
       press.current = { kind: 'press', id: e.pointerId, startY: y };

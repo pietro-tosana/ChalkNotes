@@ -74,6 +74,33 @@ export function setLocale(locale: Locale): void {
   listeners.forEach((l) => l());
 }
 
+/**
+ * On a device where no language was chosen, takes the browser's if the app speaks it (for this
+ * visit: the choice in Profile stays the climber's). Used when a shared beta is opened.
+ */
+export function followBrowserLocale(languages: readonly string[] = navigator.languages): void {
+  try {
+    if (isLocale(globalThis.localStorage?.getItem(STORAGE_KEY))) return;
+  } catch {
+    // Private mode: nothing was chosen.
+  }
+  const found = languages.map((l) => l.slice(0, 2).toLowerCase()).find(isLocale);
+  if (!found || found === current) return;
+  current = found;
+  t = STRINGS[found];
+  syncDocumentLang();
+  listeners.forEach((l) => l());
+}
+
+/** Keeps the language on screen for the next visits, if none was chosen (a shared beta was saved). */
+export function rememberLocale(): void {
+  try {
+    if (!isLocale(globalThis.localStorage?.getItem(STORAGE_KEY))) globalThis.localStorage?.setItem(STORAGE_KEY, current);
+  } catch {
+    // Private mode or storage full: for this visit only.
+  }
+}
+
 export function syncDocumentLang(): void {
   if (typeof document !== 'undefined') document.documentElement.lang = current;
 }

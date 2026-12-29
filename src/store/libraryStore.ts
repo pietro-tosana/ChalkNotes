@@ -8,12 +8,14 @@ import type { Project } from '../model/types';
 export type LibrarySheet =
   | { mode: 'closed' }
   | { mode: 'add' }
+  /** Paste the link of a shared beta (the Home Screen app of an iPhone cannot be opened by a link). */
+  | { mode: 'link' }
   /** `place`: started from a crag of the map, already linked in Where. */
   | { mode: 'create'; place?: CatalogPlace }
   | { mode: 'menu'; project: Project }
   | { mode: 'edit'; project: Project }
   | { mode: 'cover'; project: Project }
-  | { mode: 'export'; project: Project; kind: 'png' | 'json' }
+  | { mode: 'export'; project: Project; kind: 'link' | 'png' | 'json' }
   | { mode: 'delete'; project: Project };
 
 export type Notice = { kind: 'ok' | 'error'; text: string } | null;

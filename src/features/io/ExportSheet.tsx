@@ -6,6 +6,7 @@ import type { Project } from '../../model/types';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { DownloadIcon, ShareIcon } from '../../ui/icons';
+import { LinkSection } from './LinkSection';
 import { exportFileName, FILE_MIME, serializeFile, toChalkNotesFile } from './projectFile';
 import { rockOf } from '../editor/canvas/palette';
 import { renderSnapshot } from './snapshot';
@@ -19,8 +20,8 @@ interface Props {
   project: Project;
   /** Writes pending edits, so the file is exactly what is stored. */
   flush: () => Promise<void>;
-  /** Only one of the two files (from a project's ⋯ menu). Default: both. */
-  only?: 'png' | 'json';
+  /** Only one of the three: the link of the beta, its image or the backup (a project's ⋯ menu). Default: all. */
+  only?: 'link' | 'png' | 'json';
 }
 
 /**
@@ -28,8 +29,9 @@ interface Props {
  * button can call navigator.share synchronously inside the tap (iOS requires it).
  */
 export function ExportSheet({ open, onClose, project, flush, only }: Props) {
-  const wantPng = only !== 'json';
-  const wantJson = only !== 'png';
+  const wantLink = !only || only === 'link';
+  const wantPng = !only || only === 'png';
+  const wantJson = !only || only === 'json';
   const [json, setJson] = useState<Prepared>({ status: 'preparing' });
   const [png, setPng] = useState<Prepared>({ status: 'preparing' });
   const [error, setError] = useState(false);
@@ -98,8 +100,9 @@ export function ExportSheet({ open, onClose, project, flush, only }: Props) {
   };
 
   return (
-    <BottomSheet open={open} title={only === 'png' ? t.actions.share : only === 'json' ? t.actions.export : t.io.exportTitle} onClose={onClose}>
+    <BottomSheet open={open} title={only === 'link' ? t.actions.shareLink : only === 'png' ? t.actions.share : only === 'json' ? t.actions.export : t.io.exportTitle} onClose={onClose}>
       <div className="flex flex-col gap-4 pt-1">
+        {wantLink && <LinkSection project={source} />}
         {wantPng && (
           <ExportSection title={t.io.image} hint={t.io.imageHint} prepared={png} testId="png" onShare={share}>
             {hasRock && (

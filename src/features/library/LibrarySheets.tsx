@@ -10,9 +10,10 @@ import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, ImageIcon, LinkIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
 import { ExportSheet } from '../io/ExportSheet';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
+import { findBetaPayload } from '../io/betaLink';
 import { FILE_MIME, parseChalkNotesFile, ProjectFileError, type ParsedFile } from '../io/projectFile';
 import { CoverSheet } from './CoverSheet';
 import { ProjectForm } from './ProjectForm';
@@ -142,8 +143,11 @@ export function LibrarySheets({ list }: { list: Project[] }) {
               close();
             }}
           />
+          <ActionRow icon={<LinkIcon />} label={t.shared.paste} hint={t.shared.pasteHint} onClick={() => openSheet({ mode: 'link' })} />
         </div>
       </BottomSheet>
+
+      {sheet.mode === 'link' && <OpenLinkSheet onClose={close} />}
 
       {sheet.mode === 'menu' && (
         <BottomSheet open title={sheet.project.meta.name} onClose={close}>
@@ -158,6 +162,11 @@ export function LibrarySheets({ list }: { list: Project[] }) {
             />
             <ActionRow icon={<PencilIcon />} label={t.actions.edit} onClick={() => openSheet({ mode: 'edit', project: sheet.project })} />
             <ActionRow icon={<CoverIcon />} label={t.actions.cover} onClick={() => openSheet({ mode: 'cover', project: sheet.project })} />
+            <ActionRow
+              icon={<LinkIcon />}
+              label={t.actions.shareLink}
+              onClick={() => openSheet({ mode: 'export', project: sheet.project, kind: 'link' })}
+            />
             <ActionRow
               icon={<ImageIcon />}
               label={t.actions.share}
@@ -231,6 +240,51 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         onClose={() => setConflict(null)}
       />
     </>
+  );
+}
+
+/** Opens a shared beta from its link, pasted alone or with the message around it. */
+function OpenLinkSheet({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState(false);
+  const open = () => {
+    const payload = findBetaPayload(text);
+    if (!payload) return setError(true);
+    onClose();
+    navigate.shared(payload);
+  };
+  return (
+    <BottomSheet
+      open
+      title={t.shared.paste}
+      onClose={onClose}
+      footer={
+        <Button variant="primary" block disabled={!text.trim()} onClick={open}>
+          {t.shared.pasteOpen}
+        </Button>
+      }
+    >
+      <label className="flex flex-col gap-1 pb-2 text-[15px] font-semibold">
+        {t.shared.pasteLabel}
+        <textarea
+          value={text}
+          rows={3}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(false);
+          }}
+          className="w-full resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[16px] font-normal break-all"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="pb-2 text-[15px] font-semibold text-danger">
+          {t.shared.pasteError}
+        </p>
+      )}
+    </BottomSheet>
   );
 }
 

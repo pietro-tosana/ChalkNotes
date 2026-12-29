@@ -42,7 +42,7 @@ These hold for every phase from now on.
   the device except in a file the climber exports.
 - **Phase 4, share without a server.** A shared beta travels as a link whose project JSON is
   compressed in the URL fragment (the fragment never reaches a server), without photos; opening
-  it goes through `parseProject()`. The static crag catalog is already in (see Releases): JSON
+  it goes through `parseProject()` (already in, see "Shared link" in Data rules). The static crag catalog is already in (see Releases): JSON
   tiles of OSM crags rebuilt yearly by GitHub Actions, keeping their ids so `meta.location.refs`
   still match; OpenBeta joins it when it has an export of areas with ids. Android ships through
   Capacitor (Google Play, F-Droid) from the same web build.
@@ -86,7 +86,7 @@ src/db/         Dexie database and repositories (the only code that touches Inde
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
                 editor/{canvas,gestures,toolbar,playback,diary}, sheet/ (what wall and diary share), io/, tour/ (first-visit tutorials),
-                news/ (the once-per-release "What's new")
+                news/ (the once-per-release "What's new"), shared/ (a beta opened from a link)
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
 scripts/        build-catalog.ts (the yearly static crag catalog), gen-icons.mjs (`npm run icons`)
@@ -180,6 +180,13 @@ tests/e2e/      Playwright specs (mobile viewport)
     single `reason`. The own reasons offered next time are derived from the attempts of every project
     (`ownReasonsOf`, most used first, capitals ignored), never stored as a list, so a typo goes away with
     its last use. 'other' is a reason left unnamed: writing one takes its place (`addOwnReason`).
+21. **Shared link** (`src/features/io/betaLink.ts`, route `#/b/<data>`): name, grade, style, place, sheet and
+    the holds, markers and notes of the visible layers, in a short JSON of its own, deflated
+    (CompressionStream) and base64url. It leaves out the diary, photos, voice notes, hidden layers, IDs and any
+    position that is not a catalog's. The code lists (`HOLD_CODES`, `MARKER_CODES`) only grow at the end, so old
+    links keep opening; a new hold or marker type goes there too (a test checks it), any other change is a new `FORMAT`. A link is
+    untrusted input: sizes are capped, then zod and `parseProject()`. Opening one stores nothing;
+    saving makes a project with new IDs, and `uiState` (`shared:<data>`) remembers which.
 
 ## UX rules (crag ergonomics)
 
@@ -190,10 +197,10 @@ tests/e2e/      Playwright specs (mobile viewport)
 - The item sheet (a hold or a marker) saves every choice as it is made; its footer is a wide "Done"
   (primary) that closes it, with a smaller Delete beside it.
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
-  Per-project actions (diary, edit details, change preview, share image, export backup, duplicate,
+  Per-project actions (diary, edit details, change preview, share link, share image, export backup, duplicate,
   delete) live in the ⋯ menu
   of the project card; importing a backup lives in the + of My projects and of Home (the same
-  add sheet: new project or import) and in Profile. Home: the "Continue" card opens the wall or
+  add sheet: new project, import or open a link) and in Profile. Home: the "Continue" card opens the wall or
   the diary in one tap, and a floating + opens that add sheet. My projects has a search field (`matchesQuery`) above the filters.
 - Editor: one slim bottom row (4 limbs, tools switch) with every marker in a strip
   above it that scrolls sideways (symbol and name; the wall shows only the symbol); the tools switch
@@ -246,6 +253,11 @@ tests/e2e/      Playwright specs (mobile viewport)
   routes in it (`lookInside`). Few Italian crags have routes in OSM (about one in five, December
   2026): typing the name by hand must always stay easy.
   OSM crags are `climbing=area|crag|boulder` plus named `sport=climbing` cliffs/rocks.
+- A shared link opens `SharedScreen` (`src/features/shared/`), often someone's first sight of the app: the
+  editor's canvas read-only (`uiStore.viewing`), Play and "Save to my notebook" in the thumb zone, no tour,
+  no examples and no storage request until it is saved; without a chosen language it follows the
+  browser's. On iPhone a link opens in Safari, never in the Home Screen app, whose storage is separate: + ›
+  Open a link takes a pasted one.
 - High contrast: solid backgrounds behind controls, no thin grey text on grey.
 - Number steppers (`src/ui/Stepper.tsx`): a tap is one step; holding − or + keeps stepping, faster
   the longer it is held, and stops at the ends of the range. A held press is one undo step.
@@ -340,7 +352,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   Home or My projects does not turn anything.
 - Playback is a mode of the editor (`uiStore.playback`): the steps come from
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
-  can be edited, a tap on an item jumps to its step, and the view glides only when the
+  can be edited, the notes of the crux layer are read with their move, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
 - The route line has its own gestures (`RouteLine.tsx`), apart from the wall's: a tap selects a marker
   (or places the armed one at that height), a slide goes through the sections, the selected marker is
