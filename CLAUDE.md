@@ -15,9 +15,10 @@ agreed for the code. Read both before changing anything.
   signed off with `-s`), `TRADEMARKS.md` and
   `ASSETS.md`, and Beta 4 brought the real crag map; the donation page (Open Collective), the
   registered name and the public launch come next (README › Next steps). Phase 4 shares
-  without a server; Phase 5 adds the anonymous community and the crag map (see "Roadmap rules").
+  without a server. **Phase 5, the anonymous community, was brought forward** by the owner (December
+  2026): its first version is in (see "Community").
 - Still no forum, no morphology filters, no 8a.nu / TheCrag integration, no voice dictation, and
-  no backend until Phase 5 is planned. The crag lookup is in: the app reads OpenStreetMap
+  no comments, followers or rankings: they wait for what the testers ask. The crag lookup is in: the app reads OpenStreetMap
   (Overpass) and OpenBeta directly, read-only.
 - Later features (forks, body positions, multi-pitch) are prepared **only in the data
   model**: commented `[F2]` / `[F3]` / `[Brainstorm]` fields in `src/model/types.ts`.
@@ -30,7 +31,7 @@ These hold for every phase from now on.
 
 - **Runs on free tiers.** Anything outside the app must have a free plan that covers a small
   community or be self-hostable on a small home server: static files on GitHub Pages, GitHub
-  Actions, and for Phase 5 Cloudflare Workers + D1 + R2 (or the same API on a mini PC). No paid
+  Actions, and Cloudflare Workers + D1 for the community (or the same API on a mini PC). No paid
   service is required to build, run or self-host the app. Ask before adding any hosted service.
 - **No secrets in the repository.** Keys are repository variables or secrets injected at build
   time (as `FEEDBACK_KEY`); a fork without them still builds and runs, with that feature hidden.
@@ -46,23 +47,15 @@ These hold for every phase from now on.
   tiles of OSM crags rebuilt yearly by GitHub Actions, keeping their ids so `meta.location.refs`
   still match; OpenBeta joins it when it has an export of areas with ids. Android ships through
   Capacitor (Google Play, F-Droid) from the same web build.
-- **Phase 5, anonymous community.** No email, password or phone number. On first publish the
-  device creates a key pair (WebCrypto, Ed25519 where available, else ECDSA P-256) and the
-  climber picks a unique username; the server stores only the username, the public key and what
-  was published, and every write is signed. The private key stays on the device and goes into
-  the export file and a recovery code. A public beta holds username, place (`meta.location`),
-  route name, grade, style, the drawing and an optional photo re-encoded without EXIF. It
-  stays its author's: by publishing, they grant ChalkNotes a non-exclusive license to show it,
-  use it and sublicense it to partners (terms of use), and they can export it or delete it at any
-  time. Others may view a public beta, copy it into their own notebook and share an image of it
-  with credit, for personal use; bulk download, republishing and commercial reuse are not allowed
-  (terms of use, the EU database right, rate limits). A project can be placed on a
-  catalog record, the phone's position or a pin dropped on the map (`coordsFrom` 'map', v15,
-  already in). A new pin near an existing crag is offered as that crag. The map (already in, see
-  UX rules) uses MapLibre with OpenFreeMap tiles and shows crags only, never people or live
-  positions. Every public item has
-  a report button; moderation is by hand. Store no IP addresses beyond what rate limiting needs.
-- **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `tests/`,
+- **Phase 5, anonymous community.** No email, password or phone number; how it works is under
+  "Community". A public beta stays its author's: by publishing, they grant ChalkNotes a
+  non-exclusive license to show it, use it and sublicense it to partners (terms of use), and they can
+  export it or delete it at any time. Others may view a public beta, copy it into their own notebook
+  and share an image of it with credit, for personal use; bulk download, republishing and commercial
+  reuse are not allowed (terms of use, the EU database right, rate limits). The map shows crags only,
+  never people or live positions. Every public beta has a report button; moderation is by hand. Store
+  no IP addresses beyond what rate limiting needs. Photos (re-encoded without EXIF, in R2) come later.
+- **License headers.** Every source file (`.ts`, `.tsx`, `.mjs`, `.css` in `src/`, `server/`, `tests/`,
   `scripts/` and the config files) starts with `// SPDX-License-Identifier: AGPL-3.0-only` (CSS:
   `/* … */`); `src/licenseHeaders.test.ts` checks it. Contributions come with the contributor terms
   of `CONTRIBUTING.md`; the name and icon are under neither license.
@@ -86,7 +79,10 @@ src/db/         Dexie database and repositories (the only code that touches Inde
 src/store/      zustand stores (document + undo, transient UI state)
 src/features/   home/, library/ (My projects + project sheets), explore/, profile/, journal/,
                 editor/{canvas,gestures,toolbar,playback,diary}, sheet/ (what wall and diary share), io/, tour/ (first-visit tutorials),
-                news/ (the once-per-release "What's new"), shared/ (a beta opened from a link)
+                news/ (the once-per-release "What's new"), shared/ (a beta opened from a link), community/ (publish, public betas, username, rules, moderation)
+src/community/  what app and server share (protocol.ts), the device key, the API client, the actions
+server/         the community server: api.ts on a D1-shaped database, worker.ts (Cloudflare),
+                local.ts (`npm run community`, SQLite), migrations/, deploy.mjs
 src/catalog/    crag › sector › route lookup in open catalogs (osm.ts, openbeta.ts, static.ts, catalog.ts)
 src/features/map/  the real map (MapLibre): style, lazy view with its sketch fallback, geo helpers
 scripts/        build-catalog.ts (the yearly static crag catalog), gen-icons.mjs (`npm run icons`)
@@ -187,6 +183,32 @@ tests/e2e/      Playwright specs (mobile viewport)
     links keep opening; a new hold or marker type goes there too (a test checks it), any other change is a new `FORMAT`. A link is
     untrusted input: sizes are capped, then zod and `parseProject()`. Opening one stores nothing;
     saving makes a project with new IDs, and `uiState` (`shared:<data>`) remembers which.
+22. `Project.origin` (v18): a copy saved from the community keeps `{betaId, author, at}`. The author's
+    name is dropped when that profile no longer exists (`forgetGoneAuthors`), the copy stays.
+
+## Community
+
+- **On or off.** `COMMUNITY_URL` is injected at build time (`COMMUNITY_ON`); without it (a fork, a
+  plain `npm run dev`) nothing of the community is shown and the app is the personal notebook alone.
+- **Who you are.** A username (chosen the first time you publish or say thanks), an ECDSA P-256 key made
+  on the device and not extractable (`src/community/keys.ts`), and a 16-character recovery code. Every
+  write is signed over method, path, time and body. The code brings the profile to another phone with
+  a key of its own; the server holds only its hash. None of this goes into the export file.
+- **What goes public** is exactly what a shared link carries (`betaLink.ts`): the drawing and every
+  note on it (holds, pencil, clips, rests, crux, falls) of the visible layers, name, grade, style, place.
+  Never the diary, attempts, photos, voice notes or the profile name and photo; the publish sheet
+  lists both sides. The server decodes the payload with the app's own code and reads the name, grade and
+  place from it. Changes stay on the phone until the climber taps Update.
+- **Place.** A linked crag gives the key (`osm:node/1`); otherwise a pin the climber has seen and
+  accepted. Pins within about 300 m, or a mapped crag of the same name there, are one place.
+- **Limits:** 10 new betas a day per profile, one thanks per beta, a `WRITES` rate limit by address
+  (Cloudflare's, never stored). Two different reporters hide a beta until a moderator looks.
+- **Moderation** (`#/community/moderation`) is for the profiles in `COMMUNITY_MODERATORS`: restore,
+  remove, block, and a switch that pauses all publishing.
+- **Deleting** a profile deletes its betas, thanks and keys at once. A new column holding something about a
+  person goes into the export (`/v1/me/export`), the deletion and the privacy table of `RulesText`.
+- A change of the database is a new file in `server/migrations/`, never an edit of an old one. The API
+  must keep serving installed apps that have not updated yet.
 
 ## UX rules (crag ergonomics)
 
@@ -197,7 +219,7 @@ tests/e2e/      Playwright specs (mobile viewport)
 - The item sheet (a hold or a marker) saves every choice as it is made; its footer is a wide "Done"
   (primary) that closes it, with a smaller Delete beside it.
 - Main screens: bottom tab bar Home · My projects · Explore · Profile (hidden in the editor).
-  Per-project actions (diary, edit details, change preview, share link, share image, export backup, duplicate,
+  Per-project actions (diary, edit details, change preview, publish, share link, share image, export backup, duplicate,
   delete) live in the ⋯ menu
   of the project card; importing a backup lives in the + of My projects and of Home (the same
   add sheet: new project, import or open a link) and in Profile. Home: the "Continue" card opens the wall or
@@ -214,9 +236,12 @@ tests/e2e/      Playwright specs (mobile viewport)
   (`uiStore.fullscreen`, transient) hides the header and every bar to just look at the wall (the
   browser's own full screen too where it exists): pinch and pan still work, a tap anywhere only
   brings the bars back, and the canvas moves its view so the wall stays still when the header goes.
-- Explore and Profile are local until Phase 5: no backend; the community is announced only (some
-  older strings still speak of accounts and cloud sync: reword them when Phase 5 starts).
-  Explore opens with a real map (`src/features/explore/ProjectMap.tsx` on `src/features/map/`):
+- Explore has two sides, Community and Mine (Mine alone without the community). Community: the map of
+  crags with public betas (rust rings with their number), the latest ones and the list of crags; a
+  crag (`#/crag/<key>`) lists its betas by route, the most thanked first; a beta (`#/c/<id>`) is the
+  read-only canvas with Play, thanks, report (⋯) and "Save to my notebook" in the thumb zone.
+  Publishing starts from ⋯ of the project card; the username is asked only then.
+  Mine opens with a real map (`src/features/explore/ProjectMap.tsx` on `src/features/map/`):
   MapLibre (BSD), lazy-loaded, with OpenFreeMap vector tiles and the AWS Terrain Tiles relief
   (both free, no key), styled in the Rifugio palette by day and night (`mapStyle.ts`, no satellite).
   One rust pin per crag with its number of projects, from `meta.location`, grouped when close; a
@@ -226,8 +251,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   the folded attribution. Zoomed in (z8, `CRAGS_MIN_ZOOM`), the static catalog's other crags are
   green dots (`map/useCatalogCrags.ts`; `otherCrags` leaves out each project's own crag and any
   crag within 250 m of a pin); a dot opens a card whose "New project here" opens the create sheet
-  with `place` (Where already filled). No live source is asked from Explore. Friends' pins are
-  announced in the legend until Phase 5, when other climbers' public betas become a third layer.
+  with `place` (Where already filled). No live source is asked from Explore.
 - The project form starts with "Where": find a crag/route by name, near the phone or on the map.
   On the map (`library/PlaceMap.tsx`) the climber moves the map under a fixed cross and taps
   "Place here" (+ and − and my position bottom right); the catalog's crags are green dots from zoom 8 (static catalog, or "Search this
@@ -305,7 +329,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   script in `index.html`), language, arrows between moves (off by default), hand colours. In dark mode the wall is a night
   blueprint and the hand colours are lifted (`canvasPalette` in `editor/canvas/palette.ts`, passed
   as `pal` to the canvas layers); the shared PNG export is always the light sheet.
-  Community/private profile and account rows are announced only until Phase 5. These are device
+  These are device
   preferences in localStorage (`chalknotes:prefs`), never part of a project or of the export;
   each library preview keeps the theme, colours and arrows it was drawn with (`drawingLook`) and is
   redrawn when they change.
@@ -406,6 +430,11 @@ tests/e2e/      Playwright specs (mobile viewport)
   the whole world). The place tiles keep their shape: the beta and the preview read the same files. Without it
   (a fork, a local build) the app falls back to live Overpass.
 - The preview uses its own database (`chalknotes-dev`, `src/db/database.ts`): same origin, separate data.
+- The community server goes out first in the same workflow (`community` job, `server/deploy.mjs`): `main` →
+  `beta`, `dev` → `preview`, each with its own D1 database in the EU. It needs the secrets
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; without them the apps are built without the
+  community, and a failed server deploy leaves the site as it was. Variables: `COMMUNITY_CONTACT` (who
+  answers for the data, on the privacy page; else `FEEDBACK_TO`), `COMMUNITY_MODERATORS` (usernames).
 - `package.json` `version` is the release (`1.0.0-beta.1` = "Beta 1", `src/app/release.ts`), shown in
   Profile with the build id. Profile › Send feedback is a form (`profile/FeedbackSheet.tsx`) posted
   to Web3Forms with the access key `FEEDBACK_KEY` (repository variable, injected at build time),
