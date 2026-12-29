@@ -435,7 +435,7 @@ export const en = {
     opening: 'Opening the beta…',
     region: 'Shared beta',
     intro: (n: number) => `A beta shared with you${n > 0 ? ` · ${n === 1 ? '1 move' : `${n} moves`}` : ''}`,
-    tip: 'Tap a hold for its details, or play the whole sequence.',
+    tip: 'Tap a hold or a symbol to read its note, or play the sequence.',
     photo: 'The original is drawn on a photo, which is not in the link.',
     save: 'Save to my notebook',
     open: 'Open in my notebook',

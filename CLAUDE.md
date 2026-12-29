@@ -352,7 +352,7 @@ tests/e2e/      Playwright specs (mobile viewport)
   Home or My projects does not turn anything.
 - Playback is a mode of the editor (`uiStore.playback`): the steps come from
   `src/model/playback.ts` (derived from the sequence, following the visible layers), nothing
-  can be edited, a tap on an item jumps to its step, and the view glides only when the
+  can be edited, the notes of the crux layer are read with their move, a tap on an item jumps to its step, and the view glides only when the
   current step leaves the screen (`followRect`).
 - The route line has its own gestures (`RouteLine.tsx`), apart from the wall's: a tap selects a marker
   (or places the armed one at that height), a slide goes through the sections, the selected marker is

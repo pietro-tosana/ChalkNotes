@@ -78,6 +78,20 @@ describe('beta link', () => {
     expect(canShareBeta(hide(cobra, ['movement', 'tactics', 'crux']))).toBe(false);
   });
 
+  test('every note is carried word for word, and a very long name still opens', async () => {
+    const note = 'Pollice sul cristallo 💎\n“poi” il tallone: è tutto lì';
+    const beta = activeBeta(cobra);
+    const p: Project = {
+      ...cobra,
+      meta: { ...cobra.meta, name: 'x'.repeat(500) },
+      betas: [{ ...beta, nodes: beta.nodes.map((n, i) => ({ ...n, note: `${note} ${i}` })), markers: beta.markers.map((m, i) => ({ ...m, note: `${note} m${i}` })) }],
+    };
+    const { project } = await decodeBeta(await encodeBeta(p));
+    expect(project.meta.name).toHaveLength(200);
+    expect(activeBeta(project).nodes.map((n) => n.note)).toEqual(beta.nodes.map((_, i) => `${note} ${i}`));
+    expect(activeBeta(project).markers.map((m) => m.note)).toEqual(beta.markers.map((_, i) => `${note} m${i}`));
+  });
+
   test('has a code for every hold and marker, in an order that never changes', () => {
     expect([...HOLD_CODES].sort()).toEqual(Object.keys(en.hold).sort());
     expect([...MARKER_CODES].sort()).toEqual(Object.keys(en.marker).sort());

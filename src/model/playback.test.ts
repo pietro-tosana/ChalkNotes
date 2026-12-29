@@ -75,16 +75,25 @@ describe('playback', () => {
   });
 
   it('gives breaths and notes more time, scaled by speed', () => {
-    const steps = playbackSteps(activeBeta(sample()));
-    expect(stepDuration(steps[0]!, 'normal')).toBe(STEP_MS.move);
-    expect(stepDuration(steps[3]!, 'normal')).toBe(STEP_MS.breath);
-    expect(stepDuration(steps[0]!, 'slow')).toBeGreaterThan(stepDuration(steps[0]!, 'normal'));
-    expect(stepDuration(steps[0]!, 'fast')).toBeLessThan(stepDuration(steps[0]!, 'normal'));
+    const beta = activeBeta(sample());
+    const steps = playbackSteps(beta);
+    expect(stepDuration(steps[0]!, 'normal', beta)).toBe(STEP_MS.move);
+    expect(stepDuration(steps[3]!, 'normal', beta)).toBe(STEP_MS.breath);
+    expect(stepDuration(steps[0]!, 'slow', beta)).toBeGreaterThan(stepDuration(steps[0]!, 'normal', beta));
+    expect(stepDuration(steps[0]!, 'fast', beta)).toBeLessThan(stepDuration(steps[0]!, 'normal', beta));
 
     const noted = updateNode(sample(), 'a', { note: 'x'.repeat(140) });
     const step = playbackSteps(activeBeta(noted))[0]!;
-    expect(stepNotes(step)).toHaveLength(1);
-    expect(stepDuration(step, 'normal')).toBe(STEP_MS.move + NOTE_MS_MAX);
+    expect(stepNotes(step, activeBeta(noted))).toHaveLength(1);
+    expect(stepDuration(step, 'normal', activeBeta(noted))).toBe(STEP_MS.move + NOTE_MS_MAX);
+  });
+
+  it('reads the notes of the crux layer with their move, unless it is hidden', () => {
+    let p = updateNode(sample(), 'b', { note: 'thumb catch' });
+    p = updateMarker(p, 'fall', { note: 'the foot pops here' });
+    const notesOf = (q: Project) => playbackSteps(activeBeta(q)).map((s) => stepNotes(s, activeBeta(q)));
+    expect(notesOf(p)).toEqual([[], [], ['thumb catch', 'the foot pops here'], []]);
+    expect(notesOf(setLayer(p, 'crux', { visible: false }))[2]).toEqual(['thumb catch']);
   });
 
   it('finds the step of an item and the bounds of a step', () => {

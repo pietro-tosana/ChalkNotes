@@ -432,7 +432,7 @@ export const fr: Strings = {
     opening: 'Ouverture de la méthode…',
     region: 'Méthode partagée',
     intro: (n: number) => `Une méthode partagée avec toi${n > 0 ? ` · ${n === 1 ? '1 mouvement' : `${n} mouvements`}` : ''}`,
-    tip: 'Touche une prise pour ses détails, ou joue toute la séquence.',
+    tip: 'Touche une prise ou un symbole pour lire sa note, ou joue la séquence.',
     photo: 'L’original est dessiné sur une photo, qui n’est pas dans le lien.',
     save: 'Garder dans mon carnet',
     open: 'Ouvrir dans mon carnet',
