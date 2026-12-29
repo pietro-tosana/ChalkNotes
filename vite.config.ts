@@ -58,6 +58,9 @@ export default defineConfig({
     __DB_NAME__: JSON.stringify(channel === 'preview' && !atRoot ? 'chalknotes-dev' : 'chalknotes'),
     __FEEDBACK_KEY__: JSON.stringify(process.env.FEEDBACK_KEY ?? ''),
     __FEEDBACK_TO__: JSON.stringify(process.env.FEEDBACK_TO ?? ''),
+    // The community server (server/): without it the app is the personal notebook alone.
+    __COMMUNITY_URL__: JSON.stringify((process.env.COMMUNITY_URL ?? '').replace(/\/+$/, '')),
+    __COMMUNITY_CONTACT__: JSON.stringify(process.env.COMMUNITY_CONTACT ?? process.env.FEEDBACK_TO ?? ''),
   },
   plugins: [
     react(),
@@ -130,7 +133,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
     setupFiles: ['fake-indexeddb/auto'],
   },
 });
