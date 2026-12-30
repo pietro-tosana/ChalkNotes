@@ -43,14 +43,16 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   await tap(0.6, 0.5);
   await expect(inspector(page)).toContainText('Right hand · move 2');
 
-  // Every node opens the next move; hand and foot together are set with the move stepper.
+  // Every node opens the next move; hand and foot together are set in the item sheet.
   await expect(page.getByRole('button', { name: 'Same move' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Deselect' }).click();
   await page.getByRole('button', { name: 'Left foot' }).click();
   await tap(0.35, 0.8);
   await expect(inspector(page)).toContainText('Left foot · move 3');
   await page.getByRole('button', { name: 'Edit' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Decrease' }).click();
+  const together = page.getByRole('dialog').getByRole('switch', { name: /Same move/ });
+  await expect(page.getByRole('dialog')).toContainText('Together with: Right hand (move 2).');
+  await together.check();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(inspector(page)).toContainText('Left foot · move 2');
   // A foot is not a matched hold: it has the foot swap, the other foot taking it over a move later.
@@ -82,9 +84,9 @@ test('place, edit, drag and delete nodes with auto numbering', async ({ page }) 
   // Matched: the left hand joins at the next move, and that can be moved later.
   await sheet.getByRole('switch', { name: /Matched hold/ }).check();
   await expect(sheet.getByRole('group', { name: 'Other hand’s move' })).toContainText('3');
-  await sheet.getByRole('group', { name: 'Other hand’s move' }).getByRole('button', { name: 'Increase' }).click();
+  // It is the last move: automatic numbering leaves no gap to step into.
+  await expect(sheet.getByRole('group', { name: 'Other hand’s move' }).getByRole('button', { name: 'Increase' })).toBeDisabled();
   await sheet.getByRole('button', { name: 'Close' }).click();
-  // Auto numbering closes the gap: the match is still the move right after.
   await expect(inspector(page)).toContainText('Right hand · moves 2+3 · Crimp');
   await page.getByRole('button', { name: 'Edit' }).click();
   await sheet.getByRole('switch', { name: /Matched hold/ }).uncheck();
@@ -151,6 +153,57 @@ test('a hold or a marker added afterwards takes the move of its height', async (
   await page.getByTestId('marker-strip').getByRole('button', { name: 'Chain' }).click();
   await tap(0.5, 0.1);
   await expect(inspector(page)).toContainText('after 4');
+});
+
+test('the numbers follow when a hold is added, renumbered or dragged in the first part', async ({ page }) => {
+  const { canvas, at, tap } = await openNewProject(page);
+  // All the hands first: 1 to 6, climbing.
+  const ys = [0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+  for (const [i, y] of ys.entries()) {
+    await page.getByRole('button', { name: i % 2 ? 'Right hand' : 'Left hand' }).click();
+    await tap(i % 2 ? 0.65 : 0.35, y);
+  }
+  await expect(inspector(page)).toContainText('Right hand · move 6');
+  const lookAt = async (fx: number, fy: number, text: string) => {
+    await page.getByRole('button', { name: 'Deselect' }).click();
+    await tap(fx, fy);
+    await expect(inspector(page)).toContainText(text);
+  };
+
+  // A foot added afterwards at the start: once both hands are above it, and the rest makes room.
+  await page.getByRole('button', { name: 'Left foot' }).click();
+  await tap(0.45, 0.88);
+  await expect(inspector(page)).toContainText('Left foot · move 3');
+  await page.getByRole('button', { name: 'Left foot' }).click(); // disarm
+  await lookAt(0.65, 0.3, 'Right hand · move 7');
+
+  // One step back with the stepper: only the neighbour changes number, nothing else to fix by hand.
+  await lookAt(0.45, 0.88, 'Left foot · move 3');
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Decrease' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(inspector(page)).toContainText('Left foot · move 2');
+  await lookAt(0.65, 0.7, 'Right hand · move 3');
+  await lookAt(0.65, 0.3, 'Right hand · move 7');
+
+  // Dragged up the wall, the foot takes the move of its new height; one undo puts everything back.
+  await lookAt(0.45, 0.88, 'Left foot · move 2');
+  const from = at(0.45, 0.88);
+  const to = at(0.45, 0.55);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await expect(inspector(page)).toContainText('Left foot · move 6');
+  await lookAt(0.65, 0.7, 'Right hand · move 2');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await lookAt(0.45, 0.88, 'Left foot · move 2');
+
+  // Deleted: the others close up.
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(canvas).toHaveAttribute('data-nodes', '6');
+  await tap(0.65, 0.3);
+  await expect(inspector(page)).toContainText('Right hand · move 6');
 });
 
 test('an unselected hold pans the wall; tap it first to drag it, then undo', async ({ page }) => {

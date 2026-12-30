@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect } from 'react';
-import { deleteMarker, deleteNode, holdsFor, isFoot, NOTE_MAX, updateMarker, updateNode } from '../../../model/edit';
+import {
+  activeBeta,
+  deleteMarker,
+  deleteNode,
+  holdsFor,
+  isFoot,
+  moveMatch,
+  moveNode,
+  NOTE_MAX,
+  setMatched,
+  setTogether,
+  updateMarker,
+  updateNode,
+} from '../../../model/edit';
+import { companyOf, compactMoves, lastMoveFor } from '../../../model/sequence';
 import type { Limb, Project } from '../../../model/types';
 import { t } from '../../../i18n';
 import { beginBatch, endBatch, useDocument } from '../../../store/documentStore';
@@ -44,6 +58,13 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
   const title = item.type === 'node' ? t.limb[item.node.limb] : markerName(project, item.marker);
   // A hand matches (the other hand joins the hold), a foot swaps (the other foot takes it over).
   const foot = item.type === 'node' && isFoot(item.node.limb);
+
+  // Automatic numbering: a new number moves the hold in the sequence and the others make room.
+  const beta = activeBeta(project);
+  const auto = beta.numbering === 'auto';
+  const tidied = auto && item.type === 'node' ? compactMoves(beta) : null;
+  const company = tidied && item.type === 'node' ? companyOf(tidied, item.node.id) : null;
+  const maxMove = (match: boolean) => (tidied && item.type === 'node' ? lastMoveFor(tidied, item.node.id, match) : undefined);
 
   return (
     <BottomSheet
@@ -118,12 +139,28 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
               label={t.item.move}
               value={item.node.move}
               min={1}
+              max={maxMove(false)}
               decreaseLabel={t.item.decrease}
               increaseLabel={t.item.increase}
               onPressStart={beginBatch}
               onPressEnd={endBatch}
-              onChange={(move) => edit((p) => updateNode(p, item.node.id, { move }))}
+              onChange={(move) => edit((p) => (auto ? moveNode(p, item.node.id, move) : updateNode(p, item.node.id, { move })))}
             />
+            {company && (
+              <label className="-mt-2 flex min-h-11 items-center justify-between gap-3">
+                <span className="flex flex-col">
+                  <span className="text-[15px] font-semibold">{t.item.together}</span>
+                  <span className="text-sm text-muted">{t.item.togetherHint(company.limbs.map((l) => t.limb[l]).join(', '), company.move)}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="size-7 shrink-0 accent-accent"
+                  checked={company.joined}
+                  onChange={() => edit((p) => setTogether(p, item.node.id))}
+                />
+              </label>
+            )}
             <section className="flex flex-col gap-2">
               <label className="flex min-h-11 items-center justify-between gap-3">
                 <span className="flex flex-col">
@@ -135,7 +172,7 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                   role="switch"
                   className="size-7 shrink-0 accent-accent"
                   checked={item.node.match !== undefined}
-                  onChange={(e) => edit((p) => updateNode(p, item.node.id, { match: e.target.checked ? item.node.move + 1 : 0 }))}
+                  onChange={(e) => edit((p) => setMatched(p, item.node.id, e.target.checked))}
                 />
               </label>
               {item.node.match !== undefined && (
@@ -143,11 +180,12 @@ export function ItemSheet({ open, onClose, project }: { open: boolean; onClose: 
                   label={foot ? t.item.footSwapMove : t.item.matchMove}
                   value={item.node.match}
                   min={item.node.move + 1}
+                  max={maxMove(true)}
                   decreaseLabel={t.item.decrease}
                   increaseLabel={t.item.increase}
                   onPressStart={beginBatch}
                   onPressEnd={endBatch}
-                  onChange={(match) => edit((p) => updateNode(p, item.node.id, { match }))}
+                  onChange={(match) => edit((p) => (auto ? moveMatch(p, item.node.id, match) : updateNode(p, item.node.id, { match })))}
                 />
               )}
             </section>

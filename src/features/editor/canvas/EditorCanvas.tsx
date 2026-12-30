@@ -9,6 +9,8 @@ import {
   addNode,
   isEditable,
   layerOfMarker,
+  settleMarker,
+  settleNode,
   updateMarker,
   updateNode,
 } from '../../../model/edit';
@@ -445,10 +447,13 @@ export function EditorCanvas({ project }: { project: Project }) {
   };
 
   const endDrag = (cancel: boolean) => {
-    if (!dragging.current) return;
+    const d = dragging.current;
+    if (!d) return;
     dragging.current = null;
-    if (cancel) cancelBatch();
-    else endBatch();
+    if (cancel) return cancelBatch();
+    // Dropped in another part of the route, it takes the move of that height (same undo step).
+    useDocument.getState().edit((p) => (d.type === 'node' ? settleNode(p, d.id, d.from) : settleMarker(p, d.id, d.from)));
+    endBatch();
   };
 
   const local = (e: { clientX: number; clientY: number }): Point => {

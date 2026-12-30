@@ -120,12 +120,23 @@ tests/e2e/      Playwright specs (mobile viewport)
     `match` (always > `move`). On a foot (v16) it is a foot swap: the other foot takes the hold over
     (`partnerOf`). The node is then in two moves of the sequence and in both limbs'
     paths (`movesOf`, `limbStops` in `src/model/sequence.ts`); `compactMoves` remaps it too; turning a
-    hand into a foot or back drops it. There is no "same move" tool: a new node opens the next move,
-    unless it is clearly lower (one grid cell) than its limb's last stop: then it was forgotten and is
-    inserted at the move of its height (`moveForNode`, between that limb's stops; `insertMove` shifts
-    the rest). A new marker takes the move of its height the same way (`moveForMarker`: after the
-    last move while it is within where the climber is now, else the last move before the hands pass
-    it). Hand and foot together are set with the move stepper of the item sheet.
+    hand into a foot or back drops it.
+    **Automatic numbering** (`beta.numbering` 'auto', the default) keeps the moves 1, 2, 3… by itself:
+    the climber never renumbers the moves after an edit, and the markers follow the move they are on.
+    - A new node opens the next move, unless it was forgotten (`moveForNode`): clearly lower (one grid
+      cell) than its limb's last stop, or left behind by the hands (the other hand clearly higher three
+      times; four hand moves since both hands were above a foot). Then it is inserted at the move of its
+      height, a foot once both hands are above it, and `insertMove` shifts the rest. The thresholds
+      keep a route drawn in order numbered in order: check them before changing them.
+    - A new marker takes the move of its height the same way (`moveForMarker`: after the last move
+      while it is within where the climber is now, else the last move before the hands pass it).
+    - The move stepper of the item sheet makes the hold a move of its own at that number
+      (`reorderMove`); the ones in between shift. Hand and foot together are the "Same move" switch
+      beside it (`companyOf`, `toggleTogether`), not a toolbar tool. Turning a match on inserts its move.
+    - A node dragged out of its place (past its own limb's stops, or 3 moves away) and a marker dragged
+      to the height of another move take the new number on drop, in the same undo step (`settleNode`,
+      `settleMarker`). A small correction changes nothing.
+    'manual' (tools › Layers) leaves the numbers as they are typed; new nodes still get a proposal.
 12. `background.blueprint.sides` (v6) turns on the drawn sides of the route (rock edges, cracks,
     ground line). They are derived from the project id (`src/features/editor/canvas/routeSides.ts`,
     in grid cells from the bottom, so extending the sheet keeps them), never stored.

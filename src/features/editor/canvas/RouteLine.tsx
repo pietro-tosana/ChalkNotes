@@ -2,7 +2,7 @@
 import { useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
 import { Circle, Layer, Line, Stage } from 'react-konva';
 import { t } from '../../../i18n';
-import { activeBeta, addMarker, isEditable, layerOfMarker, updateMarker } from '../../../model/edit';
+import { activeBeta, addMarker, isEditable, layerOfMarker, settleMarker, updateMarker } from '../../../model/edit';
 import { boxSize, toWorld, WORLD_WIDTH, type Viewport } from '../../../model/geometry';
 import { newId } from '../../../model/id';
 import { playbackSteps, stepIndexOf, type PlaybackFrame } from '../../../model/playback';
@@ -137,7 +137,12 @@ export function RouteLine({ project, viewport, height, pal, frame, section, onSe
     const p = press.current;
     if (!p || p.id !== e.pointerId) return;
     press.current = null;
-    if (p.kind === 'drag' && p.moved) return cancelled ? cancelBatch() : endBatch();
+    if (p.kind === 'drag' && p.moved) {
+      if (cancelled) return cancelBatch();
+      const { id, pos } = p.marker;
+      useDocument.getState().edit((doc) => settleMarker(doc, id, pos));
+      return endBatch();
+    }
     if (p.kind === 'scrub') return onSettle();
     if (!cancelled) onTap(local(e));
   };
