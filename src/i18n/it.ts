@@ -832,26 +832,30 @@ export const it: Strings = {
     },
   },
   news: {
-    title: 'Novità della Beta 4',
-    thanks: 'Grazie di cuore per i feedback: quasi tutto quello che è cambiato nasce dai vostri messaggi.',
-    map: {
-      title: 'Una vera mappa delle tue falesie',
-      text: 'Esplora si apre su una vera mappa con il rilievo, di giorno e di notte. Le tue falesie sono puntine, e quello che hai già visto resta lì anche offline.',
+    title: 'Novità della Beta 5',
+    thanks: 'È il passo più grande finora: i tuoi beta possono incontrare quelli degli altri climber. Grazie di averci portato fin qui.',
+    community: {
+      title: 'La community è aperta',
+      text: 'Su un tuo progetto tocca ⋯ › Pubblica: basta un nome utente, niente email. I beta di tutti sono in Esplora › Community. Foto, diario e tentativi restano sul tuo telefono.',
     },
-    where: {
-      title: 'Trova la falesia sulla mappa',
-      text: 'In Dove › Sulla mappa, circa 25.000 falesie di OpenStreetMap sono punti verdi: tocca la tua. Manca? Metti la croce sopra e tocca Metti qui.',
+    link: {
+      title: 'Un beta in un link',
+      text: 'Con ⋯ › Condividi link mandi il tuo beta a un amico: si apre nel browser, mossa per mossa, senza installare niente.',
     },
-    editor: {
-      title: 'Disegnare è più facile',
-      text: 'Una presa aggiunta più in basso prende il movimento della sua altezza. Nuovi: Cambio piede, e un bel tasto Fatto per chiudere la scheda della presa.',
+    numbers: {
+      title: 'I numeri ti seguono',
+      text: 'Hai dimenticato un piede o spostato una presa? Le altre mosse si rinumerano da sole.',
     },
-    share: {
-      title: 'Mandami i tuoi progetti',
-      text: 'Mi piacerebbe tanto vedere come usi ChalkNotes. Sulla scheda di un progetto tocca ⋯ › Esporta backup e mandami il file (con foto e note vocali).',
+    line: {
+      title: 'Una linea accanto alla parete',
+      text: 'Riposi, cadute, passo chiave e note ora stanno su una linea accanto alla parete. Scorrila con il dito per leggere la via poche prese alla volta.',
+    },
+    tell: {
+      title: 'Dimmi come va',
+      text: 'Sei tra i primi a provare la community. Se qualcosa non torna, o ti manca, scrivimi: aiutano anche le piccolezze.',
     },
     write: 'Scrivi a Pietro',
-    mailSubject: 'I miei progetti ChalkNotes',
+    mailSubject: 'ChalkNotes Beta 5',
     signature: 'Pietro',
     close: 'Si scala!',
   },
