@@ -318,6 +318,8 @@ export const fr: Strings = {
     afterShort: (n: number) => `après le ${n}`,
     match: 'Prise à deux mains',
     matchHint: 'L’autre main la prend aussi, un mouvement plus tard.',
+    together: 'Même mouvement',
+    togetherHint: (limbs: string, move: number) => `En même temps que : ${limbs} (mouvement ${move}).`,
     matchMove: 'Mouvement de l’autre main',
     movesShort: (a: number, b: number) => `mvts ${a}+${b}`,
     footSwap: 'Changement de pied',
@@ -340,7 +342,7 @@ export const fr: Strings = {
     numbering: 'Numérotation des mouvements',
     auto: 'Automatique',
     manual: 'Manuelle',
-    autoHint: 'Les numéros restent consécutifs quand tu supprimes ou déplaces un mouvement.',
+    autoHint: 'Quand tu ajoutes, glisses, supprimes ou renumérotes un mouvement, les autres suivent tout seuls, repères compris.',
     manualHint: 'Les numéros restent exactement comme tu les as définis.',
   },
   bg: {

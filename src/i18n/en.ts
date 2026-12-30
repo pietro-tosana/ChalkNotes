@@ -322,6 +322,8 @@ export const en = {
     afterShort: (n: number) => `after ${n}`,
     match: 'Matched hold',
     matchHint: 'The other hand takes it too, a move later.',
+    together: 'Same move',
+    togetherHint: (limbs: string, move: number) => `Together with: ${limbs} (move ${move}).`,
     matchMove: 'Other hand’s move',
     movesShort: (a: number, b: number) => `moves ${a}+${b}`,
     footSwap: 'Foot swap',
@@ -344,7 +346,7 @@ export const en = {
     numbering: 'Move numbering',
     auto: 'Automatic',
     manual: 'Manual',
-    autoHint: 'Numbers stay consecutive when you delete or move a move.',
+    autoHint: 'The others follow by themselves, markers too, when you add, drag, delete or renumber a move.',
     manualHint: 'Numbers stay exactly as you set them.',
   },
   bg: {
