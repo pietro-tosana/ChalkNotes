@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { COMMUNITY_ON } from '../../community/api';
 import { t } from '../../i18n';
 import type { TourName } from '../../store/onboarding';
 
@@ -37,11 +38,15 @@ export function tourSteps(name: TourName, ctx: TourContext = {}): TourStep[] {
         { target: 'project-more', ...s.projects.more },
       ];
     case 'explore':
-      return [
-        { target: 'explore-map', ...s.explore.map },
-        { target: 'explore-places', ...s.explore.places },
-        { target: 'explore-community', ...s.explore.community },
-      ];
+      return COMMUNITY_ON
+        ? [
+            { target: 'explore-views', ...s.explore.community },
+            { target: 'explore-map', ...s.explore.publicMap },
+          ]
+        : [
+            { target: 'explore-map', ...s.explore.map },
+            { target: 'explore-places', ...s.explore.places },
+          ];
     case 'profile':
       return [
         { target: 'profile-card', ...s.profile.card },

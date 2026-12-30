@@ -26,6 +26,8 @@ export interface MapViewProps {
   ariaLabel: string;
   /** The climber's crags: rust pins with their number of projects, grouped when close. */
   mine?: MapPoint[];
+  /** Crags with public betas: rust rings with their number, grouped when close. */
+  community?: MapPoint[];
   /** Crags of the catalog: green dots, named when zoomed in. */
   crags?: MapPoint[];
   /** The phone's position, shown only on this device after "My position". */
@@ -33,6 +35,7 @@ export interface MapViewProps {
   /** First view: these points framed, else a centre and zoom. */
   initial: { fit?: LatLon[]; center?: LatLon; zoom?: number };
   onMine?: (id: string) => void;
+  onCommunity?: (id: string) => void;
   onCrag?: (id: string) => void;
   /** After every move (pan, pinch, fly). */
   onView?: (view: MapViewState) => void;
@@ -60,7 +63,7 @@ const meCollection = (me: LatLon | null | undefined): FeatureCollection =>
   me ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [me.lon, me.lat] }, properties: {} }] } : EMPTY;
 
 /** Pins on top of the base map: catalog crags under the climber's own, the phone's dot on top. */
-function addOverlays(map: MlMap, p: MapPalette, data: { mine: FeatureCollection; crags: FeatureCollection; me: FeatureCollection }) {
+function addOverlays(map: MlMap, p: MapPalette, data: { mine: FeatureCollection; community: FeatureCollection; crags: FeatureCollection; me: FeatureCollection }) {
   map.addSource('crags', { type: 'geojson', data: data.crags, cluster: true, clusterRadius: 36, clusterMaxZoom: 11 });
   map.addSource('mine', {
     type: 'geojson',
@@ -69,6 +72,14 @@ function addOverlays(map: MlMap, p: MapPalette, data: { mine: FeatureCollection;
     clusterRadius: 44,
     clusterMaxZoom: 12,
     clusterProperties: { projects: ['+', ['get', 'count']] },
+  });
+  map.addSource('community', {
+    type: 'geojson',
+    data: data.community,
+    cluster: true,
+    clusterRadius: 44,
+    clusterMaxZoom: 12,
+    clusterProperties: { betas: ['+', ['get', 'count']] },
   });
   map.addSource('me', { type: 'geojson', data: data.me });
   const label = (id: string, source: string, color: string, minzoom: number, size: number) =>
@@ -120,6 +131,41 @@ function addOverlays(map: MlMap, p: MapPalette, data: { mine: FeatureCollection;
   });
   label('crag-label', 'crags', p.crag, 10, 12);
 
+  // Other climbers' betas: a ring, where the climber's own crags are full.
+  map.addLayer({
+    id: 'community-cluster',
+    type: 'circle',
+    source: 'community',
+    filter: ['has', 'point_count'],
+    paint: {
+      'circle-color': p.halo,
+      'circle-radius': ['step', ['get', 'betas'], 16, 10, 19, 50, 23],
+      'circle-stroke-color': p.mine,
+      'circle-stroke-width': 3,
+    },
+  });
+  map.addLayer({
+    id: 'community-pin',
+    type: 'circle',
+    source: 'community',
+    filter: ['!', ['has', 'point_count']],
+    paint: { 'circle-color': p.halo, 'circle-radius': 14, 'circle-stroke-color': p.mine, 'circle-stroke-width': 3 },
+  });
+  map.addLayer({
+    id: 'community-count',
+    type: 'symbol',
+    source: 'community',
+    layout: {
+      'text-field': ['to-string', ['coalesce', ['get', 'betas'], ['get', 'count']]],
+      'text-font': FONT.bold,
+      'text-size': 13,
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: { 'text-color': p.mine },
+  });
+  label('community-label', 'community', p.label, 0, 13);
+
   map.addLayer({
     id: 'mine-cluster',
     type: 'circle',
@@ -162,7 +208,7 @@ function addOverlays(map: MlMap, p: MapPalette, data: { mine: FeatureCollection;
   });
 }
 
-const TAPPABLE = ['mine-cluster', 'mine-pin', 'crag-cluster', 'crag-pin'];
+const TAPPABLE = ['mine-cluster', 'mine-pin', 'community-cluster', 'community-pin', 'crag-cluster', 'crag-pin'];
 
 /**
  * MapLibre in a div. Pinch and one finger to move; no rotation or tilt, north stays up. The crags
@@ -174,7 +220,7 @@ export default function MapView(props: MapViewProps) {
   const map = useRef<MlMap | null>(null);
   const live = useRef(props);
   live.current = props;
-  const data = useRef({ mine: collection(props.mine), crags: collection(props.crags), me: meCollection(props.me) });
+  const data = useRef({ mine: collection(props.mine), community: collection(props.community), crags: collection(props.crags), me: meCollection(props.me) });
 
   useEffect(() => {
     const el = box.current;
@@ -261,8 +307,8 @@ export default function MapView(props: MapViewProps) {
         const pt = m.project([lon, lat]);
         return { x: pt.x, y: pt.y, f };
       });
-      // The climber's own pins win over catalog dots under the same finger.
-      const own = nearestHit(e.point, hits.filter((h) => h.f.layer.id.startsWith('mine')));
+      // The climber's own pins and the public betas win over catalog dots under the same finger.
+      const own = nearestHit(e.point, hits.filter((h) => !h.f.layer.id.startsWith('crag')));
       const hit = own ?? nearestHit(e.point, hits);
       if (!hit) return;
       void tapFeature(m, hit.f);
@@ -273,7 +319,7 @@ export default function MapView(props: MapViewProps) {
     }
 
     async function tapFeature(mm: MlMap, f: MapGeoJSONFeature) {
-      const source = f.source as 'mine' | 'crags';
+      const source = f.source as 'mine' | 'community' | 'crags';
       const [lon, lat] = (f.geometry as Point).coordinates as [number, number];
       if (f.properties.cluster) {
         const zoom = await (mm.getSource(source) as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id as number);
@@ -282,6 +328,7 @@ export default function MapView(props: MapViewProps) {
       }
       const id = String(f.properties.id);
       if (source === 'mine') live.current.onMine?.(id);
+      else if (source === 'community') live.current.onCommunity?.(id);
       else live.current.onCrag?.(id);
     }
 
@@ -302,6 +349,10 @@ export default function MapView(props: MapViewProps) {
     data.current.mine = collection(props.mine);
     (map.current?.getSource('mine') as GeoJSONSource | undefined)?.setData(data.current.mine);
   }, [props.mine]);
+  useEffect(() => {
+    data.current.community = collection(props.community);
+    (map.current?.getSource('community') as GeoJSONSource | undefined)?.setData(data.current.community);
+  }, [props.community]);
   useEffect(() => {
     data.current.crags = collection(props.crags);
     (map.current?.getSource('crags') as GeoJSONSource | undefined)?.setData(data.current.crags);

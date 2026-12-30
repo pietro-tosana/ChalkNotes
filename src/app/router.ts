@@ -11,6 +11,9 @@ import { useSyncExternalStore } from 'react';
  *   #/p/<id>      → editor (#/p/<id>?log opens it in attempt-log mode)
  *   #/p/<id>/diary → the project's diary
  *   #/b/<data>    → a beta shared as a link, the whole of it in <data> (features/io/betaLink.ts)
+ *   #/c/<id>      → a public beta of the community
+ *   #/crag/<key>  → the public betas of a crag
+ *   #/community/rules · #/community/moderation
  * The Italian paths of the first versions (#/progetti, ?registra, /diario…) still work.
  */
 export type TabName = 'home' | 'projects' | 'explore' | 'profile';
@@ -18,7 +21,11 @@ export type Route =
   | { name: 'tab'; tab: TabName }
   | { name: 'editor'; projectId: string; log: boolean }
   | { name: 'journal'; projectId: string }
-  | { name: 'shared'; payload: string };
+  | { name: 'shared'; payload: string }
+  | { name: 'public'; betaId: string }
+  | { name: 'crag'; place: string }
+  | { name: 'rules' }
+  | { name: 'moderation' };
 
 export const TABS: readonly TabName[] = ['home', 'projects', 'explore', 'profile'];
 
@@ -44,6 +51,12 @@ export function parseHash(hash: string): Route {
   }
   const shared = /^#\/b\/([\w-]*)/.exec(hash);
   if (shared) return { name: 'shared', payload: shared[1] ?? '' };
+  const open = /^#\/c\/([\w-]+)/.exec(hash);
+  if (open) return { name: 'public', betaId: open[1]! };
+  const crag = /^#\/crag\/([^?#]+)/.exec(hash);
+  if (crag) return { name: 'crag', place: decodeURIComponent(crag[1]!) };
+  if (hash === '#/community/rules') return { name: 'rules' };
+  if (hash === '#/community/moderation') return { name: 'moderation' };
   const path = hash.replace(/[?].*$/, '').replace(/\/$/, '');
   const tab = TABS.find((t) => TAB_PATHS[t].replace(/\/$/, '') === path);
   return { name: 'tab', tab: tab ?? LEGACY_TAB_PATHS[path] ?? 'home' };
@@ -80,6 +93,16 @@ export function rememberTab(tab: TabName) {
   }
 }
 
+/** The link of a public beta, on the site this app was opened from. */
+export const publicBetaUrl = (id: string, here: Pick<Location, 'origin' | 'pathname'> = window.location) => `${here.origin}${here.pathname}#/c/${id}`;
+
+/** How many screens were opened from inside the app: a page opened from a link has nowhere to go back to. */
+let opened = 0;
+const open = (hash: string) => {
+  opened++;
+  window.location.hash = hash;
+};
+
 export const navigate = {
   tab: (tab: TabName) => {
     rememberTab(tab);
@@ -92,6 +115,19 @@ export const navigate = {
   },
   shared: (payload: string) => {
     window.location.hash = `#/b/${payload}`;
+  },
+  publicBeta: (id: string) => open(`#/c/${id}`),
+  crag: (key: string) => open(`#/crag/${encodeURIComponent(key)}`),
+  rules: () => open('#/community/rules'),
+  moderation: () => open('#/community/moderation'),
+  /** Back from a page of the community: where it was opened from, else Explore. */
+  backInApp: () => {
+    if (opened > 0) {
+      opened--;
+      window.history.back();
+    } else {
+      navigate.tab('explore');
+    }
   },
   journal: (projectId: string) => {
     window.location.hash = `#/p/${encodeURIComponent(projectId)}/diary`;

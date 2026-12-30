@@ -24,9 +24,9 @@ export function SentChip() {
   );
 }
 
-/** "Lead · Arco · Massone" (style, area, crag) */
+/** "Lead · Arco · Massone" (style, area, crag), and whose beta it was saved from. */
 export function metaLine(p: Project): string {
-  return [t.style[p.meta.style], p.meta.area, p.meta.crag].filter(Boolean).join(' · ');
+  return [t.style[p.meta.style], p.meta.area, p.meta.crag, p.origin?.author && t.community.from(p.origin.author)].filter(Boolean).join(' · ');
 }
 
 /** High point against the number of moves (0..1), or null when there is nothing to show yet. */

@@ -2,6 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { uiState } from '../../db/uiState';
+import { COMMUNITY_ON } from '../../community/api';
 import { t } from '../../i18n';
 import { totals } from '../../model/overview';
 import type { Project } from '../../model/types';
@@ -9,6 +10,7 @@ import { Button } from '../../ui/Button';
 import { ChatIcon, DownloadIcon } from '../../ui/icons';
 import { ScreenHeader, SectionTitle } from '../../ui/ScreenHeader';
 import { Stat } from '../../ui/Stat';
+import { CommunityProfile } from '../community/CommunityProfile';
 import { startImport } from '../library/LibrarySheets';
 import { SettingsSection } from './SettingsSection';
 import { FEEDBACK_KEY, FEEDBACK_TO } from '../../app/release';
@@ -18,7 +20,7 @@ import { HelpSection } from './HelpSection';
 
 type Storage = { persisted?: boolean; usage?: number } | null;
 
-/** Profile, local to this device until accounts arrive with the cloud sync (M6). */
+/** Profile: this device's name, numbers, settings and backup, and the public profile of the community. */
 export function ProfileScreen({ list }: { list: Project[] }) {
   const stored = useLiveQuery(() => uiState.getProfileName(), []);
   const [name, setName] = useState<string | undefined>(undefined);
@@ -65,6 +67,8 @@ export function ProfileScreen({ list }: { list: Project[] }) {
             <span className="mt-1 block text-xs text-muted">{t.profile.nameHint}</span>
           </label>
         </section>
+
+        {COMMUNITY_ON && <CommunityProfile list={list} />}
 
         <section>
           <SectionTitle>{t.profile.stats}</SectionTitle>

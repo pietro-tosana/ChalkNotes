@@ -52,6 +52,23 @@ server was often down and sends hung.)
 3. **Actions** tab → *Deploy (GitHub Pages)* → **Run workflow** on `dev`
    (or wait for the next push).
 
+### The community server (once)
+
+Without these the site is built without the community.
+
+1. Create a free account on [Cloudflare](https://dash.cloudflare.com/sign-up) and open **Workers &
+   Pages** once, so that the account gets its `workers.dev` address.
+2. **Account API tokens → Create Token**, template *Edit Cloudflare Workers*, plus the permission
+   **D1: Edit**.
+3. Repository → **Settings → Secrets and variables → Actions**. Secrets: **`CLOUDFLARE_API_TOKEN`** and
+   **`CLOUDFLARE_ACCOUNT_ID`**. Variable: **`COMMUNITY_CONTACT`**, the name and email shown on the
+   privacy page.
+4. Run the workflow: it creates a database in the EU for the preview (and one for the beta, once
+   `main` has the server) and deploys it.
+5. Choose your username in the app, then put it in the variable **`COMMUNITY_MODERATORS`** (several:
+   separated by commas) and run the workflow again: Profile shows *Moderation*. The preview and the
+   beta are separate, so choose the same name in both.
+
 ### On a PC
 Open the address in Chrome or Edge. To install it as an app: the "Install" icon in the
 address bar.
@@ -101,6 +118,12 @@ npm run dev:lan
 Vite prints an address `Network: http://192.168.x.x:5173`: open it in Safari on the iPhone.
 On Windows a firewall prompt may appear: allow access on private networks.
 Limit: it is HTTP, so no offline mode and no install. For those use the online preview (A).
+
+### The community on the PC
+```bash
+npm run community                                      # server on localhost:8787, data in server/.data
+COMMUNITY_URL=http://localhost:8787 npm run dev        # the app, talking to it
+```
 
 ### Automated tests
 ```bash

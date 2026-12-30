@@ -13,6 +13,9 @@ const channel = process.env.APP_CHANNEL ?? 'local';
 /** The build served at the site root must leave /dev/ to the preview's own service worker. */
 const atRoot = process.env.PAGES_ROOT === '1';
 
+/** The community server (server/), e.g. https://api.example.org: without it that part of the app is hidden. */
+const community = (process.env.COMMUNITY_URL ?? '').replace(/\/+$/, '');
+
 /** Short commit + build time, shown in the app to check which version a device runs. */
 function buildId(): string {
   let sha = process.env.GITHUB_SHA?.slice(0, 7);
@@ -58,6 +61,9 @@ export default defineConfig({
     __DB_NAME__: JSON.stringify(channel === 'preview' && !atRoot ? 'chalknotes-dev' : 'chalknotes'),
     __FEEDBACK_KEY__: JSON.stringify(process.env.FEEDBACK_KEY ?? ''),
     __FEEDBACK_TO__: JSON.stringify(process.env.FEEDBACK_TO ?? ''),
+    // The community server (server/): without it the app is the personal notebook alone.
+    __COMMUNITY_URL__: JSON.stringify(community),
+    __COMMUNITY_CONTACT__: JSON.stringify(process.env.COMMUNITY_CONTACT || process.env.FEEDBACK_TO || ''),
   },
   plugins: [
     react(),
@@ -116,6 +122,16 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] },
             },
           },
+          // Public betas seen once stay readable without signal; the profile's own calls never are cached.
+          ...(community
+            ? [
+                {
+                  urlPattern: new RegExp(`^${community.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/v1/(places|betas)`),
+                  handler: 'NetworkFirst' as const,
+                  options: { cacheName: 'community', networkTimeoutSeconds: 6, expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 3600, purgeOnQuotaError: true } },
+                },
+              ]
+            : []),
           {
             // Our crag catalog (rebuilt yearly): shown at once from the cache, refreshed behind.
             urlPattern: ({ url }) => url.pathname.includes('/catalog/') && url.pathname.endsWith('.json'),
@@ -130,7 +146,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
     setupFiles: ['fake-indexeddb/auto'],
   },
 });

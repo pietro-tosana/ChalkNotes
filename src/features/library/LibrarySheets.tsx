@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
+import { COMMUNITY_ON } from '../../community/api';
+import { communityDb } from '../../db/community';
 import { images } from '../../db/images';
 import { projects, type ImportMode } from '../../db/projects';
 import { t } from '../../i18n';
@@ -10,7 +13,8 @@ import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, ImageIcon, LinkIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, GlobeIcon, ImageIcon, LinkIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { PublishSheet } from '../community/PublishSheet';
 import { ExportSheet } from '../io/ExportSheet';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
 import { findBetaPayload } from '../io/betaLink';
@@ -47,6 +51,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
   const knownCrags = useMemo(() => distinctTags(list, cragOf), [list]);
   const recent = useMemo(() => recentPlaces(list), [list]);
 
+  const published = useLiveQuery(() => communityDb.published(), []);
+
   const [conflict, setConflict] = useState<Conflict>(null);
 
   const store = async (file: ParsedFile, mode: ImportMode) => {
@@ -82,8 +88,9 @@ export function LibrarySheets({ list }: { list: Project[] }) {
 
   const onSubmit = async (meta: ProjectMeta) => {
     if (sheet.mode === 'edit') {
-      await projects.updateMeta(sheet.project.id, meta);
-      close();
+      const stored = await projects.updateMeta(sheet.project.id, meta);
+      if (sheet.thenPublish) openSheet({ mode: 'publish', project: stored });
+      else close();
     } else {
       const p = await projects.create(meta);
       close();
@@ -162,6 +169,13 @@ export function LibrarySheets({ list }: { list: Project[] }) {
             />
             <ActionRow icon={<PencilIcon />} label={t.actions.edit} onClick={() => openSheet({ mode: 'edit', project: sheet.project })} />
             <ActionRow icon={<CoverIcon />} label={t.actions.cover} onClick={() => openSheet({ mode: 'cover', project: sheet.project })} />
+            {COMMUNITY_ON && (
+              <ActionRow
+                icon={<GlobeIcon />}
+                label={published?.[sheet.project.id] ? t.community.publish.actionDone : t.community.publish.action}
+                onClick={() => openSheet({ mode: 'publish', project: sheet.project })}
+              />
+            )}
             <ActionRow
               icon={<LinkIcon />}
               label={t.actions.shareLink}
@@ -187,6 +201,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
           </div>
         </BottomSheet>
       )}
+
+      {sheet.mode === 'publish' && <PublishSheet project={sheet.project} onClose={close} />}
 
       {sheet.mode === 'cover' && <CoverSheet project={sheet.project} onDone={closeCover} onClose={closeCover} />}
 
@@ -226,6 +242,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         open={sheet.mode === 'create' || sheet.mode === 'edit'}
         initial={sheet.mode === 'edit' ? sheet.project.meta : undefined}
         place={sheet.mode === 'create' ? sheet.place : undefined}
+        pin={sheet.mode === 'create' ? sheet.pin : undefined}
         knownAreas={knownAreas}
         knownCrags={knownCrags}
         recentPlaces={recent}

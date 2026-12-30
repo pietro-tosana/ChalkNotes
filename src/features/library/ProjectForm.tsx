@@ -20,6 +20,8 @@ interface Props {
   initial?: ProjectMeta;
   /** A new project started from a crag on the map: Where is filled with it. */
   place?: CatalogPlace;
+  /** A new project at a crag no catalog has, from its public betas. */
+  pin?: { name: string; lat: number; lon: number };
   /** Tags already used, offered as chips (typing on a phone at the crag is slow). */
   knownAreas: string[];
   knownCrags: string[];
@@ -35,7 +37,7 @@ export function ProjectForm(props: Props) {
   return <ProjectFormSheet {...props} />;
 }
 
-function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces, onSubmit, onClose }: Props) {
+function ProjectFormSheet({ initial, place, pin, knownAreas, knownCrags, recentPlaces, onSubmit, onClose }: Props) {
   const editing = initial !== undefined;
   const [name, setName] = useState(initial?.name ?? '');
   const [grade, setGrade] = useState(initial?.grade ?? '');
@@ -123,6 +125,10 @@ function ProjectFormSheet({ initial, place, knownAreas, knownCrags, recentPlaces
 
   useEffect(() => {
     if (place) pick(place);
+    else if (pin) {
+      link(mapLocation(pin));
+      setCrag(pin.name);
+    }
     // Only on open: the form remounts each time the sheet opens.
   }, []);
 

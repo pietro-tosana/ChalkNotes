@@ -4,9 +4,10 @@ import { AREA_CHILDREN, CRAGS_NEAR, nearVariables, OPENBETA_ENDPOINT, parseChild
 import { aroundQuery, boxQuery, childrenQuery, nameQuery, nameRegex, nearQuery, osmKind, OVERPASS_ENDPOINTS, parseOverpass, routeNameQuery, type OsmElement } from './osm';
 import { staticByName, staticInBox, staticInside, staticNear, staticRoutesNear, type Inside } from './static';
 import { distanceM, fold } from './geo';
+import { cragOf } from './place';
 import { CatalogError, refOf, type CatalogPlace, type LatLon } from './types';
 
-export { distanceM };
+export { cragOf, distanceM };
 
 /**
  * Search crags, sectors and routes in the open catalogs (OpenStreetMap, OpenBeta) and turn a
@@ -383,17 +384,6 @@ export function nearestPlace(places: CatalogPlace[], pos: LatLon, maxM = 300): C
     }
   }
   return best;
-}
-
-/** The crag (or sector, area) a project is linked to, whether a route of it was picked or not. */
-export function cragOf(loc: ProjectLocation | undefined): CatalogPlace | null {
-  const i = loc?.refs.findIndex((r) => r.kind !== 'route') ?? -1;
-  if (!loc || i < 0) return null;
-  return {
-    ...loc.refs[i]!,
-    parents: loc.refs.slice(i + 1),
-    ...(loc.lat !== undefined && loc.lon !== undefined && loc.coordsFrom === 'catalog' ? { lat: loc.lat, lon: loc.lon } : {}),
-  };
 }
 
 /**

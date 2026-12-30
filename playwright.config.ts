@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig, devices } from '@playwright/test';
 
+const COMMUNITY_URL = 'http://localhost:8787';
+
 // E2E runs against the production build (`vite preview`) so the service worker
 // and the offline behaviour are the real ones.
 export default defineConfig({
@@ -21,12 +23,21 @@ export default defineConfig({
       use: { ...devices['iPhone 11'], browserName: 'chromium' },
     },
   ],
-  webServer: {
-    command: 'npm run build && npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: true,
-    // The feedback form only exists when the build knows where to send it.
-    env: { FEEDBACK_KEY: 'test-key', FEEDBACK_TO: 'feedback@example.org' },
-    timeout: 180_000,
-  },
+  webServer: [
+    // The community server on Node, with an empty database each time.
+    {
+      command: 'npm run community',
+      url: `${COMMUNITY_URL}/v1/places`,
+      reuseExistingServer: true,
+      env: { COMMUNITY_DB: ':memory:', COMMUNITY_PORT: '8787', COMMUNITY_MODERATORS: 'the_boss' },
+    },
+    {
+      command: 'npm run build && npx vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: true,
+      // The feedback form only exists when the build knows where to send it.
+      env: { FEEDBACK_KEY: 'test-key', FEEDBACK_TO: 'feedback@example.org', COMMUNITY_URL },
+      timeout: 180_000,
+    },
+  ],
 });
