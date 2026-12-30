@@ -78,6 +78,8 @@ export const MIGRATIONS: Record<number, Step> = {
       attempts: ((s.attempts as Raw[] | undefined) ?? []).map(({ reason, ...a }) => (reason ? { ...a, reasons: [reason] } : a)),
     })),
   }),
+  // v17 → v18: a project saved from a public beta names it (`origin`, optional).
+  17: (doc) => ({ ...doc, schemaVersion: 18 }),
 };
 
 export class ProjectParseError extends Error {

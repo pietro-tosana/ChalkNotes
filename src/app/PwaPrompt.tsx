@@ -9,8 +9,9 @@ import { watchForUpdates } from './swUpdates';
  * Updates are never applied by themselves: reloading mid-edit at the crag would be
  * terrible. The user decides when. New releases are looked for when the app comes back to
  * the foreground (`swUpdates.ts`), so the prompt also reaches the installed app.
+ * `quiet`: only the update, not "ready offline" (a friend looking at a shared beta did not install anything).
  */
-export function PwaPrompt() {
+export function PwaPrompt({ quiet = false }: { quiet?: boolean }) {
   const {
     offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
@@ -29,7 +30,7 @@ export function PwaPrompt() {
     return () => window.clearTimeout(id);
   }, [offlineReady, needRefresh, setOfflineReady]);
 
-  if (!offlineReady && !needRefresh) return null;
+  if (!needRefresh && (!offlineReady || quiet)) return null;
   const close = () => {
     setOfflineReady(false);
     setNeedRefresh(false);

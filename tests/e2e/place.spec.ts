@@ -81,6 +81,7 @@ test('find a route by name, crag › sector › route, and keep the link', async
 
   // Explore: the project is a pin on the real map, in the middle of the view; it opens the crag's projects.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   const map = page.getByTestId('project-map').locator('.maplibregl-canvas');
   await expect(map).toBeVisible();
   await expect(page.getByTestId('project-map').locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
@@ -220,6 +221,7 @@ test('typing a name suggests the crags of the catalog, and a crag on the Explore
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 45.46, longitude: 7.33 });
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   const box = page.getByTestId('project-map');
   await expect(box.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
   await box.getByRole('button', { name: 'Go to my position' }).click();
@@ -239,6 +241,7 @@ test('typing a name suggests the crags of the catalog, and a crag on the Explore
   // Back on Explore, Caporal is now a rust pin of its own: no green dot under it.
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Explore' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   await expect(box).toHaveAttribute('data-pins', '1');
   await expect(box.locator('.chalk-map')).toHaveAttribute('data-ready', 'true');
   await box.getByRole('button', { name: 'Go to my position' }).click();

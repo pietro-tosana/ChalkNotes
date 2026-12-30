@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { newId, nowIso } from './id';
-import { compactMoves, insertMove, moveForMarker, moveForNode } from './sequence';
+import { compactMoves, insertMove, limbStops, moveForMarker, moveForNode, reorderMove, toggleTogether } from './sequence';
 import type {
   Beta,
   BetaNode,
@@ -106,9 +106,9 @@ const cleanNote = (note: string | undefined) => {
 const heightTolerance = (p: Project) => p.background.blueprint.cellSize * p.background.aspectRatio;
 
 /**
- * A new node opens the next move, unless it is clearly lower than where its limb already is: then
- * it was forgotten and goes in the middle of the sequence, at the move of that height
- * (`moveForNode`). Hand and foot together are set with the move stepper.
+ * A new node opens the next move, unless it was forgotten and is added afterwards: then it goes in
+ * the middle of the sequence, at the move of its height (`moveForNode`), and the later ones shift.
+ * Hand and foot together are set in the item sheet (`setTogether`).
  */
 export function addNode(p: Project, limb: Limb, pos: NPoint, id: ID = newId()): Project {
   return updateBeta(p, (b) => {
@@ -116,8 +116,66 @@ export function addNode(p: Project, limb: Limb, pos: NPoint, id: ID = newId()): 
     const { move, insert } = moveForNode(b, limb, pos.y, heightTolerance(p));
     const node: BetaNode = { id, limb, hold: 'generic', pos, move, createdAt: nowIso() };
     const room = insert ? insertMove(b, move) : b;
-    return { ...room, nodes: [...room.nodes, node] };
+    // A clip or a rest between the move before and the new hand, but higher than it, comes after it.
+    const passed = (m: Marker) => m.layer === 'tactics' && (m.afterMove ?? 0) === move - 1 && m.pos.y < pos.y;
+    const markers = insert && !isFoot(limb) ? room.markers.map((m) => (passed(m) ? { ...m, afterMove: move } as Marker : m)) : room.markers;
+    return { ...room, markers, nodes: [...room.nodes, node] };
   });
+}
+
+/** From this many moves away, a dragged hold is where another part of the route is climbed. */
+const FAR_MOVES = 3;
+
+/**
+ * After a node was dragged from `from`: with automatic numbering it takes the move of its new height
+ * when the drag took it out of its place, past the stops of its own limb or `FAR_MOVES` away from
+ * its move. A small correction, or a place that was already unusual (a downclimb), changes no number.
+ */
+export function settleNode(p: Project, id: ID, from: NPoint): Project {
+  return updateBeta(p, (b) => {
+    const node = b.nodes.find((n) => n.id === id);
+    const tolerance = heightTolerance(p);
+    if (!node || b.numbering !== 'auto' || Math.abs(node.pos.y - from.y) <= tolerance) return b;
+    const tidied = compactMoves(b);
+    const { move } = tidied.nodes.find((n) => n.id === id)!;
+    const rest = compactMoves({ ...b, nodes: b.nodes.filter((n) => n.id !== id) });
+    const own = limbStops(tidied)[node.limb];
+    const i = own.findIndex((s) => s.node.id === id && s.move === move);
+    const below = own[i - 1]?.node.pos.y ?? Infinity;
+    const above = own[i + 1]?.node.pos.y ?? -Infinity;
+    const moveAt = (y: number) => moveForNode(rest, node.limb, y, tolerance, false).move;
+    const misplaced = (y: number) => y > below + tolerance || y < above - tolerance || Math.abs(moveAt(y) - move) >= FAR_MOVES;
+    if (misplaced(from.y) || !misplaced(node.pos.y)) return b;
+    return reorderMove(tidied, id, moveAt(node.pos.y), { carry: true });
+  });
+}
+
+/** Automatic numbering: the hold becomes move `move` and the others make room (`reorderMove`). */
+export function moveNode(p: Project, id: ID, move: number): Project {
+  return updateBeta(p, (b) => reorderMove(compactMoves(b), id, move));
+}
+
+/** Automatic numbering: the other hand (or foot) joins the hold at move `move`, the others make room. */
+export function moveMatch(p: Project, id: ID, move: number): Project {
+  return updateBeta(p, (b) => reorderMove(compactMoves(b), id, move, { match: true }));
+}
+
+/** Automatic numbering: a hold joins the move next to it, or leaves it for a move of its own. */
+export function setTogether(p: Project, id: ID): Project {
+  return updateBeta(p, (b) => toggleTogether(compactMoves(b), id));
+}
+
+/**
+ * Turns the match of a hold (or the foot swap) on, right after the hold, or off. With automatic
+ * numbering the other hand joining is a new move: the later ones shift.
+ */
+export function setMatched(p: Project, id: ID, on: boolean): Project {
+  const node = activeBeta(p).nodes.find((n) => n.id === id);
+  if (!node || (node.match !== undefined) === on) return p;
+  if (!on) return updateNode(p, id, { match: 0 });
+  const match = node.move + 1;
+  const room = updateBeta(p, (b) => (b.numbering === 'auto' ? insertMove(b, match) : b));
+  return updateNode(room, id, { match });
 }
 
 /** `match: 0` clears the match of a hold (or the foot swap). */
@@ -152,15 +210,19 @@ export function deleteNode(p: Project, id: ID): Project {
   return updateBeta(p, (b) => (b.nodes.some((n) => n.id === id) ? tidy({ ...b, nodes: b.nodes.filter((n) => n.id !== id) }) : b));
 }
 
-/** A new marker takes the move at its height (`moveForMarker`). */
+/** The move a marker takes from its height (`moveForMarker`); 0 = before the first move. */
+function markerMove(p: Project, b: Beta, layer: Marker['layer'], y: number): number {
+  const at = moveForMarker(b, y, heightTolerance(p));
+  // A fall or a crux under the first hold still belongs to the first move.
+  return layer === 'crux' && !at && b.nodes.length ? Math.min(...b.nodes.map((n) => n.move)) : at;
+}
+
+/** A new marker takes the move at its height: after the last move for a marker at the top. */
 export function addMarker(p: Project, kind: MarkerKind, pos: NPoint, id: ID = newId()): Project {
   return updateBeta(p, (b) => {
     const layer = layerOfMarker(kind);
     if (!isEditable(b, layer)) return b;
-    // The move at the marker's height: after the last move for a marker at the top.
-    const at = moveForMarker(b, pos.y, heightTolerance(p));
-    // A fall or a crux under the first hold still belongs to the first move.
-    const move = layer === 'crux' && !at && b.nodes.length ? Math.min(...b.nodes.map((n) => n.move)) : at;
+    const move = markerMove(p, b, layer, pos.y);
     const base = { id, pos, createdAt: nowIso() };
     const marker: Marker =
       layer === 'tactics'
@@ -168,6 +230,18 @@ export function addMarker(p: Project, kind: MarkerKind, pos: NPoint, id: ID = ne
         : { ...base, layer, kind: kind as CruxKind, ...(move ? { move } : {}) };
     return { ...b, markers: [...b.markers, marker] };
   });
+}
+
+/**
+ * After a marker was dragged from `from`: with automatic numbering it takes the move of its new
+ * height, if that is another one than at the old height.
+ */
+export function settleMarker(p: Project, id: ID, from: NPoint): Project {
+  const b = activeBeta(p);
+  const marker = b.markers.find((m) => m.id === id);
+  if (!marker || b.numbering !== 'auto' || Math.abs(marker.pos.y - from.y) <= heightTolerance(p)) return p;
+  const move = markerMove(p, b, marker.layer, marker.pos.y);
+  return move === markerMove(p, b, marker.layer, from.y) ? p : updateMarker(p, id, { move });
 }
 
 export interface MarkerPatch {

@@ -34,14 +34,16 @@ switch on and off.
 - **A map of your crags:** Explore opens on a real map with relief, by day and by night, one pin
   per crag; zoomed in, the other mapped crags show as green dots, and one tap starts a project
   there. The tiles you have seen stay available offline.
+- **Share a beta as a link:** whoever gets it sees the beta in the browser and plays it move by move,
+  with nothing to install, and can save a copy. The beta travels inside the link, without photos or diary.
 - **Export and share:** a backup file with photos and sounds, or an image of the beta.
 - English, Italian, French and Spanish; light and dark theme; a cover photo or emoji per project;
   a short tour on each screen, three example projects and a "What's new" note at each release.
 
 ## Principles
 
-- **Your data stays yours.** No account, no tracking, no ads. Everything lives on the device;
-  only what you choose to publish will ever leave it.
+- **Your data stays yours.** No email, no tracking, no ads. Everything lives on the device;
+  only what you choose to publish ever leaves it.
 - **Built for one hand at the crag.** Big touch targets, controls in the thumb zone, works offline.
 - **Open source, funded by its community.** No subscriptions: donations pay the running costs
   (a few hundred euros a year) and the code stays open.
@@ -53,39 +55,39 @@ switch on and off.
 | 1. Personal notebook | 2026 | Photo and blueprint canvas, holds per limb, layers, local storage, export | ✅ Done |
 | 2. Practice and diary | 2026 | Playback, attempts and falls, voice notes, rock backgrounds, crag search, examples and tours | ✅ Done (Beta 1–3) |
 | 3. Open up the project | Winter 2026–27 | Open source license (AGPL-3.0, with a commercial license) ✅, contributing guide ✅, a real map of your crags and a pin on the map for any crag ✅ (Beta 4); donation page on Open Collective, registered name, public launch | ⏳ In progress |
-| 4. Share without a server | Early 2027 | A link that carries the beta itself; our own crag catalog in static files rebuilt yearly from OpenStreetMap (✅ already in) and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
-| 5. Anonymous community and map | Spring 2027 | Publish a beta on its route with an app username, no email; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation. First yearly funding campaign; iPhone app if the campaign covers the store fee | 🔜 Planned |
+| 4. Share without a server | Early 2027 | A link that carries the beta itself (✅ already in); our own crag catalog in static files rebuilt yearly from OpenStreetMap (✅ already in) and OpenBeta; Android app on Google Play and F-Droid | 🔜 Planned |
+| 5. Anonymous community and map | From January 2027 | Publish a beta on its route with an app username, no email; a world map of crags with public betas; copy a public beta into your notebook; report button and moderation (✅ first version, for testers). First yearly funding campaign; iPhone app if the campaign covers the store fee | ⏳ In progress |
 
 ### Next steps
 
-1. **Donations.** Open the ChalkNotes collective on Open Collective, then add a "Support
+1. **Community, first version (Phase 5, brought forward).** Testers and friends try it in January
+   2027; comments, followers and photos only if they ask for them.
+2. **Donations.** Open the ChalkNotes collective on Open Collective, then add a "Support
    ChalkNotes" link in Profile (four languages), a Sponsor button on GitHub and a line here.
    The page shows what a year costs and how much is already covered.
-2. **The name.** Register "ChalkNotes" as an EU trademark, so the official app stays recognisable
+3. **The name.** Register "ChalkNotes" as an EU trademark, so the official app stays recognisable
    ([`TRADEMARKS.md`](./TRADEMARKS.md)).
-3. **Public launch.** Open the beta to every climber, with the donation page already live.
-4. **Share a beta as a link (Phase 4).** The project, without photos, compressed in the part of
-   the link after `#`, which never reaches a server; opening it imports a copy.
+4. **Public launch.** Open the beta to every climber, with the donation page already live.
 5. **OpenBeta in the crag catalog (Phase 4)**, as soon as OpenBeta exports its areas with their ids.
 6. **Android (Phase 4).** The same web app packaged with Capacitor, on Google Play and F-Droid.
 
 ### Phase 5 in short
 
-- **Username without an account.** On first publish the phone creates a key pair and you pick a
-  username. The server keeps only the username and the public key; the private key never leaves
-  the phone and goes into your backup file and a recovery code.
+- **Username without an account.** The first time you publish, the phone creates a key pair and you
+  pick a username. The server keeps only the username, the public key and what you published; the
+  private key never leaves the phone, and a recovery code brings your profile to a new one.
 - **Every project already has a place:** a crag, sector or route from OpenStreetMap or OpenBeta,
   the phone's position, or a pin dropped on the map; a pin next to a known crag is offered as
   that crag, to avoid duplicates. A published beta lands on that place.
-- **What a public beta holds:** username, place, route name, grade, style, the drawing and an
-  optional photo without its EXIF data. Diary, attempts and voice notes stay private. A public
+- **What a public beta holds:** username, place, route name, grade, style, the drawing and
+  the notes on it. Photos, diary, attempts and voice notes stay private. A public
   beta stays yours: you can export it or delete it at any time, and by publishing you let
   ChalkNotes show it and offer it to partner apps. Others can copy it into their own notebook
   for personal use.
 - **The map** is the one already in Explore (MapLibre, free OpenFreeMap tiles): it shows only
-  crags, never people or live positions. Next to your own pins and the catalog's crags, a third
-  layer will show the crags where others published a beta.
-- **Running cost:** the free plan of Cloudflare Workers, D1 and R2 (about €60 a year past its
+  crags, never people or live positions. Next to your own pins and the catalog's crags, a
+  Community side shows the crags where others published a beta.
+- **Running cost:** the free plan of Cloudflare Workers and D1 (about €60 a year past its
   limits), or a small server at home.
 
 ### Ideas for later (not planned)
@@ -108,6 +110,7 @@ Requires Node 22+.
 ```bash
 npm install
 npm run dev          # http://localhost:5173
+npm run community    # the community server on localhost:8787 (see docs/TESTING.md)
 npm run dev:lan      # reachable from a phone on the same Wi-Fi (no offline: that needs HTTPS)
 npm test             # unit tests (Vitest)
 npx playwright install chromium   # first time only

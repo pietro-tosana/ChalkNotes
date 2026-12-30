@@ -8,7 +8,7 @@
  * phases: they are documented here so the shape can grow without rewrites.
  */
 
-export const SCHEMA_VERSION = 17 as const;
+export const SCHEMA_VERSION = 18 as const;
 
 /** Stable identifier from crypto.randomUUID(). Never reused, never changed. */
 export type ID = string;
@@ -97,6 +97,16 @@ export interface ProjectLocation {
   coordsFrom?: 'catalog' | 'device' | 'map';
 }
 
+/**
+ * v18. The public beta a project was saved from. `author` goes away once that profile no longer
+ * exists on the server (`dropAuthors`), the rest stays.
+ */
+export interface ProjectOrigin {
+  betaId: ID;
+  author?: string;
+  at: ISODate;
+}
+
 export interface Project {
   schemaVersion: typeof SCHEMA_VERSION;
   id: ID;
@@ -118,6 +128,8 @@ export interface Project {
    */
   limbColors?: LimbColors;
   // [Brainstorm] conditions? (per session), pitches?
+  /** v18. Saved from a public beta of the community; stays with copies and backups. */
+  origin?: ProjectOrigin;
 }
 
 /** Colours a side can take: strong enough on the paper sheet and on a black-and-white photo. */
@@ -212,7 +224,6 @@ export interface Beta {
   /** Layers 'tactics' and 'crux'. */
   markers: Marker[];
   numbering: NumberingMode;
-  // [F3] origin?: { forkedFromBetaId: ID; forkedFromProjectId?: ID; author?: string; at: ISODate }
   // [Brainstorm] authorMorphology?: { heightCm?: number; apeIndexCm?: number; style?: 'static' | 'dynamic' }
 }
 

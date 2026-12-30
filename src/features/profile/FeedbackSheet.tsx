@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
 import { t } from '../../i18n';
+import { isInstalled } from '../../app/platform';
 import {
   channelOf,
   deviceLines,
@@ -28,13 +29,11 @@ export function versionLabel(): string {
 }
 
 function device(): string {
-  const standalone =
-    window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   return deviceLines(versionLabel(), __BUILD_ID__, {
     userAgent: navigator.userAgent,
     screen: `${window.screen.width}×${window.screen.height}`,
     language: navigator.language,
-    installed: standalone,
+    installed: isInstalled(),
     theme: document.documentElement.dataset.theme ?? 'light',
   });
 }

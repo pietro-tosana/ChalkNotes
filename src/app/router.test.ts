@@ -14,6 +14,9 @@ describe('parseHash', () => {
     expect(parseHash('#/p/abc-123?log')).toEqual({ name: 'editor', projectId: 'abc-123', log: true });
     expect(parseHash('#/p/abc-123/diary')).toEqual({ name: 'journal', projectId: 'abc-123' });
     expect(parseHash('#/p/')).toEqual({ name: 'tab', tab: 'home' });
+    expect(parseHash('#/b/1ab_C-9')).toEqual({ name: 'shared', payload: '1ab_C-9' });
+    // A cut link is still a shared beta: its screen says what is wrong.
+    expect(parseHash('#/b/')).toEqual({ name: 'shared', payload: '' });
   });
 
   it('still opens the Italian paths of the first versions', () => {

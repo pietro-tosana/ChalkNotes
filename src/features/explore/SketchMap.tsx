@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from 'react';
 import { t } from '../../i18n';
-import { layoutPins, type MapPin } from './mapLayout';
+import type { MapPoint } from '../map/geo';
+import { layoutPins } from './mapLayout';
 
 const W = 340;
 const H = 220;
 
 /**
- * The stylised map: paper, a few contour lines, one pin per crag with the number of projects. No
+ * The stylised map: paper, a few contour lines, one pin per crag with its number (projects or public betas). No
  * tiles and no network: shown when the real map cannot be drawn (no WebGL, or never loaded offline).
  */
-export function SketchMap({ pins, onOpen }: { pins: MapPin[]; onOpen: (pin: MapPin) => void }) {
+export function SketchMap({ pins, onOpen, name, empty }: { pins: MapPoint[]; onOpen: (id: string) => void; name: (label: string, n: number) => string; empty: string }) {
   const layout = useMemo(() => layoutPins(pins, W, H), [pins]);
 
   return (
@@ -20,14 +21,14 @@ export function SketchMap({ pins, onOpen }: { pins: MapPin[]; onOpen: (pin: MapP
           <Contours />
           {!pins.length && (
             <text x={W / 2} y={H / 2} textAnchor="middle" className="fill-muted text-[13px]">
-              {t.explore.mapEmpty}
+              {empty}
             </text>
           )}
           {layout.pins.map((pin) => {
             const right = pin.x > W - 110;
-            const n = pin.projects.length;
+            const n = pin.count ?? 1;
             return (
-              <g key={pin.key} transform={`translate(${pin.x.toFixed(1)} ${pin.y.toFixed(1)})`}>
+              <g key={pin.id} transform={`translate(${pin.x.toFixed(1)} ${pin.y.toFixed(1)})`}>
                 <path d="M0 0 C -4 -7 -11 -11 -11 -19 A 11 11 0 1 1 11 -19 C 11 -11 4 -7 0 0 Z" className="fill-rust stroke-panel" strokeWidth={2} />
                 <text y={-15} textAnchor="middle" className="fill-on-accent text-[11px] font-bold">
                   {n}
@@ -50,10 +51,10 @@ export function SketchMap({ pins, onOpen }: { pins: MapPin[]; onOpen: (pin: MapP
                   fill="transparent"
                   role="button"
                   tabIndex={0}
-                  aria-label={t.explore.mapPin(pin.label, n)}
+                  aria-label={name(pin.label, n)}
                   className="cursor-pointer focus:outline-none"
-                  onClick={() => onOpen(pin)}
-                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(pin)}
+                  onClick={() => onOpen(pin.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onOpen(pin.id)}
                 />
               </g>
             );

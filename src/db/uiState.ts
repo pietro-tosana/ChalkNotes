@@ -6,6 +6,7 @@ import { db as defaultDb, type ChalkNotesDB } from './database';
 const PROFILE_NAME_KEY = 'profile:name';
 const PROFILE_PHOTO_KEY = 'profile:photo';
 const BAR_HIDDEN_KEY = 'editor:barHidden';
+const sharedKey = (payload: string) => `shared:${payload}`;
 const viewportKey = (projectId: ID) => `viewport:${projectId}`;
 
 function isViewport(v: unknown): v is Viewport {
@@ -31,6 +32,14 @@ export function uiStateRepo(db: ChalkNotesDB = defaultDb) {
     },
     async setBarHidden(hidden: boolean): Promise<void> {
       await db.uiState.put({ key: BAR_HIDDEN_KEY, value: hidden });
+    },
+    /** The project a shared beta was saved as on this device, by the data of its link. */
+    async getSavedBeta(payload: string): Promise<ID | undefined> {
+      const value = (await db.uiState.get(sharedKey(payload)))?.value;
+      return typeof value === 'string' ? value : undefined;
+    },
+    async setSavedBeta(payload: string, projectId: ID): Promise<void> {
+      await db.uiState.put({ key: sharedKey(payload), value: projectId });
     },
     /** The climber's name, local to this device until accounts exist (M6). */
     async getProfileName(): Promise<string> {

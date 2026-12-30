@@ -4,7 +4,7 @@ import { extname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /** Every source file carries the AGPL-3.0-only SPDX line in its first line (see CONTRIBUTING.md). */
-const ROOTS = ['src', 'tests', 'scripts'];
+const ROOTS = ['src', 'tests', 'scripts', 'server'];
 const EXTRA = ['vite.config.ts', 'playwright.config.ts'];
 const EXTS = new Set(['.ts', '.tsx', '.mjs', '.css']);
 

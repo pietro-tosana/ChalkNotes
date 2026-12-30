@@ -81,6 +81,7 @@ test('the tabs: home, explore by place, profile', async ({ page }) => {
   await expect(tabs.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
   await tabs.getByRole('button', { name: 'Explore' }).click();
+  await page.getByRole('radio', { name: 'Mine' }).click();
   await expect(page).toHaveURL(/#\/explore$/);
   await page.getByRole('list', { name: 'Arco' }).getByRole('button', { name: /Massone/ }).click();
   await expect(page).toHaveURL(/#\/projects$/);
@@ -224,8 +225,8 @@ test('settings in Profile: dark mode, arrows and hand colours are kept after a r
   const limbL = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-limb-l').trim());
   expect(limbL).toBe('#f08c3e'); // orange, lifted for the dark theme
 
-  // Community and account are announced, not usable yet.
-  await expect(page.getByRole('switch', { name: 'Private profile' })).toBeDisabled();
+  // The public profile is offered, never made by itself.
+  await expect(page.getByRole('button', { name: 'Choose a username' })).toBeVisible();
 });
 
 test('Profile shows the release, and the feedback form sends the message with version and phone', async ({ page }) => {

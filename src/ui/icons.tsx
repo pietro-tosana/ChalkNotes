@@ -96,6 +96,11 @@ export const ImageIcon = (p: SVGProps<SVGSVGElement>) => (
     <circle cx="16" cy="9" r="1.5" />
   </svg>
 );
+export const LinkIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1" />
+  </svg>
+);
 export const ShareIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8" />
@@ -271,5 +276,23 @@ export const MapIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" />
     <path d="M9 4v14M15 6v14" />
+  </svg>
+);
+
+/** A heart: thanks to the author of a public beta. */
+export const HeartIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" />
+  </svg>
+);
+export const FlagIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5" />
+  </svg>
+);
+export const LockIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="5" y="11" width="14" height="9.5" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
   </svg>
 );

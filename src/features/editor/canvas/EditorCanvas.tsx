@@ -9,6 +9,8 @@ import {
   addNode,
   isEditable,
   layerOfMarker,
+  settleMarker,
+  settleNode,
   updateMarker,
   updateNode,
 } from '../../../model/edit';
@@ -62,10 +64,10 @@ const shrinkableSides = (p: Project) => SIDES.filter((side) => canShrink(p, side
 const FOLLOW_MARGIN = 40;
 const FOLLOW_MS = 350;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-/** Playback and the attempt log show the wall without editing it. */
+/** Playback, the attempt log and a beta opened from a link show the wall without editing it. */
 const readOnly = () => {
   const ui = useUi.getState();
-  return ui.playback !== null || ui.diary !== null;
+  return ui.playback !== null || ui.diary !== null || ui.viewing;
 };
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -95,8 +97,10 @@ export function EditorCanvas({ project }: { project: Project }) {
   const fullscreen = useUi((s) => s.fullscreen);
   // The eye on the wall hides the drawing while editing; playback and the log always show it.
   const drawingsHidden = useUi((s) => s.drawingsHidden) && !playback && !diary;
-  const sides = playback || diary ? [] : extendableSides(project);
-  const shrinkSides = playback || diary ? [] : shrinkableSides(project);
+  const viewing = useUi((s) => s.viewing);
+  const locked = !!playback || !!diary || viewing;
+  const sides = locked ? [] : extendableSides(project);
+  const shrinkSides = locked ? [] : shrinkableSides(project);
   const grips = SIDES.filter((side) => sides.includes(side) || shrinkSides.includes(side));
   const steps = useMemo(() => playbackSteps(beta), [beta]);
   const playIndex = playback?.index ?? null;
@@ -158,10 +162,11 @@ export function EditorCanvas({ project }: { project: Project }) {
   // Persist the committed view (debounced), so reopening the project lands in the same place.
   useEffect(() => {
     // With the eye off the wall is wider (no route line): that view is not the one to come back to.
-    if (!viewport || drawingsHidden) return;
+    // Nor is the view of a beta opened from a link: it is not a project of this device.
+    if (!viewport || drawingsHidden || viewing) return;
     const t = setTimeout(() => void uiState.setViewport(project.id, viewport), 300);
     return () => clearTimeout(t);
-  }, [viewport, drawingsHidden, project.id]);
+  }, [viewport, drawingsHidden, viewing, project.id]);
 
   const limits = useMemo(() => (size ? scaleLimits(size, box) : { min: 0.01, max: 100 }), [size, box]);
 
@@ -442,10 +447,13 @@ export function EditorCanvas({ project }: { project: Project }) {
   };
 
   const endDrag = (cancel: boolean) => {
-    if (!dragging.current) return;
+    const d = dragging.current;
+    if (!d) return;
     dragging.current = null;
-    if (cancel) cancelBatch();
-    else endBatch();
+    if (cancel) return cancelBatch();
+    // Dropped in another part of the route, it takes the move of that height (same undo step).
+    useDocument.getState().edit((p) => (d.type === 'node' ? settleNode(p, d.id, d.from) : settleMarker(p, d.id, d.from)));
+    endBatch();
   };
 
   const local = (e: { clientX: number; clientY: number }): Point => {

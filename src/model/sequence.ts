@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Beta, BetaNode, Limb, TacticalMarker } from './types';
+import type { Beta, BetaNode, ID, Limb, Marker, TacticalMarker } from './types';
 
 /**
  * Pure, derived views of a beta. Nothing here is stored: the canvas (arrows),
@@ -93,43 +93,91 @@ export function limbPaths(beta: Beta): Record<Limb, BetaNode[]> {
   return { LH: nodes('LH'), RH: nodes('RH'), LF: nodes('LF'), RF: nodes('RF') };
 }
 
-/** Closes gaps so moves read 1, 2, 3… while keeping their relative order. */
+/** The markers with their move changed by `to`; 0 means "before the first move" (no number). */
+function remapMarkers(markers: Marker[], to: (move: number) => number): Marker[] {
+  return markers.map((m) => {
+    if (m.layer === 'tactics') {
+      if (m.afterMove === undefined) return m;
+      const { afterMove, ...rest } = m;
+      const next = to(afterMove);
+      return next ? { ...rest, afterMove: next } : rest;
+    }
+    if (m.move === undefined) return m;
+    // A fall, a crux or a note is on a move, never before the first one.
+    return { ...m, move: Math.max(1, to(m.move)) };
+  });
+}
+
+/**
+ * Closes gaps so moves read 1, 2, 3… while keeping their relative order. A marker of a move that is
+ * gone stays where it was in the sequence: it goes with the move before.
+ */
 export function compactMoves(beta: Beta): Beta {
   const used = [...new Set(beta.nodes.flatMap(movesOf))].sort((a, b) => a - b);
-  const map = new Map(used.map((m, i) => [m, i + 1]));
-  const remap = (m: number) => map.get(m) ?? m;
+  if (!used.length) return beta;
+  const remap = (m: number) => used.filter((u) => u <= m).length;
   return {
     ...beta,
     nodes: beta.nodes.map((n) => ({ ...n, move: remap(n.move), ...(n.match !== undefined ? { match: remap(n.match) } : {}) })),
-    markers: beta.markers.map((m) => {
-      if (m.layer === 'tactics' && m.afterMove !== undefined) return { ...m, afterMove: remap(m.afterMove) };
-      if (m.layer === 'crux' && m.move !== undefined) return { ...m, move: remap(m.move) };
-      return m;
-    }),
+    markers: remapMarkers(beta.markers, remap),
   };
 }
 
 /**
- * Where a new node of `limb` at height `y` goes in the sequence. Drawing the route in order, every
- * node opens the next move. A node clearly lower (more than `tolerance`) than where this limb
- * already is was forgotten and is added afterwards: it goes between the limb's own stops around
- * that height, in proportion to the height, as a new move (`insert`: the later moves shift by
- * one). A limb with no stops yet follows its partner (the other hand, the other foot); with none
- * either, it opens the next move. The climber can always change the move with the stepper.
+ * How many later moves tell that a hold was forgotten and is added afterwards, not the next one of
+ * a route drawn in order: the other hand already clearly higher three times, or four hand moves
+ * made since both hands were above a foot (a foot often stays while the hands go on).
  */
-export function moveForNode(beta: Beta, limb: Limb, y: number, tolerance: number): { move: number; insert: boolean } {
+const HANDS_AHEAD = 3;
+const FOOT_HANDS_AHEAD = 4;
+
+/**
+ * Where a new node of `limb` at height `y` goes in the sequence. Drawing the route in order, every
+ * node opens the next move. A node added afterwards goes in the middle, as a new move (`insert`:
+ * the later moves shift by one), when it is
+ * - clearly lower (more than `tolerance`) than where this limb already is: between the limb's own
+ *   stops around that height;
+ * - or left behind by the hands (`HANDS_AHEAD`, `FOOT_HANDS_AHEAD`): after this limb's last stop.
+ * In that stretch a hand comes before the other hand gets higher than it; a foot is placed once both
+ * hands are above it, before the next hand moves. The climber can always change the move.
+ * `drawing: false` = the node is not being drawn in order (it was dragged): one later move is enough.
+ */
+export function moveForNode(beta: Beta, limb: Limb, y: number, tolerance: number, drawing = true): { move: number; insert: boolean } {
   const paths = limbStops(beta);
-  const stops = paths[limb].length ? paths[limb] : paths[partnerOf(limb)];
-  const last = stops[stops.length - 1];
-  if (!last || y <= last.node.pos.y + tolerance) return { move: nextMove(beta), insert: false };
-  // The first stop higher on the wall than the new node: the new one comes before it.
-  const i = stops.findIndex((s) => s.node.pos.y < y);
-  const above = stops[i]!;
-  const below = stops[i - 1];
-  if (!below || above.move <= below.move) return { move: above.move, insert: true };
-  // below.y ≥ y > above.y: the slots between them are below.move + 1 … above.move.
-  const share = (below.node.pos.y - y) / (below.node.pos.y - above.node.pos.y);
-  return { move: below.move + 1 + Math.floor(share * (above.move - below.move)), insert: true };
+  const own = paths[limb];
+  const last = own[own.length - 1];
+  const lower = !!last && y > last.node.pos.y + tolerance;
+  // The limb's own stops around the new node: the first one higher on the wall comes after it.
+  const i = lower ? own.findIndex((s) => s.node.pos.y < y) : own.length;
+  const after = own[i - 1]?.move ?? 0;
+  const before = lower ? own[i]!.move : Infinity;
+  const between = (s: LimbStop, from: number) => s.move > from && s.move < before;
+
+  let later: LimbStop[];
+  let ahead: number;
+  if (limb === 'LH' || limb === 'RH') {
+    const top = lower ? y : y - tolerance;
+    later = paths[partnerOf(limb)].filter((s) => between(s, after) && s.node.pos.y < top);
+    ahead = HANDS_AHEAD;
+  } else {
+    const above = handsAbove(paths, y);
+    later = [...paths.LH, ...paths.RH].filter((s) => between(s, Math.max(after, above))).sort((a, b) => a.move - b.move);
+    ahead = FOOT_HANDS_AHEAD;
+  }
+  if (lower) return { move: later[0]?.move ?? before, insert: true };
+  if (later.length >= (drawing ? ahead : 1)) return { move: later[0]!.move, insert: true };
+  return { move: nextMove(beta), insert: false };
+}
+
+/** The first move after which every hand of the beta is higher than `y`; Infinity when there is none. */
+function handsAbove(paths: Record<Limb, LimbStop[]>, y: number): number {
+  const hands = [paths.LH, paths.RH].filter((stops) => stops.length);
+  const moves = hands.flat().map((s) => s.move).sort((a, b) => a - b);
+  const isAbove = (stops: LimbStop[], move: number) => {
+    const at = stops.filter((s) => s.move <= move).pop();
+    return !!at && at.node.pos.y < y;
+  };
+  return moves.find((move) => hands.every((stops) => isAbove(stops, move))) ?? Infinity;
 }
 
 /**
@@ -164,10 +212,132 @@ export function insertMove(beta: Beta, at: number): Beta {
   return {
     ...beta,
     nodes: beta.nodes.map((n) => ({ ...n, move: shift(n.move), ...(n.match !== undefined ? { match: shift(n.match) } : {}) })),
-    markers: beta.markers.map((m) => {
-      if (m.layer === 'tactics' && m.afterMove !== undefined) return { ...m, afterMove: shift(m.afterMove) };
-      if (m.layer === 'crux' && m.move !== undefined) return { ...m, move: shift(m.move) };
-      return m;
-    }),
+    markers: remapMarkers(beta.markers, shift),
   };
+}
+
+/* ─────────────────────────── Changing the order ─────────────────────────── */
+
+/** A limb arriving on a hold: the node's own limb, or the partner of a match / foot swap. */
+interface Arrival {
+  id: ID;
+  limb: Limb;
+  match: boolean;
+}
+
+/** One move being reordered: who arrives, and the numbers its markers have until now. */
+interface Slot {
+  arrivals: Arrival[];
+  was: number[];
+}
+
+/** The moves of a beta as an ordered list; its numbers must be consecutive (`compactMoves`). */
+function toSlots(beta: Beta): Slot[] {
+  const slots: Slot[] = Array.from({ length: lastMove(beta) }, (_, i) => ({ arrivals: [], was: [i + 1] }));
+  for (const n of beta.nodes) {
+    slots[n.move - 1]!.arrivals.push({ id: n.id, limb: n.limb, match: false });
+    if (n.match !== undefined) slots[n.match - 1]!.arrivals.push({ id: n.id, limb: partnerOf(n.limb), match: true });
+  }
+  return slots;
+}
+
+/** Numbers the list 1, 2, 3… again: every hold and every marker follows its move. */
+function fromSlots(beta: Beta, slots: Slot[]): Beta {
+  const numbers = new Map<number, number>();
+  const move = new Map<ID, number>();
+  const match = new Map<ID, number>();
+  slots.forEach((slot, i) => {
+    for (const w of slot.was) numbers.set(w, i + 1);
+    for (const a of slot.arrivals) (a.match ? match : move).set(a.id, i + 1);
+  });
+  return {
+    ...beta,
+    nodes: beta.nodes.map((n) => ({ ...n, move: move.get(n.id)!, ...(n.match !== undefined ? { match: match.get(n.id)! } : {}) })),
+    markers: remapMarkers(beta.markers, (m) => numbers.get(m) ?? Math.min(m, slots.length)),
+  };
+}
+
+const isArrival = (id: ID, match: boolean) => (a: Arrival) => a.id === id && a.match === match;
+
+const insertAt = (slots: Slot[], index: number, ...added: Slot[]): Slot[] => [...slots.slice(0, index), ...added, ...slots.slice(index)];
+
+/** Takes one arrival out of the list: with its whole move when it is alone in it. */
+function takeOut(slots: Slot[], id: ID, match: boolean): { rest: Slot[]; taken: Slot } {
+  const is = isArrival(id, match);
+  const slot = slots.find((s) => s.arrivals.some(is))!;
+  if (slot.arrivals.length === 1) return { rest: slots.filter((s) => s !== slot), taken: slot };
+  return {
+    rest: slots.map((s) => (s === slot ? { ...s, arrivals: s.arrivals.filter((a) => !is(a)) } : s)),
+    taken: { arrivals: slot.arrivals.filter(is), was: [] },
+  };
+}
+
+/**
+ * Makes a hold its own move number `to` (its match with `match`): the moves in between shift by one,
+ * their markers with them. A match right after its hold goes along (always with `carry`), so the
+ * other hand never comes first. The numbers must be consecutive.
+ */
+export function reorderMove(beta: Beta, id: ID, to: number, { match = false, carry = false } = {}): Beta {
+  const node = beta.nodes.find((n) => n.id === id);
+  if (!node || (match && node.match === undefined)) return beta;
+  const slots = toSlots(beta);
+  const { rest, taken } = takeOut(slots, id, match);
+  if (match) {
+    const at = Math.min(rest.length + 1, Math.max(node.move + 1, to));
+    return fromSlots(beta, insertAt(rest, at - 1, taken));
+  }
+  const alone = (move: number) => slots[move - 1]!.arrivals.length === 1;
+  const together =
+    node.match !== undefined &&
+    (carry || node.match <= to || (node.match === node.move + 1 && (to > node.move || (alone(node.move) && alone(node.match)))));
+  const other = together ? takeOut(rest, id, true) : undefined;
+  const list = other?.rest ?? rest;
+  const at = Math.min(list.length + 1, Math.max(1, to));
+  return fromSlots(beta, insertAt(list, at - 1, taken, ...(other ? [other.taken] : [])));
+}
+
+/** The highest number `reorderMove` can give to a hold (or to its match). */
+export function lastMoveFor(beta: Beta, id: ID, match = false): number {
+  const node = beta.nodes.find((n) => n.id === id);
+  if (!node) return 1;
+  const slots = toSlots(beta);
+  const { rest } = takeOut(slots, id, match);
+  return (match || node.match === undefined ? rest : takeOut(rest, id, true).rest).length + 1;
+}
+
+/** Who moves together with a hold, or who it could join: the limbs and their move. */
+export interface Company {
+  move: number;
+  limbs: Limb[];
+  /** True when they already are one move. */
+  joined: boolean;
+}
+
+/**
+ * The limbs that move at the same time as a hold. When it is a move of its own: the ones it could
+ * join, of the move before or else of the move after (never the same limb twice in a move).
+ */
+export function companyOf(beta: Beta, id: ID): Company | null {
+  const node = beta.nodes.find((n) => n.id === id);
+  if (!node) return null;
+  const slots = toSlots(beta);
+  const others = slots[node.move - 1]!.arrivals.filter((a) => a.id !== id);
+  if (others.length) return { move: node.move, limbs: others.map((a) => a.limb), joined: true };
+  for (const move of [node.move - 1, node.move + 1]) {
+    const arrivals = slots[move - 1]?.arrivals;
+    if (arrivals && arrivals.every((a) => a.limb !== node.limb && a.id !== id)) return { move, limbs: arrivals.map((a) => a.limb), joined: false };
+  }
+  return null;
+}
+
+/** Makes a hold one move with its `companyOf`, or, when it already is, the move right after them. */
+export function toggleTogether(beta: Beta, id: ID): Beta {
+  const company = companyOf(beta, id);
+  if (!company) return beta;
+  const slots = toSlots(beta);
+  const target = slots[company.move - 1]!;
+  const { rest, taken } = takeOut(slots, id, false);
+  if (company.joined) return fromSlots(beta, insertAt(rest, company.move, taken));
+  const joined = { arrivals: [...target.arrivals, ...taken.arrivals], was: [...target.was, ...taken.was] };
+  return fromSlots(beta, rest.map((s) => (s === target ? joined : s)));
 }

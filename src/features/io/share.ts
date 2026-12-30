@@ -38,3 +38,24 @@ export function downloadFile(file: File): void {
   // Safari starts the download asynchronously: keep the URL alive for a while.
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+/** Opens the share sheet with a message and a link. Resolves false when the user closed it. */
+export async function shareLink(url: string, text: string, title: string): Promise<boolean> {
+  try {
+    await navigator.share({ url, text, title });
+    return true;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return false;
+    throw err;
+  }
+}
+
+/** Resolves false when the browser does not let the page copy (no HTTPS, permission refused). */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

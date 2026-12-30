@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { navigate } from '../../app/router';
+import { COMMUNITY_ON } from '../../community/api';
+import { communityDb } from '../../db/community';
 import { images } from '../../db/images';
 import { projects, type ImportMode } from '../../db/projects';
 import { t } from '../../i18n';
@@ -10,9 +13,11 @@ import type { Project, ProjectMeta } from '../../model/types';
 import { useLibraryUi } from '../../store/libraryStore';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button, IconButton } from '../../ui/Button';
-import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, ImageIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { BookIcon, CloseIcon, CopyIcon, CoverIcon, DownloadIcon, GlobeIcon, ImageIcon, LinkIcon, PencilIcon, PlusIcon, ShareIcon, TrashIcon } from '../../ui/icons';
+import { PublishSheet } from '../community/PublishSheet';
 import { ExportSheet } from '../io/ExportSheet';
 import { ImportConflictSheet } from '../io/ImportConflictSheet';
+import { findBetaPayload } from '../io/betaLink';
 import { FILE_MIME, parseChalkNotesFile, ProjectFileError, type ParsedFile } from '../io/projectFile';
 import { CoverSheet } from './CoverSheet';
 import { ProjectForm } from './ProjectForm';
@@ -45,6 +50,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
   const knownAreas = useMemo(() => distinctTags(list, areaOf), [list]);
   const knownCrags = useMemo(() => distinctTags(list, cragOf), [list]);
   const recent = useMemo(() => recentPlaces(list), [list]);
+
+  const published = useLiveQuery(() => communityDb.published(), []);
 
   const [conflict, setConflict] = useState<Conflict>(null);
 
@@ -81,8 +88,9 @@ export function LibrarySheets({ list }: { list: Project[] }) {
 
   const onSubmit = async (meta: ProjectMeta) => {
     if (sheet.mode === 'edit') {
-      await projects.updateMeta(sheet.project.id, meta);
-      close();
+      const stored = await projects.updateMeta(sheet.project.id, meta);
+      if (sheet.thenPublish) openSheet({ mode: 'publish', project: stored });
+      else close();
     } else {
       const p = await projects.create(meta);
       close();
@@ -142,8 +150,11 @@ export function LibrarySheets({ list }: { list: Project[] }) {
               close();
             }}
           />
+          <ActionRow icon={<LinkIcon />} label={t.shared.paste} hint={t.shared.pasteHint} onClick={() => openSheet({ mode: 'link' })} />
         </div>
       </BottomSheet>
+
+      {sheet.mode === 'link' && <OpenLinkSheet onClose={close} />}
 
       {sheet.mode === 'menu' && (
         <BottomSheet open title={sheet.project.meta.name} onClose={close}>
@@ -158,6 +169,18 @@ export function LibrarySheets({ list }: { list: Project[] }) {
             />
             <ActionRow icon={<PencilIcon />} label={t.actions.edit} onClick={() => openSheet({ mode: 'edit', project: sheet.project })} />
             <ActionRow icon={<CoverIcon />} label={t.actions.cover} onClick={() => openSheet({ mode: 'cover', project: sheet.project })} />
+            {COMMUNITY_ON && (
+              <ActionRow
+                icon={<GlobeIcon />}
+                label={published?.[sheet.project.id] ? t.community.publish.actionDone : t.community.publish.action}
+                onClick={() => openSheet({ mode: 'publish', project: sheet.project })}
+              />
+            )}
+            <ActionRow
+              icon={<LinkIcon />}
+              label={t.actions.shareLink}
+              onClick={() => openSheet({ mode: 'export', project: sheet.project, kind: 'link' })}
+            />
             <ActionRow
               icon={<ImageIcon />}
               label={t.actions.share}
@@ -178,6 +201,8 @@ export function LibrarySheets({ list }: { list: Project[] }) {
           </div>
         </BottomSheet>
       )}
+
+      {sheet.mode === 'publish' && <PublishSheet project={sheet.project} onClose={close} />}
 
       {sheet.mode === 'cover' && <CoverSheet project={sheet.project} onDone={closeCover} onClose={closeCover} />}
 
@@ -217,6 +242,7 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         open={sheet.mode === 'create' || sheet.mode === 'edit'}
         initial={sheet.mode === 'edit' ? sheet.project.meta : undefined}
         place={sheet.mode === 'create' ? sheet.place : undefined}
+        pin={sheet.mode === 'create' ? sheet.pin : undefined}
         knownAreas={knownAreas}
         knownCrags={knownCrags}
         recentPlaces={recent}
@@ -231,6 +257,51 @@ export function LibrarySheets({ list }: { list: Project[] }) {
         onClose={() => setConflict(null)}
       />
     </>
+  );
+}
+
+/** Opens a shared beta from its link, pasted alone or with the message around it. */
+function OpenLinkSheet({ onClose }: { onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState(false);
+  const open = () => {
+    const payload = findBetaPayload(text);
+    if (!payload) return setError(true);
+    onClose();
+    navigate.shared(payload);
+  };
+  return (
+    <BottomSheet
+      open
+      title={t.shared.paste}
+      onClose={onClose}
+      footer={
+        <Button variant="primary" block disabled={!text.trim()} onClick={open}>
+          {t.shared.pasteOpen}
+        </Button>
+      }
+    >
+      <label className="flex flex-col gap-1 pb-2 text-[15px] font-semibold">
+        {t.shared.pasteLabel}
+        <textarea
+          value={text}
+          rows={3}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError(false);
+          }}
+          className="w-full resize-none rounded-xl border border-line bg-paper px-3 py-2 text-[16px] font-normal break-all"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="pb-2 text-[15px] font-semibold text-danger">
+          {t.shared.pasteError}
+        </p>
+      )}
+    </BottomSheet>
   );
 }
 

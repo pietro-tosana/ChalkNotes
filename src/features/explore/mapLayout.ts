@@ -19,13 +19,8 @@ export interface MapPin {
   projects: Project[];
 }
 
-export interface PlacedPin extends MapPin {
-  x: number;
-  y: number;
-}
-
-export interface MapLayout {
-  pins: PlacedPin[];
+export interface MapLayout<P extends LatLon = MapPin> {
+  pins: (P & { x: number; y: number })[];
   /** Scale bar: its length in px and what it measures. */
   scale: { px: number; label: string };
 }
@@ -68,7 +63,7 @@ const SAME_CRAG_KM = 0.25;
  * The catalog's crags where the climber has no project yet (green dots next to the rust pins):
  * not the crag of any project, and not right under one of the pins (typed by hand, or a pin on the map).
  */
-export function otherCrags(places: Iterable<CatalogPlace>, pins: MapPin[], list: Project[]): CatalogPlace[] {
+export function otherCrags(places: Iterable<CatalogPlace>, pins: LatLon[], list: Project[]): CatalogPlace[] {
   // The pin's own crag (as in `mapPins`): the area above it keeps its dot.
   const linked = new Set(
     list.flatMap((p) => {
@@ -95,7 +90,7 @@ function km(a: LatLon, b: LatLon): number {
  * same scale on both axes). A lone pin, or pins a few hundred metres apart, get at least
  * `minSpanKm` around them so the map does not zoom on a single boulder.
  */
-export function layoutPins(pins: MapPin[], width: number, height: number, margin = 36, minSpanKm = 8): MapLayout {
+export function layoutPins<P extends LatLon>(pins: P[], width: number, height: number, margin = 36, minSpanKm = 8): MapLayout<P> {
   if (!pins.length) return { pins: [], scale: { px: 0, label: '' } };
   const lat0 = pins.reduce((s, p) => s + p.lat, 0) / pins.length;
   const k = Math.cos((lat0 * Math.PI) / 180);
