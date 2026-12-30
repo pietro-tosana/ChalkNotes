@@ -14,7 +14,7 @@ export const TOURS = ['home', 'projects', 'explore', 'profile', 'editor', 'journ
  * Climbers who used an earlier release see it once; to announce a new release, change its text and
  * this id (and the id in tests/e2e/returning-user.json, so the specs do not meet it).
  */
-export const LATEST_NEWS = 'beta-4';
+export const LATEST_NEWS = 'beta-5';
 export type TourName = (typeof TOURS)[number];
 
 export interface Onboarding {

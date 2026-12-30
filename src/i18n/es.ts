@@ -832,26 +832,30 @@ export const es: Strings = {
     },
   },
   news: {
-    title: 'Novedades de la Beta 4',
-    thanks: 'Gracias por cada mensaje que me enviaste: casi todo lo que ha cambiado viene de tus comentarios.',
-    map: {
-      title: 'Un mapa de verdad de tus escuelas',
-      text: 'Explorar se abre con un mapa de verdad con relieve, de día y de noche. Tus escuelas son pines, y lo que ya has visto sigue ahí sin conexión.',
+    title: 'Novedades de la Beta 5',
+    thanks: 'Es el paso más grande hasta ahora: tus betas pueden encontrarse con los de otros escaladores. Gracias por habernos traído hasta aquí.',
+    community: {
+      title: 'La comunidad está abierta',
+      text: 'En uno de tus proyectos toca ⋯ › Publicar: basta un nombre de usuario, sin correo. Los betas de todos están en Explorar › Comunidad. Fotos, diario y pegues se quedan en tu teléfono.',
     },
-    where: {
-      title: 'Encuentra la escuela en el mapa',
-      text: 'En Dónde › En el mapa, unas 25.000 escuelas de OpenStreetMap son puntos verdes: toca la tuya. ¿Falta? Pon la cruz encima y toca Poner aquí.',
+    link: {
+      title: 'Un beta en un enlace',
+      text: 'Con ⋯ › Compartir enlace envías tu beta a un amigo: se abre en el navegador, movimiento a movimiento, sin instalar nada.',
     },
-    editor: {
-      title: 'Dibujar es más fácil',
-      text: 'Una presa añadida más abajo toma el movimiento de su altura. Nuevo: Cambio de pie, y un Listo bien ancho para cerrar la ficha de la presa.',
+    numbers: {
+      title: 'Los números te siguen',
+      text: '¿Olvidaste un pie o moviste una presa? Los demás movimientos se renumeran solos.',
     },
-    share: {
-      title: 'Envíame tus proyectos',
-      text: 'Me encantaría ver cómo usas ChalkNotes. En la tarjeta de un proyecto toca ⋯ › Exportar copia y envíame el archivo (con fotos y notas de voz).',
+    line: {
+      title: 'Una línea junto a la pared',
+      text: 'Reposos, caídas, paso clave y notas están ahora en una línea junto a la pared. Desliza el dedo para leer la vía unas pocas presas a la vez.',
+    },
+    tell: {
+      title: 'Cuéntame qué tal',
+      text: 'Eres de los primeros en probar la comunidad. Si algo no cuadra o echas algo en falta, escríbeme: hasta los detalles pequeños ayudan.',
     },
     write: 'Escribir a Pietro',
-    mailSubject: 'Mis proyectos de ChalkNotes',
+    mailSubject: 'ChalkNotes Beta 5',
     signature: 'Pietro',
     close: '¡A escalar!',
   },

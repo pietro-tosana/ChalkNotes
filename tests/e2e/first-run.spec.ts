@@ -78,7 +78,7 @@ test('after the update, a device that already has projects gets the examples und
   await page.addInitScript((seenTours) => {
     if (!sessionStorage.getItem('started')) {
       sessionStorage.setItem('started', '1');
-      localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, offered: ['burden', 'cobra', 'kosterlitz'], seen: seenTours, news: 'beta-4' }));
+      localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, offered: ['burden', 'cobra', 'kosterlitz'], seen: seenTours, news: 'beta-5' }));
     }
   }, seen);
   await page.goto('/#/projects');
@@ -89,7 +89,7 @@ test('after the update, a device that already has projects gets the examples und
   await expect(page.getByRole('heading', { name: 'Bimbaluna' })).toBeVisible();
 
   // What Beta 2 left on such a device: examples "offered", none added. The next start adds them.
-  await page.evaluate((seenTours) => localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, seen: seenTours, news: 'beta-4' })), seen);
+  await page.evaluate((seenTours) => localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, seen: seenTours, news: 'beta-5' })), seen);
   await page.goto('/');
   await page.reload();
   await expect(page.getByTestId('continue')).toContainText('Bimbaluna');
@@ -104,21 +104,21 @@ test('after the update, a device that already has projects gets the examples und
 });
 
 test('after the update, a climber of an earlier release reads what is new once', async ({ page }) => {
-  // A Beta 3 device: tours seen, examples offered, no news read yet.
+  // A Beta 4 device: tours seen, examples offered, the news of Beta 4 already closed.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('started')) {
       sessionStorage.setItem('started', '1');
       const seen = ['home', 'projects', 'explore', 'profile', 'editor', 'journal'];
-      localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, offered: ['burden', 'cobra', 'kosterlitz'], seen }));
+      localStorage.setItem('chalknotes:onboarding', JSON.stringify({ samples: true, offered: ['burden', 'cobra', 'kosterlitz'], seen, news: 'beta-4' }));
     }
   });
   await page.goto('/');
-  const sheet = page.getByRole('dialog', { name: 'What’s new in Beta 4' });
+  const sheet = page.getByRole('dialog', { name: 'What’s new in Beta 5' });
   await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText('Thank you for every message');
-  await expect(sheet).toContainText('A real map of your crags');
-  await expect(sheet).toContainText('Send me your projects');
-  await expect(sheet.getByRole('link', { name: 'Write to Pietro' })).toHaveAttribute('href', /^mailto:feedback@example\.org\?subject=My%20ChalkNotes%20projects/);
+  await expect(sheet).toContainText('Thank you for getting us here');
+  await expect(sheet).toContainText('The community is open');
+  await expect(sheet).toContainText('A beta in a link');
+  await expect(sheet.getByRole('link', { name: 'Write to Pietro' })).toHaveAttribute('href', /^mailto:feedback@example\.org\?subject=ChalkNotes%20Beta%205/);
   await sheet.getByRole('button', { name: 'Let’s climb' }).click();
   await expect(sheet).toHaveCount(0);
 

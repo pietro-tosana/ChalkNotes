@@ -15,7 +15,7 @@ route still use paper notebooks or scribble on screenshots. ChalkNotes turns tha
 an interactive drawing: every hold, foot, clip, rest and fall, move by move, in layers you can
 switch on and off.
 
-## What it does today (Beta 4)
+## What it does today (Beta 5)
 
 - **A project per route or boulder:** name, grade from the right scale, style, and its place:
   a crag, sector or route found by name (crags are suggested as you type), near you or on the

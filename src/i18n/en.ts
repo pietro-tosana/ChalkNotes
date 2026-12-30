@@ -836,26 +836,30 @@ export const en = {
     },
   },
   news: {
-    title: 'What’s new in Beta 4',
-    thanks: 'Thank you for every message you sent: most of what changed comes from your feedback.',
-    map: {
-      title: 'A real map of your crags',
-      text: 'Explore opens on a real map with relief, by day and by night. Your crags are pins, and what you have seen stays there offline.',
+    title: 'What’s new in Beta 5',
+    thanks: 'The biggest step so far: your betas can now meet those of other climbers. Thank you for getting us here.',
+    community: {
+      title: 'The community is open',
+      text: 'On one of your projects tap ⋯ › Publish: it takes a username, no email. Find everyone’s betas in Explore › Community. Photos, diary and attempts stay on your phone.',
     },
-    where: {
-      title: 'Find the crag on the map',
-      text: 'In Where › On the map, about 25,000 crags of OpenStreetMap are green dots: tap yours. Missing? Put the cross on it and tap Place here.',
+    link: {
+      title: 'A beta in a link',
+      text: '⋯ › Share link sends your beta to a friend: it opens in the browser, move by move, with nothing to install.',
     },
-    editor: {
-      title: 'Easier drawing',
-      text: 'A hold added lower down takes the move of its height. New: Foot swap, and a wide Done to close the hold sheet.',
+    numbers: {
+      title: 'Numbers that follow you',
+      text: 'Forgot a foot or moved a hold? The other moves renumber themselves.',
     },
-    share: {
-      title: 'Send me your projects',
-      text: 'I would love to see how you use ChalkNotes. On a project card tap ⋯ › Export backup and send me the file (photos and voice notes included).',
+    line: {
+      title: 'A line beside the wall',
+      text: 'Rests, falls, the crux and notes now sit on a line beside the wall. Slide a finger along it to read the route a few holds at a time.',
+    },
+    tell: {
+      title: 'Tell me how it goes',
+      text: 'You are the first to try the community. If something feels wrong, or you miss something, write to me: small things help too.',
     },
     write: 'Write to Pietro',
-    mailSubject: 'My ChalkNotes projects',
+    mailSubject: 'ChalkNotes Beta 5',
     signature: 'Pietro',
     close: 'Let’s climb',
   },

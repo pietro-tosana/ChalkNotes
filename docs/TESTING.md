@@ -19,7 +19,7 @@ project across, export it from one and import it in the other. On the Home Scree
 is called **CN dev**.
 
 ### Releasing a beta
-1. Set `version` in `package.json` (`1.0.0-beta.4` shows as **Beta 4** in Profile).
+1. Set `version` in `package.json` (`1.0.0-beta.5` shows as **Beta 5** in Profile).
 2. Write the release's **"What's new"**: the text under `news` in the four files of `src/i18n/`,
    a new id in `LATEST_NEWS` (`src/store/onboarding.ts`) and the same id in
    `tests/e2e/returning-user.json`.
@@ -84,7 +84,7 @@ The app starts in English. **Profile → Settings → Language** switches it to 
 Italiano straight away; the choice is kept on the device.
 
 ### How to tell you are on the latest version
-**Profile** ends with **Version Beta 4 · `abc1234 · date`** (on the preview: **Beta 4 (dev
+**Profile** ends with **Version Beta 5 · `abc1234 · date`** (on the preview: **Beta 5 (dev
 preview)**): the commit must match the latest one on that branch (see it on GitHub or with
 `git log -1 --oneline`).
 

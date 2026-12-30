@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react';
 import { FEEDBACK_TO, feedbackMailto } from '../../app/release';
+import { COMMUNITY_ON } from '../../community/api';
 import { t } from '../../i18n';
 import { markNewsSeen, newsPending, useOnboarding, type TourName } from '../../store/onboarding';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
-import { ChatIcon, MapIcon, PencilIcon, PinIcon, UploadIcon } from '../../ui/icons';
+import { ChatIcon, FlagIcon, GlobeIcon, LinkIcon, PencilIcon } from '../../ui/icons';
 
 /**
  * "What's new", once per release (`LATEST_NEWS`) on a device that knew an earlier one: what
- * changed, a thank you for the feedback and an invitation to send the owner some projects. It
+ * changed, a thank you and an invitation to write to the owner. It
  * waits for the tour of the screen, so the two never cover each other, and closing it in any way
  * marks it seen.
  */
@@ -31,11 +32,12 @@ export function WhatsNew({ tab, ready }: { tab: TourName; ready: boolean }) {
     >
       <div data-testid="whats-new" className="flex flex-col gap-4">
         <p className="font-serif text-[17px] italic">{n.thanks}</p>
-        <Item icon={<MapIcon />} title={n.map.title} text={n.map.text} />
-        <Item icon={<PinIcon />} title={n.where.title} text={n.where.text} />
-        <Item icon={<PencilIcon />} title={n.editor.title} text={n.editor.text} />
+        {COMMUNITY_ON && <Item icon={<GlobeIcon />} title={n.community.title} text={n.community.text} />}
+        <Item icon={<LinkIcon />} title={n.link.title} text={n.link.text} />
+        <Item icon={<PencilIcon />} title={n.numbers.title} text={n.numbers.text} />
+        <Item icon={<FlagIcon />} title={n.line.title} text={n.line.text} />
         <section className="card flex flex-col gap-2 p-3">
-          <Item icon={<UploadIcon />} title={n.share.title} text={n.share.text} />
+          <Item icon={<ChatIcon />} title={n.tell.title} text={n.tell.text} />
           {mail && (
             <a
               href={mail}

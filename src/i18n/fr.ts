@@ -832,26 +832,30 @@ export const fr: Strings = {
     },
   },
   news: {
-    title: 'Quoi de neuf dans la Bêta 4',
-    thanks: 'Merci pour chacun de tes messages : presque tout ce qui a changé vient de tes retours.',
-    map: {
-      title: 'Une vraie carte de tes sites',
-      text: 'Explorer s’ouvre sur une vraie carte avec le relief, de jour comme de nuit. Tes sites sont des épingles, et ce que tu as vu reste là hors ligne.',
+    title: 'Quoi de neuf dans la Bêta 5',
+    thanks: 'C’est le plus grand pas jusqu’ici : tes méthodes peuvent rencontrer celles des autres grimpeurs. Merci de nous avoir amenés jusque-là.',
+    community: {
+      title: 'La communauté est ouverte',
+      text: 'Sur un de tes projets, touche ⋯ › Publier : il suffit d’un nom d’utilisateur, sans e-mail. Les méthodes de tous sont dans Explorer › Communauté. Photos, carnet et essais restent sur ton téléphone.',
     },
-    where: {
-      title: 'Trouve le site sur la carte',
-      text: 'Dans Où › Sur la carte, environ 25 000 sites d’OpenStreetMap sont des points verts : touche le tien. Il manque ? Mets la croix dessus et touche Placer ici.',
+    link: {
+      title: 'Une méthode dans un lien',
+      text: 'Avec ⋯ › Partager le lien, envoie ta méthode à un ami : elle s’ouvre dans le navigateur, mouvement par mouvement, sans rien installer.',
     },
-    editor: {
-      title: 'Dessiner plus facilement',
-      text: 'Une prise ajoutée plus bas prend le mouvement de sa hauteur. Nouveau : Changement de pied, et un large Valider pour fermer la fiche de la prise.',
+    numbers: {
+      title: 'Les numéros te suivent',
+      text: 'Un pied oublié, une prise déplacée ? Les autres mouvements se renumérotent tout seuls.',
     },
-    share: {
-      title: 'Envoie-moi tes projets',
-      text: 'J’aimerais beaucoup voir comment tu utilises ChalkNotes. Sur la carte d’un projet, touche ⋯ › Exporter la sauvegarde et envoie-moi le fichier (photos et notes vocales comprises).',
+    line: {
+      title: 'Une ligne à côté du mur',
+      text: 'Repos, chutes, crux et notes sont maintenant sur une ligne à côté du mur. Glisse le doigt dessus pour lire la voie quelques prises à la fois.',
+    },
+    tell: {
+      title: 'Dis-moi comment ça se passe',
+      text: 'Tu es parmi les premiers à essayer la communauté. Si quelque chose cloche ou te manque, écris-moi : même les petits détails aident.',
     },
     write: 'Écrire à Pietro',
-    mailSubject: 'Mes projets ChalkNotes',
+    mailSubject: 'ChalkNotes Bêta 5',
     signature: 'Pietro',
     close: 'Allez, on grimpe',
   },
