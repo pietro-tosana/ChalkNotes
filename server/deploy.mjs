@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url';
 const WRANGLER = 'wrangler@4.177.0';
 const channel = process.argv[2];
 if (channel !== 'beta' && channel !== 'preview') throw new Error('Say which one: beta or preview');
+// A secret pasted with a space or a new line at the end still works (wrangler reads these too).
+for (const name of ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']) process.env[name] = (process.env[name] ?? '').trim();
+
 const here = fileURLToPath(new URL('.', import.meta.url));
 const suffix = channel === 'preview' ? '-dev' : '';
 const generated = `wrangler.${channel}.generated.json`;
